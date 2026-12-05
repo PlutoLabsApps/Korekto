@@ -1,4 +1,7 @@
-const dateFormats = { short: { day: 'numeric', month: 'numeric', year: 'numeric' } } as const
+// Date-only values ('2026-12-04') parse as UTC midnight, so format them in UTC too.
+const dateFormats = {
+  short: { day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' },
+} as const
 
 export default defineI18nConfig(() => ({
   pluralRules: {
