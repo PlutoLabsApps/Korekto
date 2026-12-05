@@ -12,7 +12,7 @@ const icons = {
   success: { icon: CircleCheck, class: 'text-emerald-600' },
   warning: { icon: TriangleAlert, class: 'text-amber-500' },
   error: { icon: CircleX, class: 'text-red-600' },
-  loading: { icon: LoaderCircle, class: 'animate-spin text-slate-500' },
+  loading: { icon: LoaderCircle, class: 'animate-spin text-slate-500 motion-reduce:animate-none' },
 }
 
 const expanded = ref(false)
@@ -20,39 +20,39 @@ const overflowing = ref(false)
 const singleLine = ref(true)
 const title = ref<HTMLElement>()
 const description = ref<HTMLElement>()
+const descriptionId = useId()
+
+const hovered = ref(false)
+const focused = ref(false)
+const held = computed(() => hovered.value || focused.value || expanded.value)
+const item = ref<HTMLElement>()
 
 let timer: ReturnType<typeof setTimeout> | undefined
 let remaining = 0
 let startedAt = 0
-let paused = false
 
-function stopTimer() {
+function pauseTimer() {
+  if (!timer) return
+  remaining -= Date.now() - startedAt
   clearTimeout(timer)
   timer = undefined
 }
 
 function runTimer() {
-  stopTimer()
-  if (remaining <= 0 || paused || expanded.value) return
+  if (timer || held.value || remaining <= 0) return
   startedAt = Date.now()
   timer = setTimeout(() => emit('dismiss'), remaining)
 }
 
 function restartTimer() {
+  clearTimeout(timer)
+  timer = undefined
   remaining = props.toast.duration
   runTimer()
 }
 
-function pause() {
-  if (!timer) return
-  remaining -= Date.now() - startedAt
-  paused = true
-  stopTimer()
-}
-
-function resume() {
-  paused = false
-  runTimer()
+function onFocusOut(event: FocusEvent) {
+  focused.value = Boolean(item.value?.contains(event.relatedTarget as Node | null))
 }
 
 async function measure() {
@@ -76,24 +76,25 @@ watch(
   },
 )
 
-watch(expanded, (isExpanded) => (isExpanded ? pause() : resume()))
+watch(held, (isHeld) => (isHeld ? pauseTimer() : runTimer()))
 
 onMounted(() => {
   restartTimer()
   measure()
 })
-onBeforeUnmount(stopTimer)
+onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
   <li
+    ref="item"
     class="pointer-events-auto w-full border border-slate-200 bg-white text-sm shadow-lg shadow-slate-900/10 sm:w-auto sm:max-w-sm sm:min-w-72"
     :class="singleLine ? 'rounded-full' : 'rounded-xl'"
     :role="toast.type === 'error' ? 'alert' : 'status'"
-    @mouseenter="pause"
-    @mouseleave="resume"
-    @focusin="pause"
-    @focusout="resume"
+    @mouseenter="hovered = true"
+    @mouseleave="hovered = false"
+    @focusin="focused = true"
+    @focusout="onFocusOut"
   >
     <Transition name="toast-flip" mode="out-in">
       <div
@@ -112,6 +113,7 @@ onBeforeUnmount(stopTimer)
           <p ref="title" class="font-medium text-slate-900">{{ toast.title }}</p>
           <p
             v-if="toast.description"
+            :id="descriptionId"
             ref="description"
             class="mt-0.5 text-slate-600"
             :class="expanded ? '' : 'line-clamp-2'"
@@ -122,6 +124,8 @@ onBeforeUnmount(stopTimer)
             v-if="overflowing || expanded"
             type="button"
             class="mt-1 font-medium text-primary-700 hover:underline"
+            :aria-expanded="expanded"
+            :aria-controls="descriptionId"
             @click="expanded = !expanded"
           >
             {{ expanded ? t('toast.less') : t('toast.more') }}
