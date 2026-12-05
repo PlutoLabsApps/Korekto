@@ -127,7 +127,9 @@
       "saving": "Ukládám hodnocení…",
       "saved": "Hodnocení bylo zveřejněno",
       "failed": "Zveřejnění se nepodařilo"
-    }
+    },
+    "notFound": "Tento záznam v prototypu neexistuje.",
+    "back": "Zpět na prototyp"
   },
   "classes": {
     "title": "Moje třídy",

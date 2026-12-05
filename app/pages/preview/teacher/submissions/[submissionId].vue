@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { assignments, statusTone, submissions } from '~/preview/mocks'
+import NotFound from '~/preview/NotFound.vue'
 
 definePageMeta({ layout: 'preview' })
 
@@ -102,4 +103,5 @@ const max = computed(
       </UiCard>
     </div>
   </div>
+  <NotFound v-else />
 </template>

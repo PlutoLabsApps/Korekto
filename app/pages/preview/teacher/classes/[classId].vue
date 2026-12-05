@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { assignments, classes, statusTone, submissions } from '~/preview/mocks'
+import NotFound from '~/preview/NotFound.vue'
 
 definePageMeta({ layout: 'preview' })
 
@@ -70,4 +71,5 @@ const classAssignments = computed(() =>
       </aside>
     </div>
   </div>
+  <NotFound v-else />
 </template>

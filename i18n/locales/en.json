@@ -127,7 +127,9 @@
       "saving": "Saving the grade…",
       "saved": "The grade was published",
       "failed": "Publishing failed"
-    }
+    },
+    "notFound": "This record doesn't exist in the prototype.",
+    "back": "Back to the prototype"
   },
   "classes": {
     "title": "My classes",

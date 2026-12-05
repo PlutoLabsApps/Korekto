@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { assignments, submissions, totalPoints } from '~/preview/mocks'
+import NotFound from '~/preview/NotFound.vue'
 
 definePageMeta({ layout: 'preview' })
 
@@ -7,7 +8,9 @@ const { t } = useI18n()
 const route = useRoute()
 const toast = useToast()
 
-const result = computed(() => submissions.find((item) => item.id === route.params.submissionId))
+const result = computed(() =>
+  submissions.find((item) => item.id === route.params.submissionId && item.status === 'published'),
+)
 const assignment = computed(() =>
   assignments.find((item) => item.id === result.value?.assignmentId),
 )
@@ -18,13 +21,15 @@ const appealText = ref('')
 const appealSent = ref(false)
 
 async function sendAppeal() {
-  await toast
-    .promise(new Promise((resolve) => setTimeout(resolve, 1000)), {
+  try {
+    await toast.promise(new Promise((resolve) => setTimeout(resolve, 1000)), {
       loading: t('appeal.sending'),
       success: t('appeal.sent'),
       error: t('errors.unexpected'),
     })
-    .catch(() => {})
+  } catch {
+    return
+  }
   appealSent.value = true
   appealOpen.value = false
 }
@@ -79,4 +84,5 @@ async function sendAppeal() {
       </div>
     </UiCard>
   </div>
+  <NotFound v-else />
 </template>

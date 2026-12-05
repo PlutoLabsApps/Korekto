@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Upload } from '@lucide/vue'
 import { assignments, classes } from '~/preview/mocks'
+import NotFound from '~/preview/NotFound.vue'
 
 definePageMeta({ layout: 'preview' })
 
@@ -26,13 +27,15 @@ function addFiles(event: Event) {
 
 async function submit() {
   const classId = assignment.value?.classId
-  await toast
-    .promise(new Promise((resolve) => setTimeout(resolve, 1500)), {
+  try {
+    await toast.promise(new Promise((resolve) => setTimeout(resolve, 1500)), {
       loading: t('upload.uploading', files.value.length),
       success: t('upload.uploaded', files.value.length),
       error: t('errors.unexpected'),
     })
-    .catch(() => {})
+  } catch {
+    return
+  }
   await navigateTo(`/preview/teacher/classes/${classId}`)
 }
 </script>
@@ -87,4 +90,5 @@ async function submit() {
       </div>
     </UiCard>
   </div>
+  <NotFound v-else />
 </template>
