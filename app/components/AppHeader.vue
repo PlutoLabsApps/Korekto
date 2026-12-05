@@ -3,17 +3,16 @@ import { ScanLine } from '@lucide/vue'
 
 const { t } = useI18n()
 const { loggedIn, user, clear } = useUserSession()
+const toast = useToast()
 
 const loggingOut = ref(false)
-const logoutFailed = ref(false)
 
 async function logout() {
   loggingOut.value = true
-  logoutFailed.value = false
   try {
     await clear()
   } catch {
-    logoutFailed.value = true
+    toast.error(t('errors.logoutFailed'))
     return
   } finally {
     loggingOut.value = false
@@ -40,9 +39,6 @@ async function logout() {
         <template v-if="loggedIn && user">
           <span class="hidden text-slate-600 sm:inline">
             {{ user.name }} · {{ t(`roles.${user.role}`) }}
-          </span>
-          <span v-if="logoutFailed" role="alert" class="text-red-700">
-            {{ t('errors.logoutFailed') }}
           </span>
           <UiButton variant="ghost" :disabled="loggingOut" @click="logout">
             {{ t('nav.logout') }}

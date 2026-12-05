@@ -18,6 +18,7 @@ mockNuxtImport('useUserSession', () => () => ({
 
 describe('AppHeader logout', () => {
   beforeEach(async () => {
+    useToast().clear()
     await useNuxtApp().$i18n.setLocale('en')
   })
 
@@ -29,7 +30,7 @@ describe('AppHeader logout', () => {
     await flushPromises()
 
     expect(navigateToMock).toHaveBeenCalledWith('/')
-    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(useToast().toasts.value).toEqual([])
   })
 
   it('shows an error and stays on the page when logout fails', async () => {
@@ -40,7 +41,9 @@ describe('AppHeader logout', () => {
     await flushPromises()
 
     expect(navigateToMock).not.toHaveBeenCalled()
-    expect(wrapper.get('[role="alert"]').text()).toBe('Logging out failed. Please try again.')
+    expect(useToast().toasts.value).toMatchObject([
+      { type: 'error', title: 'Logging out failed. Please try again.' },
+    ])
     expect(wrapper.get('button').attributes('disabled')).toBeUndefined()
   })
 })
