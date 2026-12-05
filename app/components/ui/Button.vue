@@ -26,6 +26,6 @@ const classes = computed(() => [
 </script>
 
 <template>
-  <NuxtLink v-if="to" :to="to" :class="classes"><slot /></NuxtLink>
+  <NuxtLink v-if="to && !disabled" :to="to" :class="classes"><slot /></NuxtLink>
   <button v-else :type="type" :disabled="disabled" :class="classes"><slot /></button>
 </template>
