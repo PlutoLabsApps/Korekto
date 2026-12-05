@@ -41,7 +41,7 @@ Database: `npm run db:generate` (create a migration from the schema), `npm run d
 
 ## UI
 
-- Use the components in `app/components/ui/` (`UiButton`, `UiCard`, `UiBadge`), `FormField` for inputs and `useToast()` for feedback after actions (`toast.promise(...)` for loading → success/error). Don't hand-style one-off buttons or alerts.
+- Use the components in `app/components/ui/` (`UiButton`, `UiCard`, `UiBadge`, `UiAlert`), `FormField` for inputs and `UiAlert` for messages that belong to a form or page, `useToast()` for feedback after actions (`toast.promise(...)` for loading → success/error). Don't hand-style one-off buttons or alerts.
 - Colors: use `primary-*` for the brand and Tailwind's `slate` for neutrals; never hardcode `blue-*`. The palette is defined once in `app/assets/css/main.css`.
 - The design system is intentionally minimal. When a feature needs a new component or variant, add it to `app/components/ui/` and show it on `/design`, instead of styling it inside the page.
 - Keep UI components presentational: data via props, actions via events, no `$fetch` inside them.

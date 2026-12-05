@@ -5,6 +5,7 @@ const { t } = useI18n()
 
 const shades = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950]
 const tones = ['neutral', 'primary', 'success', 'warning', 'danger'] as const
+const alertTones = ['info', 'success', 'warning', 'danger'] as const
 const value = ref('')
 </script>
 
@@ -34,6 +35,15 @@ const value = ref('')
       <h2 class="mb-3 font-semibold">UiBadge</h2>
       <div class="flex flex-wrap gap-3">
         <UiBadge v-for="tone in tones" :key="tone" :tone="tone">{{ tone }}</UiBadge>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="mb-3 font-semibold">UiAlert</h2>
+      <div class="max-w-sm space-y-2">
+        <UiAlert v-for="tone in alertTones" :key="tone" :tone="tone">
+          {{ t(`design.alert.${tone}`) }}
+        </UiAlert>
       </div>
     </section>
 

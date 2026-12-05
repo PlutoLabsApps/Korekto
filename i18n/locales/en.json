@@ -198,6 +198,12 @@
     "label": "Label",
     "hint": "Hint text",
     "errorLabel": "With error",
-    "errorMessage": "Error message"
+    "errorMessage": "Error message",
+    "alert": {
+      "info": "The grade is waiting for teacher review.",
+      "success": "The results were published.",
+      "warning": "The AI is unsure about two criteria.",
+      "danger": "Incorrect email or password."
+    }
   }
 }

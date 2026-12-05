@@ -198,6 +198,12 @@
     "label": "Popisek",
     "hint": "Nápověda",
     "errorLabel": "S chybou",
-    "errorMessage": "Chybová zpráva"
+    "errorMessage": "Chybová zpráva",
+    "alert": {
+      "info": "Hodnocení čeká na kontrolu učitelem.",
+      "success": "Výsledky byly zveřejněny.",
+      "warning": "U dvou kritérií si AI není jistá.",
+      "danger": "Nesprávný e-mail nebo heslo."
+    }
   }
 }

@@ -59,13 +59,7 @@ async function submit() {
           {{ t('auth.register.title') }}
         </h1>
 
-        <p
-          v-if="formError"
-          role="alert"
-          class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"
-        >
-          {{ formError }}
-        </p>
+        <UiAlert v-if="formError" tone="danger">{{ formError }}</UiAlert>
 
         <FormField
           id="name"
