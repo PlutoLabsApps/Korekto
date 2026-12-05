@@ -50,6 +50,8 @@
     "invalidCredentials": "Nesprávný e-mail nebo heslo.",
     "unauthorized": "Přihlaste se.",
     "forbidden": "K této akci nemáte oprávnění.",
+    "crossSite": "Požadavek z jiného webu byl zablokován.",
+    "unsupportedMediaType": "Nepodporovaný formát požadavku.",
     "unexpected": "Něco se pokazilo. Zkuste to prosím znovu."
   },
   "nav": {

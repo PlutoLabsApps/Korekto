@@ -9,6 +9,7 @@ Email and password login with two roles, `teacher` and `student`, built on [nuxt
 | `server/api/auth/login.post.ts`       | `POST /api/auth/login`                                           |
 | `server/utils/auth.ts`                | `requireUser`, `requireRole`, `startUserSession`, `toPublicUser` |
 | `server/plugins/session.ts`           | Validates sessions returned by `GET /api/_auth/session`          |
+| `server/middleware/csrf.ts`           | Rejects state-changing requests from other sites                 |
 | `app/middleware/{auth,guest,role}.ts` | Page access                                                      |
 | `app/composables/useApiError.ts`      | Translates validation and API errors                             |
 
@@ -19,6 +20,7 @@ Email and password login with two roles, `teacher` and `student`, built on [nuxt
 - The session holds `user` (`id`, `name`, `email`, `role`) and `secure.sessionVersion`. `GET /api/_auth/session` returns everything except `secure`.
 - Every check (`requireUser`, `requireRole`, and `GET /api/_auth/session` through the plugin) loads the user from the database and compares `users.session_version` with the session. A deleted user or a changed version gets 401 and the cookie is cleared.
 - Login returns the same 401 for unknown emails and wrong passwords and verifies a dummy hash for unknown emails, so responses don't reveal which accounts exist.
+- `POST`, `PUT`, `PATCH` and `DELETE` requests from another site get 403 (`Sec-Fetch-Site`, or `Origin` when the browser doesn't send it). `readValidatedJson` accepts only `application/json`, so plain HTML forms on other sites can't submit to the API. Together this blocks login CSRF, where another site logs the victim into the attacker's account.
 - Logout is `DELETE /api/_auth/session` (`useUserSession().clear()`). It removes the cookie in that browser only.
 
 ## Protecting an endpoint

@@ -50,6 +50,8 @@
     "invalidCredentials": "Incorrect email or password.",
     "unauthorized": "Please log in.",
     "forbidden": "You don't have permission to do this.",
+    "crossSite": "Request from another site was blocked.",
+    "unsupportedMediaType": "Unsupported request format.",
     "unexpected": "Something went wrong. Please try again."
   },
   "nav": {
