@@ -23,6 +23,7 @@ Database: `npm run db:generate` (create a migration from the schema), `npm run d
 - `server/api/`: endpoints; the file name sets the route (`auth/login.post.ts` → `POST /api/auth/login`)
 - `server/utils/`: server helpers, auto-imported in `server/`
 - `server/db/schema.ts`: all tables; `server/db/migrations/`: generated migrations
+- `modules/`: local Nuxt modules, registered automatically
 - `shared/`: code used by both `app/` and `server/` (constants, Zod schemas, types)
 - `i18n/locales/`: `cs.json` and `en.json`
 - `docs/`: auth, database, deployment and object storage guides
@@ -38,6 +39,14 @@ Database: `npm run db:generate` (create a migration from the schema), `npm run d
 - **Logging:** use `useLogger(tag)`. Never log passwords, tokens or personal data beyond IDs.
 - **Config:** add new environment variables to `.env.example`, `nuxt.config.ts` `runtimeConfig` and the relevant doc. Secrets never go in Git.
 - **Comments:** keep them minimal. Add one short line only where something is non-obvious.
+
+## UI
+
+- Use the components in `app/components/ui/` (`UiButton`, `UiCard`, `UiBadge`, `UiAlert`), `FormField` for inputs and `UiAlert` for messages that belong to a form or page, `useToast()` for feedback after actions (`toast.promise(...)` for loading → success/error). Don't hand-style one-off buttons or alerts.
+- Colors: use `primary-*` for the brand and Tailwind's `slate` for neutrals; never hardcode `blue-*`. The palette is defined once in `app/assets/css/main.css`.
+- The design system is intentionally minimal. When a feature needs a new component or variant, add it to `app/components/ui/` and show it on `/design`, instead of styling it inside the page.
+- Keep UI components presentational: data via props, actions via events, no `$fetch` inside them.
+- `/design` (component gallery) and `/preview` (clickable prototype on mock data in `app/preview/mocks.ts`) exist only in development; `modules/dev-only-pages.ts` removes them from production builds.
 
 ## Git
 
