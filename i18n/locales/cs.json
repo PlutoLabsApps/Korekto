@@ -52,6 +52,7 @@
     "forbidden": "K této akci nemáte oprávnění.",
     "crossSite": "Požadavek z jiného webu byl zablokován.",
     "unsupportedMediaType": "Nepodporovaný formát požadavku.",
+    "logoutFailed": "Odhlášení se nepovedlo. Zkuste to znovu.",
     "unexpected": "Něco se pokazilo. Zkuste to prosím znovu."
   },
   "nav": {

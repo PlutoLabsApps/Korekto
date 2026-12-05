@@ -4,8 +4,20 @@ import { ScanLine } from '@lucide/vue'
 const { t } = useI18n()
 const { loggedIn, user, clear } = useUserSession()
 
+const loggingOut = ref(false)
+const logoutFailed = ref(false)
+
 async function logout() {
-  await clear()
+  loggingOut.value = true
+  logoutFailed.value = false
+  try {
+    await clear()
+  } catch {
+    logoutFailed.value = true
+    return
+  } finally {
+    loggingOut.value = false
+  }
   await navigateTo('/')
 }
 </script>
@@ -29,9 +41,13 @@ async function logout() {
           <span class="hidden text-slate-600 sm:inline">
             {{ user.name }} · {{ t(`roles.${user.role}`) }}
           </span>
+          <span v-if="logoutFailed" role="alert" class="text-red-700">
+            {{ t('errors.logoutFailed') }}
+          </span>
           <button
             type="button"
-            class="font-medium text-slate-700 hover:text-slate-950"
+            class="font-medium text-slate-700 hover:text-slate-950 disabled:opacity-60"
+            :disabled="loggingOut"
             @click="logout"
           >
             {{ t('nav.logout') }}

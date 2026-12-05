@@ -52,6 +52,7 @@
     "forbidden": "You don't have permission to do this.",
     "crossSite": "Request from another site was blocked.",
     "unsupportedMediaType": "Unsupported request format.",
+    "logoutFailed": "Logging out failed. Please try again.",
     "unexpected": "Something went wrong. Please try again."
   },
   "nav": {
