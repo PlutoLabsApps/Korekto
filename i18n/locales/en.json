@@ -95,7 +95,39 @@
     "title": "Prototype",
     "teacherFlow": "Classes, assignments and reviewing AI grading.",
     "studentFlow": "Published results and feedback.",
-    "open": "Open"
+    "open": "Open",
+    "nav": {
+      "toasts": "Toasts",
+      "design": "Design"
+    },
+    "toasts": {
+      "custom": "Custom toast",
+      "type": "Type",
+      "types": {
+        "info": "Info",
+        "success": "Success",
+        "warning": "Warning",
+        "error": "Error",
+        "loading": "Loading"
+      },
+      "title": "Title",
+      "defaultTitle": "Changes saved",
+      "description": "Description (optional)",
+      "insertLong": "Insert long text",
+      "longText": "The grade could not be published because two criteria have no points. Please fill them in and try again. If the problem persists, check your internet connection or contact the school administrator.",
+      "duration": "Duration in ms",
+      "durationHint": "Empty = default for the type, 0 = stays until closed.",
+      "add": "Add to queue",
+      "clear": "Close all",
+      "action": "Action: loading → result",
+      "actionHint": "One toast shows as loading and after 1.5 s turns into success or error in place.",
+      "actionFails": "Action fails",
+      "run": "Run action",
+      "burst": "Send 4 at once",
+      "saving": "Saving the grade…",
+      "saved": "The grade was published",
+      "failed": "Publishing failed"
+    }
   },
   "classes": {
     "title": "My classes",
@@ -156,5 +188,16 @@
     "sending": "Sending appeal…",
     "sent": "Your appeal was sent to the teacher",
     "pending": "Appeal awaiting resolution"
+  },
+  "design": {
+    "palette": "Primary color",
+    "primary": "Primary",
+    "secondary": "Secondary",
+    "ghost": "Ghost",
+    "disabled": "Disabled",
+    "label": "Label",
+    "hint": "Hint text",
+    "errorLabel": "With error",
+    "errorMessage": "Error message"
   }
 }

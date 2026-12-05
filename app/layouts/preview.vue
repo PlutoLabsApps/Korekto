@@ -16,8 +16,12 @@ const { t } = useI18n()
         <NuxtLink to="/preview/student" class="text-slate-600 hover:text-slate-950">
           {{ t('roles.student') }}
         </NuxtLink>
-        <NuxtLink to="/preview/toasts" class="text-slate-600 hover:text-slate-950">Toasty</NuxtLink>
-        <NuxtLink to="/design" class="text-slate-600 hover:text-slate-950">Design</NuxtLink>
+        <NuxtLink to="/preview/toasts" class="text-slate-600 hover:text-slate-950">
+          {{ t('preview.nav.toasts') }}
+        </NuxtLink>
+        <NuxtLink to="/design" class="text-slate-600 hover:text-slate-950">
+          {{ t('preview.nav.design') }}
+        </NuxtLink>
         <LanguageSwitcher class="ml-auto" />
       </nav>
     </header>

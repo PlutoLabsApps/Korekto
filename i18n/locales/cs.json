@@ -95,7 +95,39 @@
     "title": "Prototyp",
     "teacherFlow": "Třídy, zadání a kontrola AI hodnocení.",
     "studentFlow": "Zveřejněné výsledky a zpětná vazba.",
-    "open": "Otevřít"
+    "open": "Otevřít",
+    "nav": {
+      "toasts": "Toasty",
+      "design": "Design"
+    },
+    "toasts": {
+      "custom": "Vlastní toast",
+      "type": "Typ",
+      "types": {
+        "info": "Informace",
+        "success": "Úspěch",
+        "warning": "Varování",
+        "error": "Chyba",
+        "loading": "Načítání"
+      },
+      "title": "Nadpis",
+      "defaultTitle": "Změny byly uloženy",
+      "description": "Popis (volitelný)",
+      "insertLong": "Vložit dlouhý text",
+      "longText": "Hodnocení se nepodařilo zveřejnit, protože u dvou kritérií chybí body. Doplňte je prosím a zkuste to znovu. Pokud problém přetrvá, zkontrolujte připojení k internetu nebo kontaktujte správce školy.",
+      "duration": "Délka v ms",
+      "durationHint": "Prázdné = výchozí podle typu, 0 = nezmizí sám.",
+      "add": "Přidat do fronty",
+      "clear": "Zavřít vše",
+      "action": "Akce: načítání → výsledek",
+      "actionHint": "Jeden toast se zobrazí jako načítání a po 1,5 s se na místě změní na úspěch nebo chybu.",
+      "actionFails": "Akce selže",
+      "run": "Spustit akci",
+      "burst": "Poslat 4 najednou",
+      "saving": "Ukládám hodnocení…",
+      "saved": "Hodnocení bylo zveřejněno",
+      "failed": "Zveřejnění se nepodařilo"
+    }
   },
   "classes": {
     "title": "Moje třídy",
@@ -156,5 +188,16 @@
     "sending": "Odesílám námitku…",
     "sent": "Námitka byla odeslána učiteli",
     "pending": "Námitka čeká na vyřízení"
+  },
+  "design": {
+    "palette": "Primární barva",
+    "primary": "Primární",
+    "secondary": "Sekundární",
+    "ghost": "Bez pozadí",
+    "disabled": "Neaktivní",
+    "label": "Popisek",
+    "hint": "Nápověda",
+    "errorLabel": "S chybou",
+    "errorMessage": "Chybová zpráva"
   }
 }
