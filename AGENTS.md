@@ -25,7 +25,7 @@ Database: `npm run db:generate` (create a migration from the schema), `npm run d
 - `server/db/schema.ts`: all tables; `server/db/migrations/`: generated migrations
 - `shared/`: code used by both `app/` and `server/` (constants, Zod schemas, types)
 - `i18n/locales/`: `cs.json` and `en.json`
-- `docs/`: auth, database, deployment and object storage guides
+- `docs/`: architecture, data model, API contracts, auth, database, deployment and object storage guides
 
 ## Rules
 

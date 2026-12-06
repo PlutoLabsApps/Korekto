@@ -53,8 +53,12 @@ The application is available at http://localhost:3000 and the readiness endpoint
 
 The production override runs only the application container on the host's loopback interface. See [the Hetzner deployment guide](docs/deployment.md) for server setup, repository secrets, releases, logs, rollback, and secret rotation.
 
+## Architecture
+
+See [the architecture guide](docs/architecture.md), [the data model](docs/data-model.md), and [the API contracts](docs/api-contracts.md) for the system design, submission processing state machine, PostgreSQL schema plan, and endpoint specifications.
+
 ## Contributing
 
 Use short-lived feature branches such as `feature/class-management` and open a pull request into `main`. Keep changes focused and run all quality checks before requesting review. Main-branch deployments start only after CI succeeds.
 
-The starter stack includes Nuxt 4, Vue, TypeScript, Tailwind CSS, Pinia, VueUse, Lucide (`@lucide/vue`), Zod, Nuxt Image, Vitest, ESLint, and Prettier. The database layer uses PostgreSQL with Drizzle ORM. The AI provider will be selected during its architecture task.
+The starter stack includes Nuxt 4, Vue, TypeScript, Tailwind CSS, Pinia, VueUse, Lucide (`@lucide/vue`), Zod, Nuxt Image, Vitest, ESLint, and Prettier. The database layer uses PostgreSQL with Drizzle ORM. AI grading uses a provider-agnostic `AiGradingProvider` interface (Google Gemini by default, with a deterministic `mock` provider for local dev and tests); see [the architecture guide](docs/architecture.md).
