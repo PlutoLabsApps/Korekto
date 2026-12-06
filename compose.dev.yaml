@@ -1,0 +1,4 @@
+# Development stack, deployed by .github/workflows/deploy-dev.yml onto the same server as
+# production. The project name keeps containers, network and the database volume separate
+# from the `korekto` stack, and APP_PORT decides which host port it publishes.
+name: korekto-dev

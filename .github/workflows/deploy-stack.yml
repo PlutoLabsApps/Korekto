@@ -1,0 +1,206 @@
+name: Deploy stack
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: GitHub environment that gates the deployment
+        type: string
+        required: true
+      app_dir:
+        description: Server directory holding this stack's Compose project
+        type: string
+        required: true
+      compose_files:
+        description: Comma-separated Compose files shipped and used on the server
+        type: string
+        required: true
+      compose_project:
+        description: Compose project name; empty keeps the name from the Compose files
+        type: string
+        default: ''
+      app_port:
+        description: Host port to publish; empty keeps APP_PORT from the environment file
+        type: string
+        default: ''
+      moving_tag:
+        description: Floating image tag repointed on every release
+        type: string
+        default: latest
+    secrets:
+      ENV_FILE:
+        description: Complete environment file contents for this stack
+        required: true
+      HETZNER_HOST:
+        required: true
+      HETZNER_USERNAME:
+        required: true
+      HETZNER_SSH_KEY:
+        required: true
+      HETZNER_HOST_FINGERPRINT:
+        required: true
+      HETZNER_SSH_PORT:
+        required: false
+      GHCR_USERNAME:
+        required: true
+      GHCR_READ_TOKEN:
+        required: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  check-env:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify required ${{ inputs.environment }} secrets
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: |
+          set -euo pipefail
+          value() { printf '%s\n' "$ENV_FILE" | sed -n "s/^$1=//p" | tail -n 1 | tr -d "\"'"; }
+          failed=0
+          if [ -z "$(value POSTGRES_PASSWORD)" ]; then
+            echo "::error::ENV_FILE is missing POSTGRES_PASSWORD"
+            failed=1
+          fi
+          app_secret=$(value NUXT_APP_SECRET)
+          if [ "${#app_secret}" -lt 32 ]; then
+            echo "::error::ENV_FILE needs NUXT_APP_SECRET with at least 32 characters"
+            failed=1
+          fi
+          exit "$failed"
+
+  build:
+    needs: check-env
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      image: ${{ steps.release.outputs.image }}
+      sha: ${{ steps.release.outputs.sha }}
+    steps:
+      - name: Resolve release coordinates
+        id: release
+        env:
+          WORKFLOW_RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          sha="${WORKFLOW_RUN_SHA:-$GITHUB_SHA}"
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "image=$image:$sha" >> "$GITHUB_OUTPUT"
+          echo "image_name=$image" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.release.outputs.sha }}
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ env.image_name }}:${{ steps.release.outputs.sha }}
+            ${{ env.image_name }}:${{ inputs.moving_tag }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.build.outputs.sha }}
+
+      - name: Prepare private deployment files
+        env:
+          APP_IMAGE: ${{ needs.build.outputs.image }}
+          COMPOSE_FILES: ${{ inputs.compose_files }}
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          GHCR_READ_TOKEN: ${{ secrets.GHCR_READ_TOKEN }}
+          GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          umask 077
+          IFS=',' read -r -a compose_files <<< "$COMPOSE_FILES"
+          printf '%s\n' "$ENV_FILE" > "$RUNNER_TEMP/korekto-$RUN_ID.env"
+          printf 'APP_IMAGE=%s\nGHCR_USERNAME=%s\nGHCR_READ_TOKEN=%s\n' \
+            "$APP_IMAGE" "$GHCR_USERNAME" "$GHCR_READ_TOKEN" \
+            > "$RUNNER_TEMP/korekto-$RUN_ID.release"
+          cp scripts/remote-deploy.sh "$RUNNER_TEMP/korekto-$RUN_ID.deploy.sh"
+          tar -czf "$RUNNER_TEMP/korekto-$RUN_ID.tar.gz" "${compose_files[@]}"
+
+      - name: Configure Ed25519-only SSH
+        env:
+          HETZNER_HOST: ${{ secrets.HETZNER_HOST }}
+          HETZNER_HOST_FINGERPRINT: ${{ secrets.HETZNER_HOST_FINGERPRINT }}
+          HETZNER_PORT: ${{ secrets.HETZNER_SSH_PORT || 22 }}
+          HETZNER_SSH_KEY: ${{ secrets.HETZNER_SSH_KEY }}
+          HETZNER_USERNAME: ${{ secrets.HETZNER_USERNAME }}
+        run: |
+          set -euo pipefail
+          umask 077
+          ssh_dir="$RUNNER_TEMP/ssh"
+          mkdir -p "$ssh_dir"
+          printf '%s\n' "$HETZNER_SSH_KEY" > "$ssh_dir/deploy_key"
+
+          ssh-keyscan -t ed25519 -p "$HETZNER_PORT" "$HETZNER_HOST" > "$ssh_dir/known_hosts"
+          actual_fingerprint=$(ssh-keygen -lf "$ssh_dir/known_hosts" | cut -d ' ' -f2 | sort -u)
+          test "$actual_fingerprint" = "$HETZNER_HOST_FINGERPRINT"
+
+          cat > "$ssh_dir/config" <<EOF
+          Host korekto-deploy
+            HostName $HETZNER_HOST
+            Port $HETZNER_PORT
+            User $HETZNER_USERNAME
+            IdentityFile $ssh_dir/deploy_key
+            UserKnownHostsFile $ssh_dir/known_hosts
+            BatchMode yes
+            ConnectTimeout 30
+            HostKeyAlgorithms ssh-ed25519
+            IdentitiesOnly yes
+            PasswordAuthentication no
+            StrictHostKeyChecking yes
+          EOF
+
+      - name: Copy environment and Compose configuration
+        env:
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          scp -F "$RUNNER_TEMP/ssh/config" \
+            "$RUNNER_TEMP/korekto-$RUN_ID.env" \
+            "$RUNNER_TEMP/korekto-$RUN_ID.release" \
+            "$RUNNER_TEMP/korekto-$RUN_ID.deploy.sh" \
+            "$RUNNER_TEMP/korekto-$RUN_ID.tar.gz" \
+            korekto-deploy:/tmp/
+
+      - name: Deploy release and verify application health
+        env:
+          APP_DIR: ${{ inputs.app_dir }}
+          APP_PORT: ${{ inputs.app_port }}
+          COMPOSE_FILES: ${{ inputs.compose_files }}
+          COMPOSE_PROJECT: ${{ inputs.compose_project }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          overrides="APP_DIR=$APP_DIR COMPOSE_FILES=$COMPOSE_FILES"
+          [ -z "$APP_PORT" ] || overrides="$overrides APP_PORT=$APP_PORT"
+          [ -z "$COMPOSE_PROJECT" ] || overrides="$overrides COMPOSE_PROJECT=$COMPOSE_PROJECT"
+          ssh -F "$RUNNER_TEMP/ssh/config" korekto-deploy \
+            "$overrides bash /tmp/korekto-$RUN_ID.deploy.sh $RUN_ID"
