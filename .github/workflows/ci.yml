@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, development]
   pull_request:
 
 permissions:
@@ -52,5 +52,29 @@ jobs:
             }
             if (config.services.db.ports?.length) {
               throw new Error("Production database must not publish any ports");
+            }
+          '
+
+      - name: Verify development Compose isolation
+        env:
+          APP_IMAGE: ghcr.io/plutolabsapps/korekto:test
+          # deploy-dev.yml forces this APP_PORT into /opt/korekto-dev/.env
+          APP_PORT: '3011'
+          POSTGRES_PASSWORD: ci-only
+        run: |
+          COMPOSE_JSON="$(docker compose -f compose.yaml -f compose.prod.yaml -f compose.dev.yaml config --format json)"
+          export COMPOSE_JSON
+          node --input-type=module -e '
+            const config = JSON.parse(process.env.COMPOSE_JSON);
+            if (config.name !== "korekto-dev") {
+              throw new Error("Development Compose must use its own project name");
+            }
+            const app = config.services.app;
+            const published = (app.ports ?? []).map((p) => `${p.host_ip}:${p.published}->${p.target}`).join(",");
+            if (published !== "127.0.0.1:3011->3000") {
+              throw new Error(`Development app must publish only 127.0.0.1:3011, got ${published}`);
+            }
+            if (config.services.db.ports?.length) {
+              throw new Error("Development database must not publish any ports");
             }
           '
