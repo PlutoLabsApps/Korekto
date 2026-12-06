@@ -1,0 +1,228 @@
+# API Contracts
+
+All API endpoints live under `/api/` as Nitro route handlers in `server/api/`.
+
+## 1. Global conventions
+
+- **Authentication & RBAC:** Handlers use `requireUser(event)` or `requireRole(event, 'teacher' | 'student')` (`server/utils/auth.ts`). Every resource handler also verifies ownership or class membership on the server.
+- **Validation:** JSON endpoints validate payloads via `readValidatedJson(event, schema)` using shared Zod schemas from `shared/utils/`. Invalid `Content-Type` returns `415 errors.unsupportedMediaType` (except buffered file upload endpoints, which accept `multipart/form-data`).
+- **CSRF protection:** `server/middleware/csrf.ts` rejects cross-site state-changing requests (`POST`, `PUT`, `PATCH`, `DELETE`) with `403 errors.crossSite`.
+- **Error envelope:** Nuxt/H3 errors carry `statusCode`, `message` (an `errors.*` i18n key), and optional `data.fieldErrors` for field-level `validation.*` keys.
+- **Standard status codes:**
+  - `200` / `201` / `204` — success
+  - `400` — validation error (`errors.invalidInput`)
+  - `401` — unauthenticated (`errors.unauthorized`)
+  - `403` — wrong role, not owner/member, or cross-site (`errors.forbidden` / `errors.crossSite`)
+  - `404` — resource missing or intentionally hidden by access check (`errors.notFound`)
+  - `409` — uniqueness conflict or disallowed state transition (`errors.invalidStateTransition`)
+  - `413` — upload exceeds byte limit (`errors.fileTooLarge`)
+  - `415` — unsupported media type (`errors.unsupportedMediaType`)
+  - `429` — rate limit or AI quota exceeded (`errors.rateLimited` / `errors.aiQuotaExceeded`)
+
+---
+
+## 2. Auth, profile, and GDPR (`T07`, `T08`, `T45`)
+
+| Method   | Path                  | Access        | Issue | Description                                                                        |
+| -------- | --------------------- | ------------- | ----- | ---------------------------------------------------------------------------------- |
+| `POST`   | `/api/auth/register`  | Guest         | T07   | Register user (`toPublicUser` + session cookie)                                    |
+| `POST`   | `/api/auth/login`     | Guest         | T07   | Log in (`toPublicUser` + session cookie)                                           |
+| `GET`    | `/api/_auth/session`  | Public        | T07   | Current session user (verified via `sessionVersion`)                               |
+| `DELETE` | `/api/_auth/session`  | Authenticated | T07   | Log out current browser                                                            |
+| `GET`    | `/api/profile`        | `requireUser` | T08   | Return own `PublicUser` profile                                                    |
+| `PATCH`  | `/api/profile`        | `requireUser` | T08   | Update own allowed fields (`name`, optional password change)                       |
+| `GET`    | `/api/profile/export` | `requireUser` | T45   | Export personal data JSON (profile, memberships, own submissions/results, appeals) |
+| `DELETE` | `/api/profile`        | `requireUser` | T45   | Delete/anonymize account and revoke sessions (`session_version + 1`)               |
+
+`PATCH /api/profile` request / response:
+
+```json
+// Request
+{ "name": "Jan Novák", "currentPassword": "...", "newPassword": "..." }
+
+// Response 200
+{ "user": { "id": "uuid", "name": "Jan Novák", "email": "jan@example.cz", "role": "teacher" } }
+```
+
+---
+
+## 3. Classes and membership (`T09`, `T10`, `T48`)
+
+| Method   | Path                                       | Access                         | Issue  | Description                                                                      |
+| -------- | ------------------------------------------ | ------------------------------ | ------ | -------------------------------------------------------------------------------- |
+| `GET`    | `/api/classes`                             | `requireUser`                  | T09/10 | Teachers: own classes; Students: joined active classes (`?includeArchived=true`) |
+| `POST`   | `/api/classes`                             | `requireRole('teacher')`       | T09    | Create class with auto-generated `joinCode`                                      |
+| `GET`    | `/api/classes/:classId`                    | Owner teacher or active member | T09/10 | Class summary (students see only class info, not full roster unless allowed)     |
+| `PATCH`  | `/api/classes/:classId`                    | Owner teacher                  | T09    | Update `name`, `subject`, `schoolYear`, `joinCodeEnabled`                        |
+| `DELETE` | `/api/classes/:classId`                    | Owner teacher                  | T09    | Delete class (rejected with `409` if submissions exist; use archive instead)     |
+| `POST`   | `/api/classes/:classId/archive`            | Owner teacher                  | T48    | Archive (`{ "archived": true }`) or unarchive; archived classes are read-only    |
+| `POST`   | `/api/classes/:classId/invite-code/rotate` | Owner teacher                  | T10    | Generate a new `joinCode`                                                        |
+| `POST`   | `/api/classes/join`                        | `requireRole('student')`       | T10    | Join active, non-archived class via `{ "joinCode": "..." }`                      |
+| `GET`    | `/api/classes/:classId/members`            | Owner teacher                  | T10    | List class members (`active` / `removed`)                                        |
+| `DELETE` | `/api/classes/:classId/members/:memberId`  | Owner teacher                  | T10/48 | Mark member `removed` (preserves submission history)                             |
+
+`POST /api/classes` request / response:
+
+```json
+// Request
+{ "name": "4.B", "subject": "Matematika", "schoolYear": "2026/2027" }
+
+// Response 201
+{
+  "class": {
+    "id": "uuid",
+    "name": "4.B",
+    "subject": "Matematika",
+    "schoolYear": "2026/2027",
+    "joinCode": "K7M9P2XQ",
+    "joinCodeEnabled": true,
+    "archivedAt": null
+  }
+}
+```
+
+---
+
+## 4. Assignments, rubric criteria, and exports (`T11`, `T12`, `T49`)
+
+| Method   | Path                                      | Access                         | Issue  | Description                                                     |
+| -------- | ----------------------------------------- | ------------------------------ | ------ | --------------------------------------------------------------- |
+| `GET`    | `/api/classes/:classId/assignments`       | Owner teacher or active member | T11    | List assignments in a class                                     |
+| `POST`   | `/api/classes/:classId/assignments`       | Owner teacher (not archived)   | T11/12 | Create assignment with optional `criteria[]`                    |
+| `GET`    | `/api/assignments/:assignmentId`          | Owner teacher or active member | T11/12 | Get assignment + criteria (`gradingNotes` omitted for students) |
+| `PATCH`  | `/api/assignments/:assignmentId`          | Owner teacher                  | T11    | Update assignment fields                                        |
+| `PUT`    | `/api/assignments/:assignmentId/criteria` | Owner teacher                  | T12    | Replace/reorder structured rubric criteria                      |
+| `DELETE` | `/api/assignments/:assignmentId`          | Owner teacher                  | T11    | Delete assignment (blocked with `409` once submissions exist)   |
+| `GET`    | `/api/assignments/:assignmentId/export`   | Owner teacher                  | T49    | Export approved/published results as CSV/JSON                   |
+| `GET`    | `/api/classes/:classId/export`            | Owner teacher                  | T49    | Export class results overview as CSV/JSON                       |
+
+`POST /api/classes/:classId/assignments` request:
+
+```json
+{
+  "title": "Lineární rovnice",
+  "description": "Vyřešte všechny tři rovnice včetně zkoušky.",
+  "gradingNotes": "Udělte 1 bod za postup i při početní chybě.",
+  "dueAt": "2026-12-15T23:59:59Z",
+  "maxPoints": 10,
+  "criteria": [
+    { "name": "Úloha 1", "description": "Jednoduchá rovnice", "maxPoints": 3, "position": 1 },
+    { "name": "Úloha 2", "description": "Zkouška", "maxPoints": 4, "position": 2 },
+    { "name": "Úloha 3", "description": "Závorky", "maxPoints": 3, "position": 3 }
+  ]
+}
+```
+
+Validation rule: when `criteria` is non-empty, `sum(criteria.maxPoints)` must equal `assignment.maxPoints`.
+
+---
+
+## 5. Submissions and file uploads (`T13`, `T14`, `T21`, `T51`)
+
+All files are persisted in private Hetzner Object Storage via `useObjectStorage()`.
+
+| Method   | Path                                                        | Access                       | Issue  | Description                                                                          |
+| -------- | ----------------------------------------------------------- | ---------------------------- | ------ | ------------------------------------------------------------------------------------ |
+| `GET`    | `/api/assignments/:assignmentId/submissions`                | Owner teacher                | T14    | List submissions for assignment (`?status=`)                                         |
+| `POST`   | `/api/assignments/:assignmentId/submissions`                | Owner teacher                | T13    | Buffered `multipart/form-data` upload for one submission (optional `studentId`)      |
+| `POST`   | `/api/assignments/:assignmentId/submissions/bulk`           | Owner teacher                | T21    | Buffered multi-file upload creating unassigned submissions                           |
+| `POST`   | `/api/assignments/:assignmentId/submissions/upload-url`     | Owner teacher                | T13    | Issue signed `PUT` URL + `objectKey` for direct browser upload                       |
+| `POST`   | `/api/submissions/:submissionId/files/confirm`              | Owner teacher                | T13    | Verify uploaded S3 object & attach `submission_files` metadata                       |
+| `PATCH`  | `/api/submissions/:submissionId/assign`                     | Owner teacher                | T14/21 | Assign `studentId` (must be `active` member of the assignment's class)               |
+| `GET`    | `/api/submissions/:submissionId`                            | Owner teacher                | T26    | Full teacher workspace payload (files, AI runs, active evaluation, history, appeals) |
+| `GET`    | `/api/submissions/:submissionId/files/:fileId/download-url` | Owner teacher or own student | T13/34 | Return short-lived (`15 min`) signed `GET` URL                                       |
+| `DELETE` | `/api/submissions/:submissionId`                            | Owner teacher                | T51    | Delete submission and remove objects from Object Storage                             |
+
+`PATCH /api/submissions/:submissionId/assign` request / response:
+
+```json
+// Request
+{ "studentId": "uuid", "enqueueGrading": true }
+
+// Response 200
+{
+  "submission": {
+    "id": "uuid",
+    "assignmentId": "uuid",
+    "studentId": "uuid",
+    "status": "queued"
+  }
+}
+```
+
+---
+
+## 6. AI grading, teacher review, and audit history (`T24`–`T29`, `T33`, `T42`, `T43`)
+
+| Method | Path                                              | Access        | Issue     | Description                                                                 |
+| ------ | ------------------------------------------------- | ------------- | --------- | --------------------------------------------------------------------------- |
+| `POST` | `/api/submissions/:submissionId/grade`            | Owner teacher | T24/25/42 | Enqueue a `grading_job` (re-run creates a new `ai_grading_runs` version)    |
+| `POST` | `/api/submissions/:submissionId/apply-ai-run`     | Owner teacher | T25/27    | Copy a specific `aiRunId` into `submission_evaluations`                     |
+| `PUT`  | `/api/submissions/:submissionId/evaluation`       | Owner teacher | T27       | Save teacher edits to `recognizedText`, `overallFeedback`, and `criteria[]` |
+| `POST` | `/api/submissions/:submissionId/approve`          | Owner teacher | T28       | Transition `needs_review -> approved` (validates point bounds)              |
+| `POST` | `/api/submissions/:submissionId/reject`           | Owner teacher | T28       | Transition `needs_review` or `approved -> rejected` with `reason`           |
+| `POST` | `/api/submissions/:submissionId/reopen`           | Owner teacher | T28/32    | Transition `approved`, `rejected`, or `published -> needs_review`           |
+| `POST` | `/api/submissions/:submissionId/publish`          | Owner teacher | T29       | Transition `approved -> published` and emit `result_published` notification |
+| `POST` | `/api/assignments/:assignmentId/publish-approved` | Owner teacher | T29       | Bulk-publish all `approved` submissions in an assignment                    |
+| `GET`  | `/api/submissions/:submissionId/history`          | Owner teacher | T33       | Read immutable `evaluation_history` entries                                 |
+
+`PUT /api/submissions/:submissionId/evaluation` request:
+
+```json
+{
+  "recognizedText": "1) 2x + 3 = 11 -> x = 4",
+  "overallFeedback": "Pěkná práce, příště nezapomeň na zkoušku.",
+  "criteria": [
+    {
+      "criterionId": "uuid",
+      "points": 3,
+      "feedback": "Správný postup.",
+      "uncertainResolved": true
+    },
+    {
+      "criterionId": "uuid",
+      "points": 3.5,
+      "feedback": "Chybí zkouška.",
+      "uncertainResolved": true
+    }
+  ]
+}
+```
+
+State-transition preconditions:
+
+- `POST .../publish` **must** return `409 errors.invalidStateTransition` if `submission.status !== 'approved'` or `evaluation.decision !== 'approved'` (`T28`).
+- `POST .../grade` requires `studentId` to be assigned and transitions `uploaded | failed | needs_review | rejected -> queued`, returning `409` if an active `pending`/`running` job already exists for the submission (`T42`).
+
+---
+
+## 7. Student results and appeals (`T30`, `T32`, `T50`)
+
+| Method  | Path                                     | Access                           | Issue  | Description                                                                                                |
+| ------- | ---------------------------------------- | -------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------- |
+| `GET`   | `/api/student/results`                   | `requireRole('student')`         | T30    | List student's own assignments with status; grades shown **only** when `published`                         |
+| `GET`   | `/api/student/results/:submissionId`     | `requireRole('student')` (owner) | T30/34 | Return published evaluation, files download links, and appeal status (`404` if not published or not owner) |
+| `POST`  | `/api/submissions/:submissionId/appeals` | `requireRole('student')` (owner) | T32    | File an appeal on a `published` submission (`409` if an active appeal already exists)                      |
+| `GET`   | `/api/submissions/:submissionId/appeals` | Owner teacher or own student     | T32    | List appeals for the submission                                                                            |
+| `PATCH` | `/api/appeals/:appealId`                 | Owner teacher                    | T32/50 | Transition appeal (`open -> under_review -> accepted` or `dismissed`) with `teacherResponse`               |
+
+---
+
+## 8. Notifications and preferences (`T31`, `T46`)
+
+| Method  | Path                             | Access                | Issue | Description                                    |
+| ------- | -------------------------------- | --------------------- | ----- | ---------------------------------------------- |
+| `GET`   | `/api/notifications`             | `requireUser`         | T31   | List user's notifications (`?unreadOnly=true`) |
+| `POST`  | `/api/notifications/:id/read`    | `requireUser` (owner) | T31   | Mark single notification read                  |
+| `POST`  | `/api/notifications/read-all`    | `requireUser`         | T31   | Mark all notifications read                    |
+| `GET`   | `/api/notifications/preferences` | `requireUser`         | T46   | Get `notification_preferences`                 |
+| `PATCH` | `/api/notifications/preferences` | `requireUser`         | T46   | Update channel/event notification flags        |
+
+---
+
+## 9. Health and operations (`T06`, `T43`)
+
+| Method | Path            | Access                   | Issue | Description                                                    |
+| ------ | --------------- | ------------------------ | ----- | -------------------------------------------------------------- |
+| `GET`  | `/api/health`   | Public                   | T06   | DB readiness (`200 { status: "ok", database: "ok" }` or `503`) |
+| `GET`  | `/api/ai/usage` | `requireRole('teacher')` | T43   | Teacher's AI usage summary & remaining quota status            |
