@@ -185,6 +185,7 @@ Rolling back the image does not roll back database migrations. It is safe when t
 
 ## Troubleshooting
 
+- **A deploy workflow never starts, with no run and no error:** GitHub only registers and triggers workflows whose file exists on the **default branch** (`main`), for both `workflow_run` and `workflow_dispatch`. A workflow that lives only on `development` is invisible to both triggers. `gh workflow list` or the Actions sidebar shows which workflows are registered; if yours is missing, merge its file into `main`.
 - **Application port already in use:** identify the owner with `sudo ss -ltnp '( sport = :3000 )'` and `docker ps --filter publish=3000`. Stop or reconfigure only a service you have confirmed is no longer needed, or set a different `APP_PORT`.
 - **Image pull denied:** check GHCR package permissions, `GHCR_USERNAME`, and the token's `read:packages` scope.
 - **Health check timeout:** inspect `docker compose -f compose.yaml -f compose.prod.yaml logs app db`. `Migrations failed` or a 503 from `/api/health` points to the database. Confirm that `APP_PORT` in `.env` matches the port used by the health check.
