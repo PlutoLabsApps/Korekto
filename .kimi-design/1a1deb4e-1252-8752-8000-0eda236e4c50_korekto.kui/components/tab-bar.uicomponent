@@ -1,0 +1,170 @@
+id: ios-tab-bar
+name: iOS 经典标签栏（iOS 18）
+
+expose:
+  homeLabel: {node: ios-tab-bar.home.label, field: content}
+  searchLabel: {node: ios-tab-bar.search.label, field: content}
+  notificationsLabel: {node: ios-tab-bar.notifications.label, field: content}
+  profileLabel: {node: ios-tab-bar.profile.label, field: content}
+  badgeLabel: {node: ios-tab-bar.notifications.badge.label, field: content}
+
+  homeIndicator: {node: ios-tab-bar.safe-area.indicator, field: visible}
+  homeIcon: {node: ios-tab-bar.home.icon, field: content}
+  searchIcon: {node: ios-tab-bar.search.icon, field: content}
+  notificationsIcon: {node: ios-tab-bar.notifications.icon.symbol, field: content}
+  profileIcon: {node: ios-tab-bar.profile.icon, field: content}
+
+root:
+  id: ios-tab-bar.root
+  type: frame
+  size: [fill, 83]
+  fill: "#F9F9F9E0"
+  effects: {type: backdropBlur, radius: 20}
+  stroke: {color: "#3C3C434A", width: [0.5, 0, 0, 0], alignment: inside}
+  layout: {type: flex, direction: column}
+  children:
+    - id: ios-tab-bar.tabs
+      type: frame
+      size: [fill, 49]
+      layout: {type: flex, direction: row, alignItems: center}
+      children:
+        - id: ios-tab-bar.home
+          type: frame
+          size: [fill, fill]
+          layout: {type: flex, direction: column, gap: 2, alignItems: center, justifyContent: center}
+          children:
+            - id: ios-tab-bar.home.icon
+              type: svg
+              size: [25, 25]
+              fill: "#007AFF"
+              content: |
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M2 10.5 12 2l10 8.5-1.5 1.8L19 11v10h-5v-7h-4v7H5V11l-1.5 1.3Z"/></svg>
+            - id: ios-tab-bar.home.label
+              type: text
+              size: [hug, hug]
+              content: Home
+              fontFamily: Helvetica Neue
+              fontSize: 10
+              fontWeight: 500
+              lineHeight: 12
+              color: "#007AFF"
+        - id: ios-tab-bar.search
+          type: frame
+          size: [fill, fill]
+          layout: {type: flex, direction: column, gap: 2, alignItems: center, justifyContent: center}
+          children:
+            - id: ios-tab-bar.search.icon
+              type: svg
+              size: [25, 25]
+              fill: "#8E8E93"
+              content: |
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M10.5 2a8.5 8.5 0 1 0 5.2 15.2l5.4 5.4 1.5-1.5-5.4-5.4A8.5 8.5 0 0 0 10.5 2Zm0 2a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13Z"/></svg>
+            - id: ios-tab-bar.search.label
+              type: text
+              size: [hug, hug]
+              content: Search
+              fontFamily: Helvetica Neue
+              fontSize: 10
+              fontWeight: 500
+              lineHeight: 12
+              color: "#8E8E93"
+        - id: ios-tab-bar.notifications
+          type: frame
+          size: [fill, fill]
+          layout: {type: flex, direction: column, gap: 2, alignItems: center, justifyContent: center}
+          children:
+            - id: ios-tab-bar.notifications.icon
+              type: frame
+              size: [25, 25]
+              layout: {type: free}
+              children:
+                - id: ios-tab-bar.notifications.icon.symbol
+                  type: svg
+                  position: [0, 0]
+                  size: [25, 25]
+                  fill: "#8E8E93"
+                  content: |
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10.5 3a1.5 1.5 0 0 1 3 0 6 6 0 0 1 4.5 5.8V13c0 1.8.7 2.7 2 4v1H4v-1c1.3-1.3 2-2.2 2-4V8.8A6 6 0 0 1 10.5 3ZM9.5 20h5a2.5 2.5 0 0 1-5 0Z"/></svg>
+                - id: ios-tab-bar.notifications.badge
+                  type: frame
+                  position: [15, -3]
+                  size: [hug, 20]
+                  minSize: [20, null]
+                  fill: "#FF3B30"
+                  cornerRadius: 10
+                  layout: {type: flex, direction: row, padding: [0, 5], alignItems: center, justifyContent: center}
+                  children:
+                    - id: ios-tab-bar.notifications.badge.label
+                      type: text
+                      size: [hug, hug]
+                      content: "3"
+                      fontFamily: Helvetica Neue
+                      fontSize: 13
+                      fontWeight: 400
+                      lineHeight: 16
+                      color: "#FFFFFF"
+            - id: ios-tab-bar.notifications.label
+              type: text
+              size: [hug, hug]
+              content: Notifications
+              fontFamily: Helvetica Neue
+              fontSize: 10
+              fontWeight: 500
+              lineHeight: 12
+              color: "#8E8E93"
+        - id: ios-tab-bar.profile
+          type: frame
+          size: [fill, fill]
+          layout: {type: flex, direction: column, gap: 2, alignItems: center, justifyContent: center}
+          children:
+            - id: ios-tab-bar.profile.icon
+              type: svg
+              size: [25, 25]
+              fill: "#8E8E93"
+              content: |
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4.5"/><path d="M3.5 21v-2c0-4.5 3.8-6.5 8.5-6.5s8.5 2 8.5 6.5v2Z"/></svg>
+            - id: ios-tab-bar.profile.label
+              type: text
+              size: [hug, hug]
+              content: Profile
+              fontFamily: Helvetica Neue
+              fontSize: 10
+              fontWeight: 500
+              lineHeight: 12
+              color: "#8E8E93"
+
+    - id: ios-tab-bar.safe-area
+      type: frame
+      size: [fill, 34]
+      layout: {type: flex, direction: column, alignItems: center, justifyContent: end, padding: [0, 0, 8, 0]}
+      children:
+        - id: ios-tab-bar.safe-area.indicator
+          type: rect
+          size: [134, 5]
+          cornerRadius: 2.5
+          fill: "#000000"
+
+variants:
+  selected:
+    search:
+      ios-tab-bar.home.icon: {fill: "#8E8E93"}
+      ios-tab-bar.home.label: {color: "#8E8E93"}
+      ios-tab-bar.search.icon: {fill: "#007AFF"}
+      ios-tab-bar.search.label: {color: "#007AFF"}
+    notifications:
+      ios-tab-bar.home.icon: {fill: "#8E8E93"}
+      ios-tab-bar.home.label: {color: "#8E8E93"}
+      ios-tab-bar.notifications.icon.symbol: {fill: "#007AFF"}
+      ios-tab-bar.notifications.label: {color: "#007AFF"}
+    profile:
+      ios-tab-bar.home.icon: {fill: "#8E8E93"}
+      ios-tab-bar.home.label: {color: "#8E8E93"}
+      ios-tab-bar.profile.icon: {fill: "#007AFF"}
+      ios-tab-bar.profile.label: {color: "#007AFF"}
+  badge:
+    off:
+      ios-tab-bar.notifications.badge: {visible: false}
+  safeArea:
+    none:
+      ios-tab-bar.root: {size: [fill, 49]}
+      ios-tab-bar.safe-area: {visible: false}

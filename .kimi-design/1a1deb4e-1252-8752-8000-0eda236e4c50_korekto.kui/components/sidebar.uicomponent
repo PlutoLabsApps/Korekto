@@ -1,0 +1,102 @@
+id: sidebar
+name: Sidebar
+
+expose:
+  nav: {node: sidebar.nav, field: children}
+  initials: {node: sidebar.avatar.label, field: content}
+  userName: {node: sidebar.user.name, field: content}
+  userMeta: {node: sidebar.user.meta, field: content}
+
+root:
+  id: sidebar.root
+  type: frame
+  size: [260, fill]
+  layout: {type: flex, direction: column, gap: 8, padding: 12}
+  fill: $surface.secondary
+  stroke: {color: $border.default, width: [0, 1, 0, 0]}
+  children:
+    - id: sidebar.logo
+      type: frame
+      size: [fill, 36]
+      layout: {type: flex, direction: row, gap: 10, padding: [0, 10], alignItems: center}
+      children:
+        - id: sidebar.logo.mark
+          type: frame
+          size: [24, 24]
+          fill: "#0D0D0D"
+          cornerRadius: 6
+          layout: {type: flex, alignItems: center, justifyContent: center}
+          children:
+            - id: sidebar.logo.icon
+              type: svg
+              size: [14, 14]
+              content: |
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M20 6 9 17l-5-5"/></svg>
+        - id: sidebar.logo.text
+          type: text
+          size: [hug, hug]
+          fontFamily: Helvetica Neue
+          fontSize: 16
+          fontWeight: 600
+          color: $text.primary
+          content: Korekto
+    - id: sidebar.nav
+      type: frame
+      size: [fill, hug]
+      layout: {type: flex, direction: column, gap: 2}
+      children:
+        - id: sidebar.nav.placeholder
+          type: instance
+          source: nav-item
+          size: [fill, 36]
+          values:
+            label: Přehled
+    - id: sidebar.spacer
+      type: frame
+      size: [fill, fill]
+    - id: sidebar.user
+      type: frame
+      size: [fill, 48]
+      layout: {type: flex, direction: row, gap: 10, padding: [0, 10], alignItems: center}
+      stroke: {color: $border.default, width: [1, 0, 0, 0]}
+      children:
+        - id: sidebar.avatar
+          type: frame
+          size: [30, 30]
+          fill: "#E0E0E0"
+          cornerRadius: 999
+          layout: {type: flex, alignItems: center, justifyContent: center}
+          children:
+            - id: sidebar.avatar.label
+              type: text
+              size: [hug, hug]
+              fontFamily: Helvetica Neue
+              fontSize: 12
+              fontWeight: 600
+              color: "#0D0D0D"
+              content: JN
+        - id: sidebar.user.info
+          type: frame
+          size: [fill, hug]
+          layout: {type: flex, direction: column, gap: 1}
+          children:
+            - id: sidebar.user.name
+              type: text
+              size: [hug, hug]
+              fontFamily: Helvetica Neue
+              fontSize: 13
+              fontWeight: 500
+              color: $text.primary
+              content: Jana Nováková
+            - id: sidebar.user.meta
+              type: text
+              size: [hug, hug]
+              fontFamily: Helvetica Neue
+              fontSize: 12
+              color: $text.tertiary
+              content: Učitelka
+        - id: sidebar.user.logout
+          type: svg
+          size: [16, 16]
+          content: |
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#9B9B9B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="#9B9B9B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path stroke="#9B9B9B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" d="m16 17 5-5-5-5"/><path stroke="#9B9B9B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M21 11.99H9"/></svg>

@@ -1,7 +1,7 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { readBody, setResponseStatus } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import LoginPage from '../../../app/pages/login.vue'
+import LoginPage from '../../../app/pages/index.vue'
 import RegisterPage from '../../../app/pages/register.vue'
 
 const { navigateToMock } = vi.hoisted(() => ({ navigateToMock: vi.fn() }))
@@ -50,8 +50,8 @@ describe('auth forms', () => {
     api.error = 'errors.invalidCredentials'
     const wrapper = await mountSuspended(LoginPage)
 
-    await wrapper.get('#email').setValue('jan@skola.cz')
-    await wrapper.get('#password').setValue('wrong-pass')
+    await wrapper.get('#login-email').setValue('jan@skola.cz')
+    await wrapper.get('#login-password').setValue('wrong-pass')
     await wrapper.get('form').trigger('submit')
     await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true))
 
@@ -62,8 +62,8 @@ describe('auth forms', () => {
   it('logs in with the cleaned values and goes to the dashboard', async () => {
     const wrapper = await mountSuspended(LoginPage)
 
-    await wrapper.get('#email').setValue('  JAN@skola.cz ')
-    await wrapper.get('#password').setValue('heslo1234')
+    await wrapper.get('#login-email').setValue('  JAN@skola.cz ')
+    await wrapper.get('#login-password').setValue('heslo1234')
     await wrapper.get('form').trigger('submit')
     await vi.waitFor(() => expect(navigateToMock).toHaveBeenCalledWith('/dashboard'))
 

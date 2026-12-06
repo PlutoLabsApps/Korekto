@@ -1,0 +1,39 @@
+id: field
+name: Text field
+
+expose:
+  label: {node: field.label, field: content}
+  value: {node: field.value, field: content}
+  valueColor: {node: field.value, field: color}
+
+variants:
+  multiline:
+    true:
+      field.box: {size: [fill, 96], layout: {padding: [12, 12], alignItems: start}}
+
+root:
+  id: field.root
+  type: frame
+  size: [fill, hug]
+  layout: {type: flex, direction: column, gap: 6}
+  children:
+    - id: field.label
+      type: text
+      size: [hug, hug]
+      style: $t.label
+      content: Popisek
+    - id: field.box
+      type: frame
+      size: [fill, 40]
+      layout: {type: flex, direction: row, gap: 8, padding: [0, 12], alignItems: center}
+      fill: "#FFFFFF"
+      stroke: {color: "#D4D4D4", width: 1}
+      cornerRadius: 10
+      children:
+        - id: field.value
+          type: text
+          size: [fill, hug]
+          fontFamily: Helvetica Neue
+          fontSize: 14
+          color: $text.primary
+          content: Hodnota

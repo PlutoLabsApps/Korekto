@@ -1,0 +1,66 @@
+<script setup lang="ts">
+import { ChevronRight, FileText } from '@lucide/vue'
+import { NuxtLink } from '#components'
+import type { AssignmentSummary } from '../../types/korekto'
+import KChip from '../ui/KChip.vue'
+import KProgress from '../ui/KProgress.vue'
+
+withDefaults(
+  defineProps<{
+    assignment: AssignmentSummary
+    mobile?: boolean
+  }>(),
+  { mobile: false },
+)
+
+const assignmentPath = '/teacher/assignments/pythagorova-veta'
+</script>
+
+<template>
+  <NuxtLink
+    v-if="!mobile"
+    :to="assignment.to ?? assignmentPath"
+    class="block"
+    data-assignment-link
+    :aria-label="`${assignment.title}, ${assignment.className}`"
+  >
+    <article
+      class="hidden h-full flex-col gap-3 rounded-lg border border-border-default bg-surface-primary p-5 lg:flex"
+    >
+      <div class="flex items-center gap-3">
+        <KChip>{{ assignment.kind }}</KChip>
+        <span class="flex-1" />
+        <span class="text-tiny">{{ assignment.dueLabel }}</span>
+      </div>
+      <h3 class="text-[15px] font-semibold text-text-primary">{{ assignment.title }}</h3>
+      <p class="text-small">
+        {{ assignment.className }}, odevzdáno {{ assignment.submitted }} z {{ assignment.total }}
+      </p>
+      <KProgress
+        :value="assignment.submitted"
+        :max="assignment.total"
+        :label="`Odevzdané práce: ${assignment.title}`"
+      />
+    </article>
+  </NuxtLink>
+
+  <article
+    v-else
+    class="flex items-center gap-3 rounded-lg border border-border-default bg-surface-primary p-3.5"
+    data-mobile-assignment-card
+  >
+    <span
+      class="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-surface-tertiary"
+    >
+      <FileText :size="18" :stroke-width="2" class="text-icon-default" aria-hidden="true" />
+    </span>
+    <div class="min-w-0 flex-1">
+      <h3 class="truncate text-body font-semibold text-text-primary">{{ assignment.title }}</h3>
+      <p class="truncate text-tiny">
+        {{ assignment.className }} · odevzdáno {{ assignment.submitted }} z {{ assignment.total }} ·
+        {{ assignment.dueLabel }}
+      </p>
+    </div>
+    <ChevronRight :size="18" :stroke-width="2" class="text-text-tertiary" aria-hidden="true" />
+  </article>
+</template>

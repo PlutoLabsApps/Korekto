@@ -1,0 +1,127 @@
+version: v1
+name: Korekto
+
+tokens:
+  surface.primary:
+    type: color
+    values: "#FFFFFF"
+  surface.secondary:
+    type: color
+    values: "#F9F9F9"
+  surface.tertiary:
+    type: color
+    values: "#F4F4F4"
+  surface.inverse:
+    type: color
+    values: "#0D0D0D"
+  text.primary:
+    type: color
+    values: "#0D0D0D"
+  text.secondary:
+    type: color
+    values: "#5D5D5D"
+  text.tertiary:
+    type: color
+    values: "#9B9B9B"
+  text.inverse:
+    type: color
+    values: "#FFFFFF"
+  border.default:
+    type: color
+    values: "#E5E5E5"
+  border.strong:
+    type: color
+    values: "#D4D4D4"
+  status.success:
+    type: color
+    values: "#15803D"
+  status.success.bg:
+    type: color
+    values: "#EDF9F1"
+  status.warning:
+    type: color
+    values: "#B45309"
+  status.warning.bg:
+    type: color
+    values: "#FBF3E4"
+  status.danger:
+    type: color
+    values: "#DC2626"
+  status.danger.bg:
+    type: color
+    values: "#FCEEEE"
+  radius.sm:
+    type: number
+    values: 8
+  radius.md:
+    type: number
+    values: 12
+  radius.lg:
+    type: number
+    values: 16
+  radius.full:
+    type: number
+    values: 999
+  t.h1:
+    type: typography
+    values:
+      {
+        fontFamily: Helvetica Neue,
+        fontSize: 24,
+        fontWeight: 600,
+        lineHeight: 30,
+        color: $text.primary
+      }
+  t.h2:
+    type: typography
+    values:
+      {
+        fontFamily: Helvetica Neue,
+        fontSize: 18,
+        fontWeight: 600,
+        lineHeight: 24,
+        color: $text.primary
+      }
+  t.label:
+    type: typography
+    values:
+      {
+        fontFamily: Helvetica Neue,
+        fontSize: 13,
+        fontWeight: 500,
+        lineHeight: 18,
+        color: $text.primary
+      }
+  t.body:
+    type: typography
+    values:
+      {
+        fontFamily: Helvetica Neue,
+        fontSize: 14,
+        fontWeight: 400,
+        lineHeight: 21,
+        color: $text.primary
+      }
+  t.small:
+    type: typography
+    values:
+      {
+        fontFamily: Helvetica Neue,
+        fontSize: 13,
+        fontWeight: 400,
+        lineHeight: 18,
+        color: $text.secondary
+      }
+  t.tiny:
+    type: typography
+    values:
+      {
+        fontFamily: Helvetica Neue,
+        fontSize: 12,
+        fontWeight: 400,
+        lineHeight: 16,
+        color: $text.tertiary
+      }
+
+pages:
+  - pages/app.uipage

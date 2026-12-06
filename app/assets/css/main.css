@@ -1,10 +1,123 @@
 @import 'tailwindcss';
 
 @theme {
-  --font-sans: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --font-sans: 'Helvetica Neue', 'Helvetica', 'Arial', system-ui, sans-serif;
+
+  --color-surface-primary: #ffffff;
+  --color-surface-secondary: #f9f9f9;
+  --color-surface-tertiary: #f4f4f4;
+  --color-surface-inverse: #0d0d0d;
+  --color-text-primary: #0d0d0d;
+  --color-text-secondary: #5d5d5d;
+  --color-text-tertiary: #9b9b9b;
+  --color-text-inverse: #ffffff;
+  --color-border-default: #e5e5e5;
+  --color-border-strong: #d4d4d4;
+  --color-icon-default: #3d3d3d;
+  --color-icon-muted: #8f8f8f;
+  --color-status-success: #15803d;
+  --color-status-success-bg: #edf9f1;
+  --color-status-warning: #b45309;
+  --color-status-warning-bg: #fbf3e4;
+  --color-status-danger: #dc2626;
+  --color-status-danger-bg: #fceeee;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+
+  --text-h1: 24px;
+  --text-h1--line-height: 30px;
+  --text-h1--font-weight: 600;
+  --text-h2: 18px;
+  --text-h2--line-height: 24px;
+  --text-h2--font-weight: 600;
+  --text-label: 13px;
+  --text-label--line-height: 18px;
+  --text-label--font-weight: 500;
+  --text-body: 14px;
+  --text-body--line-height: 21px;
+  --text-body--font-weight: 400;
+  --text-small: 13px;
+  --text-small--line-height: 18px;
+  --text-small--font-weight: 400;
+  --text-tiny: 12px;
+  --text-tiny--line-height: 16px;
+  --text-tiny--font-weight: 400;
 }
 
-:where(a:any-link, button):focus-visible {
-  outline: 3px solid #0d9488;
+:where(a:any-link, button, input, select, textarea):focus-visible {
+  outline: 3px solid var(--color-text-primary);
   outline-offset: 3px;
+}
+
+@layer components {
+  progress {
+    appearance: none;
+    border: 0;
+    border-radius: var(--radius-full);
+    background: var(--color-surface-tertiary);
+    color: var(--color-text-primary);
+    overflow: hidden;
+  }
+
+  progress::-webkit-progress-bar {
+    background: var(--color-surface-tertiary);
+  }
+
+  progress::-webkit-progress-value {
+    border-radius: var(--radius-full);
+    background: var(--color-text-primary);
+  }
+
+  progress::-moz-progress-bar {
+    border-radius: var(--radius-full);
+    background: var(--color-text-primary);
+  }
+
+  .k-dialog {
+    opacity: 1;
+    transition: opacity 160ms ease;
+  }
+
+  .k-dialog--closing {
+    opacity: 0;
+  }
+
+  .k-dialog:modal {
+    overscroll-behavior: contain;
+  }
+
+  .k-dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: #0d0d0d66;
+    opacity: 1;
+    transition: opacity 160ms ease;
+  }
+
+  .k-dialog--closing::backdrop {
+    opacity: 0;
+  }
+}
+
+@starting-style {
+  .k-dialog[open],
+  .k-dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .k-dialog,
+  .k-dialog::backdrop {
+    transition-duration: 0.01ms;
+  }
+}
+
+@media (forced-colors: active) {
+  :where(a:any-link, button, input, select, textarea, progress) {
+    border: 1px solid ButtonText;
+  }
 }

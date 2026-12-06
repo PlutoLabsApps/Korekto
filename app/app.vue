@@ -5,12 +5,13 @@ const localeHead = useLocaleHead({ seo: false })
 useHead(() => ({
   htmlAttrs: { lang: localeHead.value.htmlAttrs.lang },
   titleTemplate: (title) => (title ? `${title} · Korekto` : t('meta.title')),
-  meta: [{ name: 'description', content: t('meta.description') }],
+  meta: [
+    { name: 'description', content: t('meta.description') },
+    { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
+  ],
 }))
 </script>
 
 <template>
-  <NuxtLayout>
-    <NuxtPage />
-  </NuxtLayout>
+  <NuxtPage />
 </template>
