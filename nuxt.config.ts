@@ -41,6 +41,10 @@ export default defineNuxtConfig({
       accessKeyId: '',
       secretAccessKey: '',
     },
+    ai: {
+      provider: 'google',
+      model: 'gemini-2.5-flash',
+    },
     public: {
       siteName: 'Korekto',
       siteUrl: 'http://localhost:3000',

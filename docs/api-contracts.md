@@ -8,6 +8,9 @@ All API endpoints live under `/api/` as Nitro route handlers in `server/api/`.
 - **Validation:** JSON endpoints validate payloads via `readValidatedJson(event, schema)` using shared Zod schemas from `shared/utils/`. Invalid `Content-Type` returns `415 errors.unsupportedMediaType` (except buffered file upload endpoints, which accept `multipart/form-data`).
 - **CSRF protection:** `server/middleware/csrf.ts` rejects cross-site state-changing requests (`POST`, `PUT`, `PATCH`, `DELETE`) with `403 errors.crossSite`.
 - **Error envelope:** Nuxt/H3 errors carry `statusCode`, `message` (an `errors.*` i18n key), and optional `data.fieldErrors` for field-level `validation.*` keys.
+- **New i18n keys required by these contracts:** `errors.invalidStateTransition`, `errors.notFound`, `errors.fileTooLarge`, `errors.rateLimited`, `errors.aiQuotaExceeded`, and `errors.aiTimeout` must be added to both `i18n/locales/cs.json` and `i18n/locales/en.json` with the first endpoint or worker that uses them.
+- **Pagination:** Unbounded lists accept an opaque `cursor` and `limit` (default `50`, maximum `100`) and return `{ "items": [], "nextCursor": null }`. The cursor contains the last sort key and UUID. Stable order is `created_at DESC, id DESC` except history (`created_at ASC, id ASC`) and published results (`published_at DESC, id DESC`). Filters are part of the signed cursor and cannot change mid-pagination.
+- **Atomic state transitions:** Every lifecycle mutation uses compare-and-swap: `UPDATE ... WHERE id = :id AND status = :expectedStatus` (with any additional documented preconditions), appends history, and writes related outbox/snapshot rows in one transaction. Zero changed rows returns `409 errors.invalidStateTransition`; no route relies on a prior read alone. Evaluation/file mutations that retain the current status lock the submission row `FOR UPDATE` and recheck its precondition inside the transaction, preventing a concurrent transition from racing the write.
 - **Standard status codes:**
   - `200` / `201` / `204` — success
   - `400` — validation error (`errors.invalidInput`)
@@ -115,6 +118,8 @@ All API endpoints live under `/api/` as Nitro route handlers in `server/api/`.
 
 Validation rule: when `criteria` is non-empty, `sum(criteria.maxPoints)` must equal `assignment.maxPoints`.
 
+`PUT /api/assignments/:assignmentId/criteria` returns `409` once any assignment criterion is referenced by AI suggestions, teacher evaluations, or published snapshots. After that point criteria cannot be added, edited, removed, or reordered; create a new assignment for changed grading semantics. Evaluation writes also validate in their transaction that every `criterionId` belongs to the submission's assignment and that the submitted ID set exactly matches that assignment's criteria.
+
 ---
 
 ## 5. Submissions and file uploads (`T13`, `T14`, `T21`, `T51`)
@@ -123,15 +128,26 @@ All files are persisted in private Hetzner Object Storage via `useObjectStorage(
 
 | Method   | Path                                                        | Access                       | Issue  | Description                                                                          |
 | -------- | ----------------------------------------------------------- | ---------------------------- | ------ | ------------------------------------------------------------------------------------ |
-| `GET`    | `/api/assignments/:assignmentId/submissions`                | Owner teacher                | T14    | List submissions for assignment (`?status=`)                                         |
+| `GET`    | `/api/assignments/:assignmentId/submissions`                | Owner teacher                | T14    | Cursor-list submissions (`?status=` validated by `submissionStatusSchema`)           |
 | `POST`   | `/api/assignments/:assignmentId/submissions`                | Owner teacher                | T13    | Buffered `multipart/form-data` upload for one submission (optional `studentId`)      |
 | `POST`   | `/api/assignments/:assignmentId/submissions/bulk`           | Owner teacher                | T21    | Buffered multi-file upload creating unassigned submissions                           |
-| `POST`   | `/api/assignments/:assignmentId/submissions/upload-url`     | Owner teacher                | T13    | Issue signed `PUT` URL + `objectKey` for direct browser upload                       |
+| `POST`   | `/api/assignments/:assignmentId/submissions/upload-url`     | Owner teacher                | T13    | Create draft submission/file and return IDs + signed `PUT` URL + `objectKey`         |
 | `POST`   | `/api/submissions/:submissionId/files/confirm`              | Owner teacher                | T13    | Verify uploaded S3 object & attach `submission_files` metadata                       |
-| `PATCH`  | `/api/submissions/:submissionId/assign`                     | Owner teacher                | T14/21 | Assign `studentId` (must be `active` member of the assignment's class)               |
+| `PATCH`  | `/api/submissions/:submissionId/assign`                     | Owner teacher                | T14/21 | Assign only an unassigned `uploaded` submission; active class member required        |
 | `GET`    | `/api/submissions/:submissionId`                            | Owner teacher                | T26    | Full teacher workspace payload (files, AI runs, active evaluation, history, appeals) |
 | `GET`    | `/api/submissions/:submissionId/files/:fileId/download-url` | Owner teacher or own student | T13/34 | Return short-lived (`15 min`) signed `GET` URL                                       |
-| `DELETE` | `/api/submissions/:submissionId`                            | Owner teacher                | T51    | Delete submission and remove objects from Object Storage                             |
+| `DELETE` | `/api/submissions/:submissionId`                            | Owner teacher                | T51    | Remove objects, then soft-delete submission/files while retaining audit history      |
+
+Direct-upload flow:
+
+1. `POST .../submissions/upload-url` accepts `filename`, `mimeType`, `sizeBytes`, and optional `studentId`. It creates an `uploaded` draft submission and an unconfirmed `submission_files` row, then returns `submissionId`, `fileId`, `objectKey`, and the signed URL. The active-submission unique constraint applies when `studentId` is present.
+2. The browser uploads directly to Object Storage.
+3. `POST /api/submissions/:submissionId/files/confirm` accepts `{ "fileId": "uuid" }`. In one transaction it verifies that the file belongs to the path submission, the stored `objectKey` exists with the expected size, and the content passes magic-byte validation; only then does it set `confirmed_at`. Mismatches return `404` or the applicable validation error and never mark the file ready.
+4. The retention worker deletes unconfirmed objects and soft-deletes their draft submissions 24 hours after creation. Buffered uploads create only confirmed files.
+
+`PATCH .../assign` requires `status = 'uploaded' AND student_id IS NULL` in its compare-and-swap and returns `409` otherwise. Reassignment after grading or publication is not supported. When `enqueueGrading` is true, assignment, the transition to `queued`, and job insertion commit atomically.
+
+For `GET .../files/:fileId/download-url`, teachers must own the assignment. Students must own the submission and have a latest published snapshot (which remains available during re-review); otherwise return `404`. Every request verifies that `fileId` belongs to `:submissionId`, is confirmed, and has `deleted_at IS NULL`; unpublished/non-owned student access returns `404`.
 
 `PATCH /api/submissions/:submissionId/assign` request / response:
 
@@ -189,34 +205,42 @@ All files are persisted in private Hetzner Object Storage via `useObjectStorage(
 }
 ```
 
-State-transition preconditions:
+State-transition and ownership preconditions:
 
-- `POST .../publish` **must** return `409 errors.invalidStateTransition` if `submission.status !== 'approved'` or `evaluation.decision !== 'approved'` (`T28`).
-- `POST .../grade` requires `studentId` to be assigned and transitions `uploaded | failed | needs_review | rejected -> queued`, returning `409` if an active `pending`/`running` job already exists for the submission (`T42`).
+- `PUT .../evaluation` and `POST .../apply-ai-run` require `submission.status = 'needs_review'` and otherwise return `409`; neither may edit approved/published results directly. `apply-ai-run` verifies in the same transaction that `aiRunId` belongs to `:submissionId`. Both enforce the assignment-criterion rules in §4.
+- `POST .../grade` requires an assigned `studentId`, at least one confirmed non-deleted file, and transitions `uploaded | failed | needs_review | rejected -> queued`. The `rejected` edge additionally requires `rejection_code = 'evaluation'`. Job insertion and the status compare-and-swap are atomic; the partial active-job unique index returns `409` for concurrent or duplicate `pending`/`running` jobs (`T42`).
+- `POST .../approve` atomically requires `needs_review`; `POST .../reject` requires `needs_review` or `approved` and stores a `rejectionCode` of `file_quality`, `wrong_assignment`, or `evaluation` plus teacher-only `reason`.
+- `POST .../publish` uses `UPDATE submissions SET status = 'published', publication_version = publication_version + 1 ... WHERE id = :id AND status = 'approved'` and returns `409` on zero rows. In that transaction it copies the working evaluation and all criteria into a new published snapshot, appends history, and inserts `result_published:<submissionId>:<newPublicationVersion>` notification/outbox rows. `submissions.status` is the sole approval precondition.
+- `POST .../publish-approved` locks all candidate rows, verifies every candidate is still `approved`, and applies the single-publish transaction to all items. It is all-or-nothing: any changed/ineligible row aborts the whole request with `409` and no snapshots or notifications are written; success returns the published IDs and versions.
+- `GET .../history` uses the global cursor convention with chronological ordering.
 
 ---
 
 ## 7. Student results and appeals (`T30`, `T32`, `T50`)
 
-| Method  | Path                                     | Access                           | Issue  | Description                                                                                                |
-| ------- | ---------------------------------------- | -------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------- |
-| `GET`   | `/api/student/results`                   | `requireRole('student')`         | T30    | List student's own assignments with status; grades shown **only** when `published`                         |
-| `GET`   | `/api/student/results/:submissionId`     | `requireRole('student')` (owner) | T30/34 | Return published evaluation, files download links, and appeal status (`404` if not published or not owner) |
-| `POST`  | `/api/submissions/:submissionId/appeals` | `requireRole('student')` (owner) | T32    | File an appeal on a `published` submission (`409` if an active appeal already exists)                      |
-| `GET`   | `/api/submissions/:submissionId/appeals` | Owner teacher or own student     | T32    | List appeals for the submission                                                                            |
-| `PATCH` | `/api/appeals/:appealId`                 | Owner teacher                    | T32/50 | Transition appeal (`open -> under_review -> accepted` or `dismissed`) with `teacherResponse`               |
+| Method  | Path                                     | Access                           | Issue  | Description                                                                           |
+| ------- | ---------------------------------------- | -------------------------------- | ------ | ------------------------------------------------------------------------------------- |
+| `GET`   | `/api/student/results`                   | `requireRole('student')`         | T30    | Cursor-list own work; grades come only from the latest published snapshot             |
+| `GET`   | `/api/student/results/:submissionId`     | `requireRole('student')` (owner) | T30/34 | Return latest published snapshot, file links, appeal (`404` if none or not owner)     |
+| `POST`  | `/api/submissions/:submissionId/appeals` | `requireRole('student')` (owner) | T32    | Appeal a currently `published` submission once over its lifetime (`409` on duplicate) |
+| `GET`   | `/api/submissions/:submissionId/appeals` | Owner teacher or own student     | T32    | Cursor-list appeals for the submission                                                |
+| `PATCH` | `/api/appeals/:appealId`                 | Owner teacher                    | T32/50 | `open -> under_review -> accepted` or `dismissed`, with `teacherResponse`             |
+
+Published snapshots remain readable when a submission is reopened; the response clearly identifies the snapshot's `publicationVersion` and `publishedAt`, while working edits remain hidden. Re-publication creates a new snapshot/version and sends one new notification. A lifetime `UNIQUE (submission_id)` on appeals means a resolved appeal cannot be reopened or replaced after re-publication.
+
+For `PATCH /api/appeals/:appealId`, direct resolution from `open` returns `409`. Accepting requires `under_review` and a currently `published` submission; one transaction compare-and-swaps the appeal to `accepted`, the submission to `needs_review`, appends history, and emits `appeal_resolved:<appealId>`. Dismissal only resolves the appeal and emits its notification. Any precondition failure rolls back all writes with `409`.
 
 ---
 
 ## 8. Notifications and preferences (`T31`, `T46`)
 
-| Method  | Path                             | Access                | Issue | Description                                    |
-| ------- | -------------------------------- | --------------------- | ----- | ---------------------------------------------- |
-| `GET`   | `/api/notifications`             | `requireUser`         | T31   | List user's notifications (`?unreadOnly=true`) |
-| `POST`  | `/api/notifications/:id/read`    | `requireUser` (owner) | T31   | Mark single notification read                  |
-| `POST`  | `/api/notifications/read-all`    | `requireUser`         | T31   | Mark all notifications read                    |
-| `GET`   | `/api/notifications/preferences` | `requireUser`         | T46   | Get `notification_preferences`                 |
-| `PATCH` | `/api/notifications/preferences` | `requireUser`         | T46   | Update channel/event notification flags        |
+| Method  | Path                             | Access                | Issue | Description                                           |
+| ------- | -------------------------------- | --------------------- | ----- | ----------------------------------------------------- |
+| `GET`   | `/api/notifications`             | `requireUser`         | T31   | Cursor-list user's notifications (`?unreadOnly=true`) |
+| `POST`  | `/api/notifications/:id/read`    | `requireUser` (owner) | T31   | Mark single notification read                         |
+| `POST`  | `/api/notifications/read-all`    | `requireUser`         | T31   | Mark all notifications read                           |
+| `GET`   | `/api/notifications/preferences` | `requireUser`         | T46   | Get `notification_preferences`                        |
+| `PATCH` | `/api/notifications/preferences` | `requireUser`         | T46   | Update channel/event notification flags               |
 
 ---
 

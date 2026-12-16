@@ -4,63 +4,103 @@ import {
   ALLOWED_APPEAL_TRANSITIONS,
   ALLOWED_GRADING_JOB_TRANSITIONS,
   ALLOWED_SUBMISSION_TRANSITIONS,
-  APPEAL_STATUSES,
-  GRADING_JOB_STATUSES,
   SUBMISSION_STATUSES,
   canTransitionAppealStatus,
   canTransitionGradingJobStatus,
   canTransitionSubmissionStatus,
+  submissionStatusSchema,
   toSubmissionDisplayGroup,
 } from '../../shared/utils/submission-states'
 
 describe('submission state machine', () => {
-  it('allows valid submission transitions and blocks direct publishing without approval', () => {
-    expect(canTransitionSubmissionStatus('uploaded', 'queued')).toBe(true)
-    expect(canTransitionSubmissionStatus('queued', 'processing')).toBe(true)
-    expect(canTransitionSubmissionStatus('processing', 'needs_review')).toBe(true)
-    expect(canTransitionSubmissionStatus('needs_review', 'approved')).toBe(true)
-    expect(canTransitionSubmissionStatus('approved', 'published')).toBe(true)
-    expect(canTransitionSubmissionStatus('published', 'needs_review')).toBe(true)
-
-    expect(canTransitionSubmissionStatus('uploaded', 'published')).toBe(false)
-    expect(canTransitionSubmissionStatus('needs_review', 'published')).toBe(false)
-    expect(canTransitionSubmissionStatus('rejected', 'published')).toBe(false)
-    expect(canTransitionSubmissionStatus('failed', 'published')).toBe(false)
-    expect(canTransitionSubmissionStatus('queued', 'approved')).toBe(false)
+  it('pins every allowed submission transition', () => {
+    expect(ALLOWED_SUBMISSION_TRANSITIONS).toEqual({
+      uploaded: ['queued', 'needs_review'],
+      queued: ['processing'],
+      processing: ['needs_review', 'failed'],
+      failed: ['queued', 'needs_review'],
+      needs_review: ['queued', 'approved', 'rejected'],
+      approved: ['needs_review', 'rejected', 'published'],
+      rejected: ['queued', 'needs_review'],
+      published: ['needs_review'],
+    })
   })
 
-  it('defines transition rules for every submission status', () => {
-    expect(Object.keys(ALLOWED_SUBMISSION_TRANSITIONS).sort()).toEqual(
-      [...SUBMISSION_STATUSES].sort(),
-    )
+  it('makes every submission status reachable from uploaded', () => {
+    const reachable = new Set<(typeof SUBMISSION_STATUSES)[number]>(['uploaded'])
+    const queue = ['uploaded' as const]
+
+    while (queue.length > 0) {
+      const status = queue.shift()!
+      for (const next of ALLOWED_SUBMISSION_TRANSITIONS[status]) {
+        if (!reachable.has(next)) {
+          reachable.add(next)
+          queue.push(next)
+        }
+      }
+    }
+
+    expect([...reachable].sort()).toEqual([...SUBMISSION_STATUSES].sort())
+  })
+
+  it('blocks direct publishing without approval and self-transitions', () => {
+    expect(canTransitionSubmissionStatus('approved', 'published')).toBe(true)
+    expect(canTransitionSubmissionStatus('uploaded', 'published')).toBe(false)
+    expect(canTransitionSubmissionStatus('needs_review', 'published')).toBe(false)
+
     for (const status of SUBMISSION_STATUSES) {
       expect(canTransitionSubmissionStatus(status, status)).toBe(false)
     }
   })
 
-  it('maps every submission status to a UI display group', () => {
-    expect(toSubmissionDisplayGroup('uploaded')).toBe('processing')
-    expect(toSubmissionDisplayGroup('queued')).toBe('processing')
-    expect(toSubmissionDisplayGroup('processing')).toBe('processing')
-    expect(toSubmissionDisplayGroup('failed')).toBe('needsReview')
-    expect(toSubmissionDisplayGroup('needs_review')).toBe('needsReview')
-    expect(toSubmissionDisplayGroup('approved')).toBe('needsReview')
-    expect(toSubmissionDisplayGroup('rejected')).toBe('needsReview')
-    expect(toSubmissionDisplayGroup('published')).toBe('published')
+  it('validates submission status filters with the shared schema', () => {
+    for (const status of SUBMISSION_STATUSES) {
+      expect(submissionStatusSchema.safeParse(status).success).toBe(true)
+    }
+    expect(submissionStatusSchema.safeParse('pubished').success).toBe(false)
   })
 
-  it('validates grading job and appeal transitions', () => {
-    expect(Object.keys(ALLOWED_GRADING_JOB_TRANSITIONS).sort()).toEqual(
-      [...GRADING_JOB_STATUSES].sort(),
-    )
-    expect(canTransitionGradingJobStatus('pending', 'running')).toBe(true)
-    expect(canTransitionGradingJobStatus('running', 'completed')).toBe(true)
-    expect(canTransitionGradingJobStatus('failed', 'pending')).toBe(true)
-    expect(canTransitionGradingJobStatus('completed', 'pending')).toBe(false)
-    expect(canTransitionGradingJobStatus('dead_letter', 'running')).toBe(false)
+  it('maps every submission status to a distinct UI display-group namespace', () => {
+    const expectedGroups = {
+      uploaded: 'in_progress',
+      queued: 'in_progress',
+      processing: 'in_progress',
+      failed: 'needs_review',
+      needs_review: 'needs_review',
+      approved: 'needs_review',
+      rejected: 'needs_review',
+      published: 'published',
+    } as const
 
-    expect(Object.keys(ALLOWED_APPEAL_TRANSITIONS).sort()).toEqual([...APPEAL_STATUSES].sort())
-    expect(canTransitionAppealStatus('open', 'under_review')).toBe(true)
+    for (const status of SUBMISSION_STATUSES) {
+      expect(toSubmissionDisplayGroup(status)).toBe(expectedGroups[status])
+    }
+  })
+
+  it('pins grading job transitions including validation failure and scheduled retries', () => {
+    expect(ALLOWED_GRADING_JOB_TRANSITIONS).toEqual({
+      pending: ['running', 'failed'],
+      running: ['pending', 'completed', 'failed', 'dead_letter'],
+      failed: [],
+      completed: [],
+      dead_letter: [],
+    })
+
+    expect(canTransitionGradingJobStatus('pending', 'failed')).toBe(true)
+    expect(canTransitionGradingJobStatus('running', 'pending')).toBe(true)
+    expect(canTransitionGradingJobStatus('failed', 'pending')).toBe(false)
+    expect(canTransitionGradingJobStatus('dead_letter', 'running')).toBe(false)
+  })
+
+  it('pins appeal transitions and requires teacher review before resolution', () => {
+    expect(ALLOWED_APPEAL_TRANSITIONS).toEqual({
+      open: ['under_review'],
+      under_review: ['accepted', 'dismissed'],
+      accepted: [],
+      dismissed: [],
+    })
+
+    expect(canTransitionAppealStatus('open', 'accepted')).toBe(false)
     expect(canTransitionAppealStatus('under_review', 'accepted')).toBe(true)
     expect(canTransitionAppealStatus('accepted', 'open')).toBe(false)
     expect(canTransitionAppealStatus('dismissed', 'accepted')).toBe(false)

@@ -45,7 +45,7 @@ Dependency direction flows strictly downward: `app/` and `server/api/` both depe
 
 ## 3. Submission processing state machine
 
-Submission status values and transition rules live in `shared/utils/submission-states.ts`. Invalid state transitions are rejected on the server with `409 Conflict` (`errors.invalidStateTransition`).
+Submission status values, rejection codes, and transition rules live in `shared/utils/submission-states.ts`. Invalid state transitions are rejected on the server with `409 Conflict` (`errors.invalidStateTransition`).
 
 ```mermaid
 stateDiagram-v2
@@ -78,21 +78,25 @@ stateDiagram-v2
 | `failed`       | Automated processing failed (`T41`, `T42`). Any prior teacher evaluation remains intact.             | Hidden             |
 | `needs_review` | Ready for mandatory teacher review (`T26`, `T27`). AI draft (if any) is visible only to the teacher. | Hidden             |
 | `approved`     | Teacher explicitly reviewed and approved points, feedback, and recognized text (`T28`).              | Hidden             |
-| `rejected`     | Teacher rejected the submission or evaluation (`T28`), e.g. illegible scan or wrong assignment.      | Hidden             |
+| `rejected`     | Teacher rejected with reason `file_quality`, `wrong_assignment`, or `evaluation` (`T28`).            | Hidden             |
 | `published`    | Approved result released to the student (`T29`, `T30`); triggers notification (`T31`) and appeals.   | Visible (own only) |
 
 ### UI summary grouping
 
 To keep teacher list views compact (matching the `T02` prototype), backend states map to three UI display groups via `toSubmissionDisplayGroup()` in `shared/utils/submission-states.ts`:
 
-- `processing`: `uploaded`, `queued`, `processing`
-- `needsReview`: `needs_review`, `failed`, `approved`, `rejected` (with detailed state badges shown in teacher views)
+- `in_progress`: `uploaded`, `queued`, `processing`
+- `needs_review`: `needs_review`, `failed`, `approved`, `rejected` (with detailed state badges shown in teacher views)
 - `published`: `published`
+
+Display-group values use their own snake_case namespace; they are not submission statuses.
 
 ### Related sub-workflows
 
-- **Grading jobs (`grading_jobs.status`):** `pending` -> `running` -> `completed` | `failed` -> `dead_letter` (when `attempts >= max_attempts`). Retrying a `failed` or `dead_letter` job creates a new job row with a fresh `idempotency_key`.
-- **Appeals (`appeals.status`):** `open` -> `under_review` -> `accepted` | `dismissed`. Accepting an appeal allows the teacher to reopen the submission (`published` -> `needs_review`), update points/feedback (`evaluation_history` logged), re-approve, and re-publish (`T32`, `T33`, `T50`).
+- **Grading jobs (`grading_jobs.status`):** `pending` -> `running` -> `completed`; `pending` -> `failed` covers validation or permanent failure before a worker starts. A transient running failure returns to `pending` with backoff while attempts remain, enters `dead_letter` at `attempts >= max_attempts`, and enters terminal `failed` immediately for permanent errors. Both `failed` and `dead_letter` leave the submission in `failed`; teacher retry creates a new job row with a fresh `idempotency_key` and atomically moves the submission to `queued`.
+- **Re-running rejected work:** `rejected -> queued` is available only when `rejection_code = 'evaluation'`. `file_quality` requires replacement files and `wrong_assignment` requires teacher correction through `rejected -> needs_review`; neither can trigger another paid run on unchanged bytes.
+- **Appeals (`appeals.status`):** `open` -> `under_review` -> `accepted` | `dismissed`. Accepting an appeal transactionally reopens the submission (`published` -> `needs_review`); there is no separate manual reopen step for an accepted appeal. A student may file one appeal per submission, so re-publication does not reopen appeal eligibility or create an unlimited regrade loop. The teacher updates points/feedback (`evaluation_history` logged), re-approves, and re-publishes (`T32`, `T33`, `T50`).
+- **Re-review visibility:** Publication creates an immutable `published_evaluations` snapshot plus criterion snapshots and increments `submissions.publication_version`. Students read the latest snapshot even while the working submission is reopened; new teacher edits remain hidden until re-publication. Every publication version emits one `result_published` notification, including a re-publication after an accepted appeal.
 
 ## 4. AI provider selection and evaluation pipeline
 
@@ -112,34 +116,37 @@ Korekto interacts with external LLMs exclusively through a server-side `AiGradin
    - Each run inserts an immutable `ai_grading_runs` row (`version = 1, 2, ...`) and `ai_criterion_suggestions` rows.
    - The teacher's working grade lives separately in `submission_evaluations` and `submission_criterion_evaluations`.
    - Re-running AI creates a new `ai_grading_runs` version and never overwrites teacher-edited evaluations; the teacher chooses whether to adopt the new draft.
+   - Publishing copies the active teacher evaluation into immutable `published_evaluations` and `published_criterion_evaluations`; later edits never mutate a published snapshot.
 
 ### Reliability, quotas, and error handling (`T41`, `T42`, `T43`)
 
-- **PostgreSQL queue:** A Nitro background worker polls `grading_jobs` (`next_run_at <= now()`) with `FOR UPDATE SKIP LOCKED` and sets `locked_at`. Stale locks (e.g., after container restart) expire after a lease window (e.g., 5 minutes) so interrupted jobs recover automatically.
-- **Idempotency & deduplication:** Each queued job carries a deterministic `idempotency_key` for active runs, preventing duplicate concurrent grading jobs for the same submission (`T42`).
-- **Transient vs. permanent failures:** Network timeouts, HTTP `429`, and `5xx` errors trigger exponential backoff up to `max_attempts`. Unreadable/corrupt files or repeated schema-validation failures are marked `failed` immediately with a safe i18n error key (`T41`).
+- **PostgreSQL queue:** A Nitro background worker polls `grading_jobs` (`next_run_at <= now()`) with `FOR UPDATE SKIP LOCKED`, sets a random `lock_token`, and stores `locked_at` / `heartbeat_at`. The worker renews the heartbeat throughout processing. Stale locks (e.g., after container restart) expire after a lease window (e.g., 5 minutes) so interrupted jobs recover automatically.
+- **Fencing:** Completion and result insertion run in one transaction conditional on `WHERE id = :jobId AND status = 'running' AND lock_token = :token`. Zero changed rows means the lease was recovered by another worker, so the stale worker must discard its result and must not retry or complete the job. `ai_grading_runs.grading_job_id` is unique as a second line of defense.
+- **Idempotency & deduplication:** Each job carries a unique `idempotency_key`; a partial unique index on `submission_id` for `pending`/`running` jobs enforces one active job even when concurrent requests use different keys. Enqueue and the submission compare-and-swap to `queued` commit atomically (`T42`).
+- **Transient vs. permanent failures:** Network timeouts, HTTP `429`, and `5xx` errors return the job to `pending` with exponential backoff while attempts remain and become `dead_letter` at exhaustion. Unreadable/corrupt files or repeated schema-validation failures are marked `failed` immediately with a safe i18n error key (`T41`). In both terminal states the submission is `failed`.
 - **Budgets & rate limits:** Before invoking the external API, the worker checks configured daily/monthly token or cost ceilings (`ai_usage_limits`) and records actual `prompt_tokens`, `completion_tokens`, and `estimated_cost_cents` on `ai_grading_runs` (`T43`).
 
 ## 5. File storage and retention (`T13`, `T21`, `T51`)
 
 - **Private storage only:** All files live in Hetzner Object Storage via `useObjectStorage()` with server-generated UUID keys (`createObjectKey`). Never trust client paths or filenames as storage keys.
-- **Validation:** Enforce MIME allow-list (`image/jpeg`, `image/png`, `image/webp`, `application/pdf`), magic-byte inspection on server, and per-file / per-batch byte limits defined in `shared/utils/submissions.ts`.
+- **Validation:** Enforce MIME allow-list (`image/jpeg`, `image/png`, `image/webp`, `application/pdf`), magic-byte inspection on server, and per-file / per-batch byte limits. The shared constants and Zod schemas will be defined in `shared/utils/submissions.ts` by the upload implementations (`T13`, `T21`); that module is planned, not present yet.
 - **Upload paths:**
   - _Buffered upload_ (`multipart/form-data`) for bounded files and bulk upload batches (`T13`, `T21`).
   - _Presigned direct `PUT`_ (`getSignedUploadUrl`) + server confirmation endpoint for larger files (`docs/object-storage.md`), verifying object existence and size before marking the file ready.
 - **Authorized reads:** Teachers and students never receive permanent bucket URLs. After checking object-level authorization, the API issues a short-lived signed `GET` URL (`15 min` default) or streams the object.
-- **Retention & secure deletion (`T51`):** `submissions.retention_expires_at` governs automatic expiry. Deletion removes objects from Object Storage via `storage.remove(key)` before finalizing deletion metadata (`submission_files.deleted_at` or purge), ensuring failed S3 deletes are retried rather than leaving orphaned files.
+- **Retention & secure deletion (`T51`):** `submissions.retention_expires_at` governs automatic expiry. Normal deletion removes objects from Object Storage via `storage.remove(key)`, then sets `submission_files.deleted_at` and `submissions.deleted_at`; failed S3 deletes are retried rather than leaving orphaned files. Soft deletion retains `evaluation_history`. A hard GDPR/legal-retention purge is the explicit exception: only the retention job may erase audit rows and remaining personal data after all objects are removed and the applicable retention obligation ends.
 
 ## 6. Security, authorization, and privacy (`T17`, `T33`, `T34`, `T45`, `T52`)
 
 - **Server-side RBAC (default deny):** Every API route validates session via `requireUser` / `requireRole` and checks resource ownership:
   - Teachers may only read/modify classes they own (`classes.teacher_id`), assignments in those classes, and submissions for those assignments.
-  - Students may only read classes where they have an `active` `class_members` record, their own submissions (`submissions.student_id = user.id`), and evaluations **only when `submissions.status = 'published'`**. Draft AI suggestions (`ai_grading_runs`) and internal teacher rejection notes are never returned to students.
+  - Students may only read classes where they have an `active` `class_members` record, their own submissions (`submissions.student_id = user.id`), and the latest `published_evaluations` snapshot. A snapshot remains readable during re-review; students never read the working `submission_evaluations` row. Draft AI suggestions (`ai_grading_runs`) and internal teacher rejection notes are never returned to students.
 - **AI privacy boundary (`T17`):** Payloads sent to external AI providers must be strictly pseudonymous: include only opaque `runId`, assignment instructions, rubric criteria, and submission file/text. Never send student names, emails, user IDs, or class names.
-- **Immutable audit trail (`T33`):** All evaluation edits, approvals, rejections, publications, and appeal resolutions append a record to `evaluation_history` (`actor_id`, `action`, `from_status`, `to_status`, `changes` JSONB, `created_at`). No API endpoint allows updating or deleting history rows.
+- **Immutable audit trail (`T33`):** All evaluation edits, approvals, rejections, publications, and appeal resolutions append a record to `evaluation_history` (`actor_id`, `action`, `from_status`, `to_status`, `changes` JSONB, `created_at`). No API endpoint allows updating or deleting history rows. Normal submission deletion is soft and retains history; only the documented GDPR/legal-retention hard purge may erase it.
 - **GDPR export & deletion (`T45`):** Authenticated users can export their personal profile, memberships, submissions, published evaluations, and appeals. Account deletion anonymizes or cascades personal identifiers while preserving institutional integrity where required.
 
 ## 7. Notifications (`T31`, `T46`)
 
-- **Outbox & deduplication:** Publishing a result (`T29`) or resolving an appeal (`T32`) inserts a `notifications` row with a unique `dedupe_key` (e.g. `result_published:<submissionId>:<publishedAtMs>` or `appeal_resolved:<appealId>`) and queues `notification_deliveries` per enabled channel (`in_app`, `email`).
-- **User preferences (`T46`):** `notification_preferences` controls optional channels (e.g., email alerts) per event type. Delivery workers honor preferences and idempotency keys so retries never send duplicate messages.
+- **Outbox & deduplication:** Publishing a result (`T29`) or resolving an appeal (`T32`) inserts a `notifications` row with a unique `dedupe_key` (`result_published:<submissionId>:<publicationVersion>` or `appeal_resolved:<appealId>`) and queues `notification_deliveries` per enabled channel (`in_app`, `email`) in the same transaction as the state change. Publication versions are monotonic, so concurrent retries deduplicate while an intentional re-publication creates one new notification.
+- **Delivery leases:** Delivery workers use the same `FOR UPDATE SKIP LOCKED`, random `lock_token`, `locked_at`, `heartbeat_at`, and stale-lease recovery pattern as grading jobs. `(status, next_run_at)` supports polling.
+- **User preferences & delivery guarantee (`T46`):** `notification_preferences` controls optional channels per event type. In-app rows are deduplicated by `dedupe_key`; email is **at least once**, because a crash after provider acceptance but before `sent` is committed can repeat a send. Workers pass the stable delivery ID as a provider idempotency key where supported and otherwise accept that rare duplicate rather than losing the notification.

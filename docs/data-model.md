@@ -23,11 +23,15 @@ erDiagram
   submissions ||--o| submission_evaluations : "has_active"
   submission_evaluations ||--o{ submission_criterion_evaluations : "scores"
   assignment_criteria ||--o{ submission_criterion_evaluations : "evaluated_by"
+  submissions ||--o{ published_evaluations : "publishes"
+  published_evaluations ||--o{ published_criterion_evaluations : "snapshots"
+  assignment_criteria ||--o{ published_criterion_evaluations : "snapshotted_by"
   submissions ||--o{ evaluation_history : "audits"
   submissions ||--o{ appeals : "receives"
   users ||--o{ notifications : "receives"
   notifications ||--o{ notification_deliveries : "delivers"
   users ||--o| notification_preferences : "configures"
+  ai_usage_limits
 ```
 
 ## 2. Enums and shared conventions
@@ -40,10 +44,11 @@ erDiagram
   - `class_member_status`: `'active' | 'removed'`
   - `submission_status`: `'uploaded' | 'queued' | 'processing' | 'failed' | 'needs_review' | 'approved' | 'rejected' | 'published'`
   - `grading_job_status`: `'pending' | 'running' | 'completed' | 'failed' | 'dead_letter'`
-  - `evaluation_decision`: `'pending' | 'approved' | 'rejected'`
+  - `submission_rejection_code`: `'file_quality' | 'wrong_assignment' | 'evaluation'`
+  - `ai_grading_run_status`: `'succeeded' | 'failed'`
   - `appeal_status`: `'open' | 'under_review' | 'accepted' | 'dismissed'`
   - `notification_channel`: `'in_app' | 'email'`
-  - `delivery_status`: `'pending' | 'sent' | 'failed' | 'skipped'`
+  - `delivery_status`: `'pending' | 'running' | 'sent' | 'failed' | 'skipped'`
 
 ## 3. Tables
 
@@ -106,7 +111,7 @@ Indexes: `(teacher_id, archived_at)`.
 | `joined_at`  | `timestamptz`         | `NOT NULL`, `DEFAULT now()`               |                              |
 | `removed_at` | `timestamptz`         | nullable                                  | Preserves historical linkage |
 
-Constraints & indexes: `UNIQUE (class_id, student_id)`, index on `(student_id, status)`.
+Constraints & indexes: partial unique index `UNIQUE (class_id, student_id) WHERE status = 'active'`, index on `(student_id, status)`. Leaving sets `status = 'removed'` and `removed_at`; rejoining inserts a new membership-period row, preserving every prior `joined_at` / `removed_at` interval.
 
 ### 3.3 Assignments and rubric criteria (`T11`, `T12`)
 
@@ -139,103 +144,110 @@ Indexes: `(class_id, created_at)`.
 | `position`      | `integer`      | `NOT NULL`                                    | Display/evaluation order |
 | `created_at`    | `timestamptz`  | `NOT NULL`, `DEFAULT now()`                   |                          |
 
-Constraints & indexes: `UNIQUE (assignment_id, position)`.
+Constraints & indexes: `UNIQUE (assignment_id, position)`. Once any criterion is referenced by AI suggestions or teacher/published evaluations, the assignment's rubric is immutable: criterion content, order, and membership cannot be replaced. New grading semantics require a new assignment, preventing retained scores and snapshots from changing meaning.
 
 ### 3.4 Submissions and files (`T13`, `T14`, `T21`, `T51`)
 
 #### `submissions`
 
-| Column                 | Type                | Constraints / Default                         | Notes                                                                      |
-| ---------------------- | ------------------- | --------------------------------------------- | -------------------------------------------------------------------------- |
-| `id`                   | `uuid`              | PK, `defaultRandom()`                         |                                                                            |
-| `assignment_id`        | `uuid`              | `NOT NULL`, FK → `assignments.id` (`CASCADE`) |                                                                            |
-| `student_id`           | `uuid`              | nullable, FK → `users.id` (`SET NULL`)        | Nullable before teacher assigns (`T14`, `T21`)                             |
-| `uploaded_by_id`       | `uuid`              | `NOT NULL`, FK → `users.id` (`RESTRICT`)      |                                                                            |
-| `status`               | `submission_status` | `NOT NULL`, `DEFAULT 'uploaded'`              | See [state machine](architecture.md#3-submission-processing-state-machine) |
-| `approved_by_id`       | `uuid`              | nullable, FK → `users.id` (`SET NULL`)        |                                                                            |
-| `approved_at`          | `timestamptz`       | nullable                                      |                                                                            |
-| `published_by_id`      | `uuid`              | nullable, FK → `users.id` (`SET NULL`)        |                                                                            |
-| `published_at`         | `timestamptz`       | nullable                                      |                                                                            |
-| `retention_expires_at` | `timestamptz`       | nullable                                      | Automated file purge deadline (`T51`)                                      |
-| `created_at`           | `timestamptz`       | `NOT NULL`, `DEFAULT now()`                   |                                                                            |
-| `updated_at`           | `timestamptz`       | `NOT NULL`, `DEFAULT now()`                   |                                                                            |
+| Column                 | Type                        | Constraints / Default                         | Notes                                                                      |
+| ---------------------- | --------------------------- | --------------------------------------------- | -------------------------------------------------------------------------- |
+| `id`                   | `uuid`                      | PK, `defaultRandom()`                         |                                                                            |
+| `assignment_id`        | `uuid`                      | `NOT NULL`, FK → `assignments.id` (`CASCADE`) |                                                                            |
+| `student_id`           | `uuid`                      | nullable, FK → `users.id` (`SET NULL`)        | Nullable before teacher assigns (`T14`, `T21`)                             |
+| `uploaded_by_id`       | `uuid`                      | `NOT NULL`, FK → `users.id` (`RESTRICT`)      |                                                                            |
+| `status`               | `submission_status`         | `NOT NULL`, `DEFAULT 'uploaded'`              | See [state machine](architecture.md#3-submission-processing-state-machine) |
+| `rejection_code`       | `submission_rejection_code` | nullable                                      | Required when rejected; controls AI retry eligibility                      |
+| `rejection_reason`     | `text`                      | nullable                                      | Teacher-only explanation                                                   |
+| `approved_by_id`       | `uuid`                      | nullable, FK → `users.id` (`SET NULL`)        |                                                                            |
+| `approved_at`          | `timestamptz`               | nullable                                      |                                                                            |
+| `published_by_id`      | `uuid`                      | nullable, FK → `users.id` (`SET NULL`)        |                                                                            |
+| `published_at`         | `timestamptz`               | nullable                                      | Latest publication timestamp                                               |
+| `publication_version`  | `integer`                   | `NOT NULL`, `DEFAULT 0`                       | Incremented atomically on each publication                                 |
+| `retention_expires_at` | `timestamptz`               | nullable                                      | Automated file purge deadline (`T51`)                                      |
+| `deleted_at`           | `timestamptz`               | nullable                                      | Soft deletion retains audit history                                        |
+| `created_at`           | `timestamptz`               | `NOT NULL`, `DEFAULT now()`                   |                                                                            |
+| `updated_at`           | `timestamptz`               | `NOT NULL`, `DEFAULT now()`                   |                                                                            |
 
 Indexes: `(assignment_id, status)`, `(student_id, status)`, `(retention_expires_at)`.
-Optional partial unique index: `UNIQUE (assignment_id, student_id) WHERE student_id IS NOT NULL` (if one active submission per student per assignment is enforced; revisit if re-submissions are supported later).
+A partial unique index `UNIQUE (assignment_id, student_id) WHERE student_id IS NOT NULL AND deleted_at IS NULL` enforces one non-deleted submission per student per assignment. Re-submission replaces files on the existing submission through teacher review; it never creates a second active row. `status = 'approved'` is the only approval state—there is no parallel evaluation decision.
 
 #### `submission_files`
 
-| Column              | Type            | Constraints / Default                         | Notes                                         |
-| ------------------- | --------------- | --------------------------------------------- | --------------------------------------------- |
-| `id`                | `uuid`          | PK, `defaultRandom()`                         |                                               |
-| `submission_id`     | `uuid`          | `NOT NULL`, FK → `submissions.id` (`CASCADE`) | Supports multi-page photos + PDFs             |
-| `object_key`        | `varchar(1024)` | `NOT NULL`, `UNIQUE`                          | Server-generated S3 key (`createObjectKey`)   |
-| `original_filename` | `varchar(255)`  | `NOT NULL`                                    | Display name only (never trusted as path)     |
-| `mime_type`         | `varchar(100)`  | `NOT NULL`                                    | Verified by server magic-byte check           |
-| `size_bytes`        | `integer`       | `NOT NULL`                                    | `> 0`                                         |
-| `sha256`            | `varchar(64)`   | `NOT NULL`                                    | Integrity & duplicate-upload detection        |
-| `page_order`        | `integer`       | `NOT NULL`, `DEFAULT 1`                       | Ordering for multi-image submissions          |
-| `deleted_at`        | `timestamptz`   | nullable                                      | Set only after S3 `remove()` succeeds (`T51`) |
-| `created_at`        | `timestamptz`   | `NOT NULL`, `DEFAULT now()`                   |                                               |
+| Column              | Type            | Constraints / Default                         | Notes                                                            |
+| ------------------- | --------------- | --------------------------------------------- | ---------------------------------------------------------------- |
+| `id`                | `uuid`          | PK, `defaultRandom()`                         |                                                                  |
+| `submission_id`     | `uuid`          | `NOT NULL`, FK → `submissions.id` (`CASCADE`) | Supports multi-page photos + PDFs                                |
+| `object_key`        | `varchar(1024)` | `NOT NULL`, `UNIQUE`                          | Server-generated S3 key (`createObjectKey`)                      |
+| `original_filename` | `varchar(255)`  | `NOT NULL`                                    | Display name only (never trusted as path)                        |
+| `mime_type`         | `varchar(100)`  | `NOT NULL`                                    | Verified by server magic-byte check                              |
+| `size_bytes`        | `integer`       | `NOT NULL`                                    | `> 0`                                                            |
+| `sha256`            | `varchar(64)`   | nullable                                      | Set during confirmation; integrity & duplicate-upload detection  |
+| `page_order`        | `integer`       | `NOT NULL`, `DEFAULT 1`                       | Ordering for multi-image submissions                             |
+| `confirmed_at`      | `timestamptz`   | nullable                                      | `NULL` for pending direct uploads; set after server verification |
+| `deleted_at`        | `timestamptz`   | nullable                                      | Set only after S3 `remove()` succeeds (`T51`)                    |
+| `created_at`        | `timestamptz`   | `NOT NULL`, `DEFAULT now()`                   |                                                                  |
 
-Indexes: `(submission_id, page_order)`.
+Indexes: `(submission_id, page_order)`. A check requires `sha256 IS NOT NULL` whenever `confirmed_at IS NOT NULL`.
 
 ### 3.5 Async grading queue and AI snapshots (`T22`–`T25`, `T41`–`T43`)
 
 #### `grading_jobs`
 
-| Column               | Type                 | Constraints / Default                         | Notes                                  |
-| -------------------- | -------------------- | --------------------------------------------- | -------------------------------------- |
-| `id`                 | `uuid`               | PK, `defaultRandom()`                         |                                        |
-| `submission_id`      | `uuid`               | `NOT NULL`, FK → `submissions.id` (`CASCADE`) |                                        |
-| `requested_by_id`    | `uuid`               | `NOT NULL`, FK → `users.id` (`RESTRICT`)      |                                        |
-| `status`             | `grading_job_status` | `NOT NULL`, `DEFAULT 'pending'`               |                                        |
-| `idempotency_key`    | `varchar(128)`       | `NOT NULL`, `UNIQUE`                          | Prevents duplicate active jobs (`T42`) |
-| `attempts`           | `integer`            | `NOT NULL`, `DEFAULT 0`                       |                                        |
-| `max_attempts`       | `integer`            | `NOT NULL`, `DEFAULT 3`                       |                                        |
-| `next_run_at`        | `timestamptz`        | `NOT NULL`, `DEFAULT now()`                   | Backoff scheduling                     |
-| `locked_at`          | `timestamptz`        | nullable                                      | Lease timestamp for worker recovery    |
-| `started_at`         | `timestamptz`        | nullable                                      |                                        |
-| `finished_at`        | `timestamptz`        | nullable                                      |                                        |
-| `last_error_code`    | `varchar(64)`        | nullable                                      | i18n error key (`errors.aiTimeout`, …) |
-| `last_error_message` | `text`               | nullable                                      | Sanitized diagnostic detail (no PII)   |
-| `created_at`         | `timestamptz`        | `NOT NULL`, `DEFAULT now()`                   |                                        |
+| Column               | Type                 | Constraints / Default                         | Notes                                             |
+| -------------------- | -------------------- | --------------------------------------------- | ------------------------------------------------- |
+| `id`                 | `uuid`               | PK, `defaultRandom()`                         |                                                   |
+| `submission_id`      | `uuid`               | `NOT NULL`, FK → `submissions.id` (`CASCADE`) |                                                   |
+| `requested_by_id`    | `uuid`               | `NOT NULL`, FK → `users.id` (`RESTRICT`)      |                                                   |
+| `status`             | `grading_job_status` | `NOT NULL`, `DEFAULT 'pending'`               |                                                   |
+| `idempotency_key`    | `varchar(128)`       | `NOT NULL`, `UNIQUE`                          | Request-level deduplication (`T42`)               |
+| `attempts`           | `integer`            | `NOT NULL`, `DEFAULT 0`                       |                                                   |
+| `max_attempts`       | `integer`            | `NOT NULL`, `DEFAULT 3`                       |                                                   |
+| `next_run_at`        | `timestamptz`        | `NOT NULL`, `DEFAULT now()`                   | Backoff scheduling                                |
+| `lock_token`         | `uuid`               | nullable                                      | Random fencing token for the current worker lease |
+| `locked_at`          | `timestamptz`        | nullable                                      | Lease timestamp for worker recovery               |
+| `heartbeat_at`       | `timestamptz`        | nullable                                      | Renewed while the worker holds the lease          |
+| `started_at`         | `timestamptz`        | nullable                                      |                                                   |
+| `finished_at`        | `timestamptz`        | nullable                                      |                                                   |
+| `last_error_code`    | `varchar(64)`        | nullable                                      | i18n error key (`errors.aiTimeout`, …)            |
+| `last_error_message` | `text`               | nullable                                      | Sanitized diagnostic detail (no PII)              |
+| `created_at`         | `timestamptz`        | `NOT NULL`, `DEFAULT now()`                   |                                                   |
 
-Indexes: `(status, next_run_at)`, `(submission_id, created_at)`.
+Indexes: `(status, next_run_at)`, `(submission_id, created_at)`, and partial unique `UNIQUE (submission_id) WHERE status IN ('pending', 'running')`. Enqueue plus the submission transition is one transaction. Workers complete jobs and insert results only with a matching `id`, `status = 'running'`, and `lock_token`, preventing stale lease holders from writing.
 
 #### `ai_grading_runs`
 
-| Column                 | Type          | Constraints / Default                         | Notes                                             |
-| ---------------------- | ------------- | --------------------------------------------- | ------------------------------------------------- |
-| `id`                   | `uuid`        | PK, `defaultRandom()`                         |                                                   |
-| `submission_id`        | `uuid`        | `NOT NULL`, FK → `submissions.id` (`CASCADE`) |                                                   |
-| `grading_job_id`       | `uuid`        | nullable, FK → `grading_jobs.id` (`SET NULL`) |                                                   |
-| `version`              | `integer`     | `NOT NULL`                                    | Monotonic per submission (`T25`)                  |
-| `provider`             | `varchar(40)` | `NOT NULL`                                    | e.g. `'google'`, `'mock'`                         |
-| `model`                | `varchar(80)` | `NOT NULL`                                    | e.g. `'gemini-2.5-flash'`                         |
-| `status`               | `varchar(20)` | `NOT NULL`                                    | `'succeeded'` or `'failed'`                       |
-| `recognized_text`      | `text`        | `NOT NULL`, `DEFAULT ''`                      | Extracted/OCR text (`T22`)                        |
-| `overall_feedback`     | `text`        | `NOT NULL`, `DEFAULT ''`                      |                                                   |
-| `prompt_tokens`        | `integer`     | `NOT NULL`, `DEFAULT 0`                       | Token accounting (`T43`)                          |
-| `completion_tokens`    | `integer`     | `NOT NULL`, `DEFAULT 0`                       | Token accounting (`T43`)                          |
-| `estimated_cost_cents` | `integer`     | `NOT NULL`, `DEFAULT 0`                       | Cost tracking in 1/100 USD/EUR cent or millicents |
-| `latency_ms`           | `integer`     | nullable                                      |                                                   |
-| `error_code`           | `varchar(64)` | nullable                                      | Set when `status = 'failed'`                      |
-| `created_at`           | `timestamptz` | `NOT NULL`, `DEFAULT now()`                   | Immutable snapshot                                |
+| Column                 | Type                    | Constraints / Default                         | Notes                                             |
+| ---------------------- | ----------------------- | --------------------------------------------- | ------------------------------------------------- |
+| `id`                   | `uuid`                  | PK, `defaultRandom()`                         |                                                   |
+| `submission_id`        | `uuid`                  | `NOT NULL`, FK → `submissions.id` (`CASCADE`) |                                                   |
+| `grading_job_id`       | `uuid`                  | nullable, FK → `grading_jobs.id` (`SET NULL`) |                                                   |
+| `version`              | `integer`               | `NOT NULL`                                    | Monotonic per submission (`T25`)                  |
+| `provider`             | `varchar(40)`           | `NOT NULL`                                    | e.g. `'google'`, `'mock'`                         |
+| `model`                | `varchar(80)`           | `NOT NULL`                                    | e.g. `'gemini-2.5-flash'`                         |
+| `status`               | `ai_grading_run_status` | `NOT NULL`                                    | `'succeeded'` or `'failed'`                       |
+| `recognized_text`      | `text`                  | `NOT NULL`, `DEFAULT ''`                      | Extracted/OCR text (`T22`)                        |
+| `overall_feedback`     | `text`                  | `NOT NULL`, `DEFAULT ''`                      |                                                   |
+| `prompt_tokens`        | `integer`               | `NOT NULL`, `DEFAULT 0`                       | Token accounting (`T43`)                          |
+| `completion_tokens`    | `integer`               | `NOT NULL`, `DEFAULT 0`                       | Token accounting (`T43`)                          |
+| `estimated_cost_cents` | `integer`               | `NOT NULL`, `DEFAULT 0`                       | Cost tracking in 1/100 USD/EUR cent or millicents |
+| `latency_ms`           | `integer`               | nullable                                      |                                                   |
+| `error_code`           | `varchar(64)`           | nullable                                      | Set when `status = 'failed'`                      |
+| `created_at`           | `timestamptz`           | `NOT NULL`, `DEFAULT now()`                   | Immutable snapshot                                |
 
-Constraints & indexes: `UNIQUE (submission_id, version)`, index on `(created_at)`.
+Constraints & indexes: `UNIQUE (submission_id, version)`, `UNIQUE (grading_job_id)`, index on `(created_at)`. A run must belong to the same submission as its grading job, enforced by the fenced worker transaction.
 
 #### `ai_criterion_suggestions`
 
-| Column               | Type           | Constraints / Default                                 | Notes                               |
-| -------------------- | -------------- | ----------------------------------------------------- | ----------------------------------- |
-| `id`                 | `uuid`         | PK, `defaultRandom()`                                 |                                     |
-| `run_id`             | `uuid`         | `NOT NULL`, FK → `ai_grading_runs.id` (`CASCADE`)     |                                     |
-| `criterion_id`       | `uuid`         | `NOT NULL`, FK → `assignment_criteria.id` (`CASCADE`) |                                     |
-| `suggested_points`   | `numeric(6,2)` | `NOT NULL`                                            | Bounded `[0, criterion.max_points]` |
-| `feedback`           | `text`         | `NOT NULL`, `DEFAULT ''`                              |                                     |
-| `uncertain`          | `boolean`      | `NOT NULL`, `DEFAULT false`                           | Marks low-confidence items          |
-| `uncertainty_reason` | `text`         | nullable                                              |                                     |
+| Column               | Type           | Constraints / Default                                  | Notes                               |
+| -------------------- | -------------- | ------------------------------------------------------ | ----------------------------------- |
+| `id`                 | `uuid`         | PK, `defaultRandom()`                                  |                                     |
+| `run_id`             | `uuid`         | `NOT NULL`, FK → `ai_grading_runs.id` (`CASCADE`)      |                                     |
+| `criterion_id`       | `uuid`         | `NOT NULL`, FK → `assignment_criteria.id` (`RESTRICT`) |                                     |
+| `suggested_points`   | `numeric(6,2)` | `NOT NULL`                                             | Bounded `[0, criterion.max_points]` |
+| `feedback`           | `text`         | `NOT NULL`, `DEFAULT ''`                               |                                     |
+| `uncertain`          | `boolean`      | `NOT NULL`, `DEFAULT false`                            | Marks low-confidence items          |
+| `uncertainty_reason` | `text`         | nullable                                               |                                     |
 
 Constraints: `UNIQUE (run_id, criterion_id)`.
 
@@ -243,20 +255,20 @@ Constraints: `UNIQUE (run_id, criterion_id)`.
 
 #### `submission_evaluations`
 
-| Column             | Type                  | Constraints / Default                                   | Notes                                    |
-| ------------------ | --------------------- | ------------------------------------------------------- | ---------------------------------------- |
-| `id`               | `uuid`                | PK, `defaultRandom()`                                   |                                          |
-| `submission_id`    | `uuid`                | `NOT NULL`, `UNIQUE`, FK → `submissions.id` (`CASCADE`) | Active teacher-owned evaluation          |
-| `source_ai_run_id` | `uuid`                | nullable, FK → `ai_grading_runs.id` (`SET NULL`)        | Last AI run applied as baseline          |
-| `recognized_text`  | `text`                | `NOT NULL`, `DEFAULT ''`                                | Teacher-editable recognized text (`T27`) |
-| `overall_feedback` | `text`                | `NOT NULL`, `DEFAULT ''`                                | Teacher-editable overall feedback        |
-| `total_points`     | `numeric(6,2)`        | `NOT NULL`, `DEFAULT 0`                                 | Sum of criterion points                  |
-| `decision`         | `evaluation_decision` | `NOT NULL`, `DEFAULT 'pending'`                         | `'pending'`, `'approved'`, `'rejected'`  |
-| `rejection_reason` | `text`                | nullable                                                | Teacher note when rejected (`T28`)       |
-| `reviewed_by_id`   | `uuid`                | nullable, FK → `users.id` (`SET NULL`)                  |                                          |
-| `reviewed_at`      | `timestamptz`         | nullable                                                |                                          |
-| `created_at`       | `timestamptz`         | `NOT NULL`, `DEFAULT now()`                             |                                          |
-| `updated_at`       | `timestamptz`         | `NOT NULL`, `DEFAULT now()`                             |                                          |
+| Column             | Type           | Constraints / Default                                   | Notes                                    |
+| ------------------ | -------------- | ------------------------------------------------------- | ---------------------------------------- |
+| `id`               | `uuid`         | PK, `defaultRandom()`                                   |                                          |
+| `submission_id`    | `uuid`         | `NOT NULL`, `UNIQUE`, FK → `submissions.id` (`CASCADE`) | Active teacher-owned evaluation          |
+| `source_ai_run_id` | `uuid`         | nullable, FK → `ai_grading_runs.id` (`SET NULL`)        | Last AI run applied as baseline          |
+| `recognized_text`  | `text`         | `NOT NULL`, `DEFAULT ''`                                | Teacher-editable recognized text (`T27`) |
+| `overall_feedback` | `text`         | `NOT NULL`, `DEFAULT ''`                                | Teacher-editable overall feedback        |
+| `total_points`     | `numeric(6,2)` | `NOT NULL`, `DEFAULT 0`                                 | Sum of criterion points                  |
+| `reviewed_by_id`   | `uuid`         | nullable, FK → `users.id` (`SET NULL`)                  |                                          |
+| `reviewed_at`      | `timestamptz`  | nullable                                                |                                          |
+| `created_at`       | `timestamptz`  | `NOT NULL`, `DEFAULT now()`                             |                                          |
+| `updated_at`       | `timestamptz`  | `NOT NULL`, `DEFAULT now()`                             |                                          |
+
+Applying an AI run validates in the same transaction that `source_ai_run_id` belongs to the evaluation's submission. Approval and rejection metadata live only on `submissions`, so the working evaluation cannot disagree with lifecycle state.
 
 #### `submission_criterion_evaluations`
 
@@ -264,25 +276,53 @@ Constraints: `UNIQUE (run_id, criterion_id)`.
 | -------------------- | -------------- | -------------------------------------------------------- | ------------------------ |
 | `id`                 | `uuid`         | PK, `defaultRandom()`                                    |                          |
 | `evaluation_id`      | `uuid`         | `NOT NULL`, FK → `submission_evaluations.id` (`CASCADE`) |                          |
-| `criterion_id`       | `uuid`         | `NOT NULL`, FK → `assignment_criteria.id` (`CASCADE`)    |                          |
+| `criterion_id`       | `uuid`         | `NOT NULL`, FK → `assignment_criteria.id` (`RESTRICT`)   |                          |
 | `points`             | `numeric(6,2)` | `NOT NULL`                                               | Teacher-approved score   |
 | `feedback`           | `text`         | `NOT NULL`, `DEFAULT ''`                                 |                          |
 | `uncertain_resolved` | `boolean`      | `NOT NULL`, `DEFAULT true`                               | Tracks review of AI flag |
 
-Constraints: `UNIQUE (evaluation_id, criterion_id)`.
+Constraints: `UNIQUE (evaluation_id, criterion_id)`. Evaluation writes transactionally require the submitted criterion ID set to equal the criteria belonging to the submission's assignment; the rubric immutability rule prevents that relationship from changing after grading data exists.
+
+#### `published_evaluations` _(immutable student-visible snapshots)_
+
+| Column                 | Type           | Constraints / Default                                       | Notes                                 |
+| ---------------------- | -------------- | ----------------------------------------------------------- | ------------------------------------- |
+| `id`                   | `uuid`         | PK, `defaultRandom()`                                       |                                       |
+| `submission_id`        | `uuid`         | `NOT NULL`, FK → `submissions.id` (`CASCADE` only on purge) |                                       |
+| `publication_version`  | `integer`      | `NOT NULL`                                                  | Matches the publication transaction   |
+| `source_evaluation_id` | `uuid`         | `NOT NULL`, FK → `submission_evaluations.id` (`RESTRICT`)   | Working row copied into this snapshot |
+| `recognized_text`      | `text`         | `NOT NULL`                                                  | Immutable published text              |
+| `overall_feedback`     | `text`         | `NOT NULL`                                                  | Immutable published feedback          |
+| `total_points`         | `numeric(6,2)` | `NOT NULL`                                                  | Immutable published score             |
+| `published_by_id`      | `uuid`         | nullable, FK → `users.id` (`SET NULL`)                      |                                       |
+| `published_at`         | `timestamptz`  | `NOT NULL`, `DEFAULT now()`                                 |                                       |
+
+Constraints & indexes: `UNIQUE (submission_id, publication_version)`, index on `(submission_id, published_at DESC)`. Student reads use the latest snapshot regardless of the current working submission status.
+
+#### `published_criterion_evaluations`
+
+| Column                    | Type           | Constraints / Default                                            | Notes |
+| ------------------------- | -------------- | ---------------------------------------------------------------- | ----- |
+| `id`                      | `uuid`         | PK, `defaultRandom()`                                            |       |
+| `published_evaluation_id` | `uuid`         | `NOT NULL`, FK → `published_evaluations.id` (`CASCADE` on purge) |       |
+| `criterion_id`            | `uuid`         | `NOT NULL`, FK → `assignment_criteria.id` (`RESTRICT`)           |       |
+| `points`                  | `numeric(6,2)` | `NOT NULL`                                                       |       |
+| `feedback`                | `text`         | `NOT NULL`, `DEFAULT ''`                                         |       |
+
+Constraints: `UNIQUE (published_evaluation_id, criterion_id)`. Publication copies all active criterion rows in the same compare-and-swap transaction that increments `publication_version` and emits notifications.
 
 #### `evaluation_history` _(append-only audit log, `T33`)_
 
-| Column          | Type          | Constraints / Default                         | Notes                                                                                             |
-| --------------- | ------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `id`            | `uuid`        | PK, `defaultRandom()`                         |                                                                                                   |
-| `submission_id` | `uuid`        | `NOT NULL`, FK → `submissions.id` (`CASCADE`) |                                                                                                   |
-| `actor_id`      | `uuid`        | nullable, FK → `users.id` (`SET NULL`)        | `NULL` for system/worker transitions                                                              |
-| `action`        | `varchar(64)` | `NOT NULL`                                    | e.g. `ai_draft_applied`, `teacher_edited`, `approved`, `rejected`, `published`, `appeal_resolved` |
-| `from_status`   | `varchar(32)` | nullable                                      | Previous `submission_status`                                                                      |
-| `to_status`     | `varchar(32)` | nullable                                      | Next `submission_status`                                                                          |
-| `changes`       | `jsonb`       | `NOT NULL`, `DEFAULT '{}'`                    | Structured before/after diff of points/feedback/text                                              |
-| `created_at`    | `timestamptz` | `NOT NULL`, `DEFAULT now()`                   |                                                                                                   |
+| Column          | Type                | Constraints / Default                          | Notes                                                                                             |
+| --------------- | ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `id`            | `uuid`              | PK, `defaultRandom()`                          |                                                                                                   |
+| `submission_id` | `uuid`              | `NOT NULL`, FK → `submissions.id` (`RESTRICT`) | Retained by soft deletion; removable only by explicit GDPR/legal-retention purge                  |
+| `actor_id`      | `uuid`              | nullable, FK → `users.id` (`SET NULL`)         | `NULL` for system/worker transitions                                                              |
+| `action`        | `varchar(64)`       | `NOT NULL`                                     | e.g. `ai_draft_applied`, `teacher_edited`, `approved`, `rejected`, `published`, `appeal_resolved` |
+| `from_status`   | `submission_status` | nullable                                       | Previous lifecycle status                                                                         |
+| `to_status`     | `submission_status` | nullable                                       | Next lifecycle status                                                                             |
+| `changes`       | `jsonb`             | `NOT NULL`, `DEFAULT '{}'`                     | Structured before/after diff of points/feedback/text                                              |
+| `created_at`    | `timestamptz`       | `NOT NULL`, `DEFAULT now()`                    |                                                                                                   |
 
 Indexes: `(submission_id, created_at)`.
 
@@ -303,8 +343,8 @@ Indexes: `(submission_id, created_at)`.
 | `created_at`       | `timestamptz`   | `NOT NULL`, `DEFAULT now()`                   |                                                         |
 | `updated_at`       | `timestamptz`   | `NOT NULL`, `DEFAULT now()`                   |                                                         |
 
-Indexes: `(submission_id, created_at)`, `(student_id, status)`.
-Rule: Enforce at most one open/under_review appeal per submission via a partial unique index `UNIQUE (submission_id) WHERE status IN ('open', 'under_review')`.
+Indexes: `(student_id, status)`.
+Rule: `UNIQUE (submission_id)` permits one appeal per submission over its lifetime. Re-publication does not restore appeal eligibility. Accepting the appeal and reopening its submission occur in one transaction; dismissal does not change the submission or published snapshot.
 
 #### `notifications`
 
@@ -332,11 +372,14 @@ Indexes: `(user_id, read_at, created_at)`.
 | `status`          | `delivery_status`      | `NOT NULL`, `DEFAULT 'pending'`                 |                         |
 | `attempts`        | `integer`              | `NOT NULL`, `DEFAULT 0`                         |                         |
 | `next_run_at`     | `timestamptz`          | `NOT NULL`, `DEFAULT now()`                     |                         |
+| `lock_token`      | `uuid`                 | nullable                                        | Worker fencing token    |
+| `locked_at`       | `timestamptz`          | nullable                                        | Lease start             |
+| `heartbeat_at`    | `timestamptz`          | nullable                                        | Lease renewal           |
 | `last_error`      | `text`                 | nullable                                        |                         |
 | `sent_at`         | `timestamptz`          | nullable                                        |                         |
 | `created_at`      | `timestamptz`          | `NOT NULL`, `DEFAULT now()`                     |                         |
 
-Constraints: `UNIQUE (notification_id, channel)`.
+Constraints & indexes: `UNIQUE (notification_id, channel)`, index on `(status, next_run_at)`. `running` rows are claimed with `FOR UPDATE SKIP LOCKED` and recovered after a stale lease; completion requires the current `lock_token`. Delivery is at least once as documented in the architecture guide.
 
 #### `ai_usage_limits` (`T43`)
 

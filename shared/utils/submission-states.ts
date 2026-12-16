@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 export const SUBMISSION_STATUSES = [
   'uploaded',
   'queued',
@@ -10,8 +12,9 @@ export const SUBMISSION_STATUSES = [
 ] as const
 
 export type SubmissionStatus = (typeof SUBMISSION_STATUSES)[number]
+export const submissionStatusSchema = z.enum(SUBMISSION_STATUSES)
 
-export const SUBMISSION_DISPLAY_GROUPS = ['processing', 'needsReview', 'published'] as const
+export const SUBMISSION_DISPLAY_GROUPS = ['in_progress', 'needs_review', 'published'] as const
 export type SubmissionDisplayGroup = (typeof SUBMISSION_DISPLAY_GROUPS)[number]
 
 export const GRADING_JOB_STATUSES = [
@@ -24,8 +27,12 @@ export const GRADING_JOB_STATUSES = [
 
 export type GradingJobStatus = (typeof GRADING_JOB_STATUSES)[number]
 
-export const EVALUATION_DECISIONS = ['pending', 'approved', 'rejected'] as const
-export type EvaluationDecision = (typeof EVALUATION_DECISIONS)[number]
+export const SUBMISSION_REJECTION_CODES = [
+  'file_quality',
+  'wrong_assignment',
+  'evaluation',
+] as const
+export type SubmissionRejectionCode = (typeof SUBMISSION_REJECTION_CODES)[number]
 
 export const APPEAL_STATUSES = ['open', 'under_review', 'accepted', 'dismissed'] as const
 export type AppealStatus = (typeof APPEAL_STATUSES)[number]
@@ -46,15 +53,15 @@ export const ALLOWED_GRADING_JOB_TRANSITIONS: Record<
   GradingJobStatus,
   readonly GradingJobStatus[]
 > = {
-  pending: ['running'],
-  running: ['completed', 'failed', 'dead_letter'],
-  failed: ['pending', 'dead_letter'],
+  pending: ['running', 'failed'],
+  running: ['pending', 'completed', 'failed', 'dead_letter'],
+  failed: [],
   completed: [],
   dead_letter: [],
 }
 
 export const ALLOWED_APPEAL_TRANSITIONS: Record<AppealStatus, readonly AppealStatus[]> = {
-  open: ['under_review', 'accepted', 'dismissed'],
+  open: ['under_review'],
   under_review: ['accepted', 'dismissed'],
   accepted: [],
   dismissed: [],
@@ -83,12 +90,12 @@ export function toSubmissionDisplayGroup(status: SubmissionStatus): SubmissionDi
     case 'uploaded':
     case 'queued':
     case 'processing':
-      return 'processing'
+      return 'in_progress'
     case 'failed':
     case 'needs_review':
     case 'approved':
     case 'rejected':
-      return 'needsReview'
+      return 'needs_review'
     case 'published':
       return 'published'
   }
