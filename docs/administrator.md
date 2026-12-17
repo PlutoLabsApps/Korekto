@@ -263,12 +263,21 @@ Take a backup before deploying an approved destructive migration. Prefer additiv
 ```bash
 cd /opt/korekto
 docker compose -f compose.yaml -f compose.prod.yaml exec -T db pg_dump -U korekto -d korekto > korekto.sql
-docker compose -f compose.yaml -f compose.prod.yaml exec -T db psql -U korekto -d korekto < korekto.sql
 ```
 
-Restore into an empty database; do not copy the volume directory while Postgres is running.
-Schema-change workflow, query examples, and the password-rotation caveat are documented in
-[database.md](database.md).
+Restore into an **empty** database: the dump contains `CREATE TABLE` and `CREATE TYPE`
+statements, so restoring over a populated database fails with `already exists` errors that
+plain `psql` does not stop on. `ON_ERROR_STOP=1` makes a failed restore fail loudly:
+
+```bash
+docker compose -f compose.yaml -f compose.prod.yaml exec -T db psql -U korekto -d postgres -c 'CREATE DATABASE korekto_restore'
+docker compose -f compose.yaml -f compose.prod.yaml exec -T db psql -U korekto -d korekto_restore -v ON_ERROR_STOP=1 < korekto.sql
+```
+
+To serve the app from the restored copy, set `POSTGRES_DB=korekto_restore` in the stack's
+`.env` and restart it — Compose rebuilds `NUXT_DATABASE_URL` from that value. Do not copy the
+volume directory while Postgres is running. Schema-change workflow, query examples, and the
+password-rotation caveat are documented in [database.md](database.md).
 
 ## 5. Object storage
 
