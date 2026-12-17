@@ -11,6 +11,8 @@ const emit = defineEmits<{
   close: []
 }>()
 
+const { t } = useI18n()
+
 const dialog = ref<HTMLDialogElement | null>(null)
 const titleId = `dialog-${useId()}-title`
 const closing = ref(false)
@@ -86,7 +88,7 @@ onBeforeUnmount(() => clearTimeout(closeTimer))
     <div class="flex flex-col gap-4 p-6">
       <header class="flex items-center gap-4">
         <h2 :id="titleId" class="flex-1 text-h2 text-text-primary">{{ title }}</h2>
-        <KIconButton label="Zavřít" size="sm" autofocus @click="dismiss">
+        <KIconButton :label="t('a11y.close')" size="sm" autofocus @click="dismiss">
           <X :size="18" :stroke-width="2" aria-hidden="true" />
         </KIconButton>
       </header>

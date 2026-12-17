@@ -6,7 +6,9 @@ import IndexPage from '../../app/pages/index.vue'
 const { navigateToMock } = vi.hoisted(() => ({ navigateToMock: vi.fn() }))
 mockNuxtImport('navigateTo', () => navigateToMock)
 
-const { route } = vi.hoisted(() => ({ route: { path: '/', query: {} as Record<string, string> } }))
+const { route } = vi.hoisted(() => ({
+  route: { path: '/', query: {} as Record<string, string>, matched: [] as unknown[] },
+}))
 mockNuxtImport('useRoute', () => () => route)
 
 const { api } = vi.hoisted(() => ({

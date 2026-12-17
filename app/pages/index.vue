@@ -10,7 +10,7 @@ definePageMeta({ alias: ['/login'], middleware: 'guest' })
 
 const { t } = useI18n()
 const route = useRoute()
-const { fetch: refreshSession, user: sessionUser } = useUserSession()
+const { fetch: refreshSession } = useUserSession()
 const { fromZodError, fromFetchError } = useApiError()
 
 useHead({ title: () => t('auth.login.title') })
@@ -25,7 +25,7 @@ function redirectTarget(): string {
   if (typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')) {
     return redirect
   }
-  return sessionUser.value?.role === 'teacher' ? '/teacher' : '/student'
+  return '/dashboard'
 }
 
 async function submit() {

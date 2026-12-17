@@ -1,4 +1,6 @@
-export type UserRole = 'teacher' | 'student'
+import type { UserRole } from '#shared/utils/auth'
+
+export type { UserRole }
 export type ChipTone = 'default' | 'success' | 'warning' | 'danger' | 'dark'
 
 export interface UserFixture {
@@ -19,28 +21,28 @@ export type NavigationIcon =
   | 'profile'
 
 export interface NavigationItem {
-  label: string
+  labelKey: string
   icon: NavigationIcon
   to?: string
 }
 
 export const teacherNavigation: NavigationItem[] = [
-  { label: 'Přehled', icon: 'dashboard', to: '/teacher' },
+  { labelKey: 'nav.app.overview', icon: 'dashboard', to: '/teacher' },
   {
-    label: 'Zadání',
+    labelKey: 'nav.app.assignments',
     icon: 'assignments',
     to: '/teacher/assignments/pythagorova-veta',
   },
-  { label: 'Třídy', icon: 'classes', to: '/teacher/classes' },
-  { label: 'Námitky', icon: 'objections' },
-  { label: 'Nastavení', icon: 'settings' },
+  { labelKey: 'nav.app.classes', icon: 'classes', to: '/teacher/classes' },
+  { labelKey: 'nav.app.appeals', icon: 'objections' },
+  { labelKey: 'nav.app.settings', icon: 'settings' },
 ]
 
 export const studentNavigation: NavigationItem[] = [
-  { label: 'Výsledky', icon: 'assignments', to: '/student' },
-  { label: 'Moje třídy', icon: 'classes' },
-  { label: 'Odevzdat práci', icon: 'upload' },
-  { label: 'Nastavení', icon: 'settings' },
+  { labelKey: 'nav.app.results', icon: 'assignments', to: '/student' },
+  { labelKey: 'nav.app.myClasses', icon: 'classes' },
+  { labelKey: 'nav.app.submitWork', icon: 'upload' },
+  { labelKey: 'nav.app.settings', icon: 'settings' },
 ]
 
 export const navigationByRole: Record<UserRole, NavigationItem[]> = {

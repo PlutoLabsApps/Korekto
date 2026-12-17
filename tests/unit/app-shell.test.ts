@@ -1,4 +1,5 @@
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import AppBottomNav from '../../app/components/app/AppBottomNav.vue'
 import AppDocumentPreview from '../../app/components/app/AppDocumentPreview.vue'
@@ -8,14 +9,45 @@ import AppShell from '../../app/components/app/AppShell.vue'
 import AppTopbar from '../../app/components/app/AppTopbar.vue'
 import { reviewFixture } from '../../app/fixtures/teacher'
 import { studentResultDetail } from '../../app/fixtures/student'
+import type { UserRole } from '../../app/types/korekto'
 
 const route = vi.hoisted(() => ({ path: '/teacher' }))
+const { navigateToMock, clearMock, sessionUser } = vi.hoisted(() => ({
+  navigateToMock: vi.fn(),
+  clearMock: vi.fn(),
+  sessionUser: {
+    value: null as null | { id: string; name: string; email: string; role: UserRole },
+  },
+}))
 
 mockNuxtImport('useRoute', () => () => route)
+mockNuxtImport('navigateTo', () => navigateToMock)
+mockNuxtImport('useUserSession', () => () => ({
+  loggedIn: computed(() => sessionUser.value !== null),
+  user: computed(() => sessionUser.value),
+  clear: clearMock,
+}))
+
+const teacherSession = {
+  id: '4a1b9c2e-0000-4000-8000-0000000000a1',
+  name: 'Jana Nováková',
+  email: 'jana@skola.cz',
+  role: 'teacher' as const,
+}
+const studentSession = {
+  id: '4a1b9c2e-0000-4000-8000-0000000000b2',
+  name: 'Eliška Procházková',
+  email: 'eliska@skola.cz',
+  role: 'student' as const,
+}
 
 describe('AppShell', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     route.path = '/teacher'
+    sessionUser.value = teacherSession
+    clearMock.mockReset()
+    navigateToMock.mockReset()
+    await useNuxtApp().$i18n.setLocale('cs')
   })
 
   it('renders teacher navigation with only designed destinations as links', async () => {
@@ -44,6 +76,7 @@ describe('AppShell', () => {
 
   it('renders student navigation without inventing routes', async () => {
     route.path = '/student'
+    sessionUser.value = studentSession
     const wrapper = await mountSuspended(AppShell, {
       props: { role: 'student', title: 'Moje výsledky' },
     })
@@ -128,6 +161,81 @@ describe('AppShell', () => {
     const skipLink = wrapper.get('a[href="#main-content"]')
     expect(skipLink.text()).toBe('Přeskočit na hlavní obsah')
     expect(wrapper.get('main#main-content').attributes('tabindex')).toBe('-1')
+  })
+
+  it('logs out from the sidebar and returns home', async () => {
+    clearMock.mockResolvedValue(undefined)
+    const wrapper = await mountSuspended(AppShell, {
+      props: { role: 'teacher', title: 'Přehled' },
+    })
+
+    const sidebar = wrapper.get('[data-app-sidebar]')
+    await sidebar.get('button[aria-label="Odhlásit se"]').trigger('click')
+    await flushPromises()
+
+    expect(clearMock).toHaveBeenCalledTimes(1)
+    expect(navigateToMock).toHaveBeenCalledWith('/')
+    expect(sidebar.find('[role="alert"]').exists()).toBe(false)
+  })
+
+  it('keeps the user and shows an alert when logout fails', async () => {
+    clearMock.mockRejectedValue(new Error('network'))
+    const wrapper = await mountSuspended(AppShell, {
+      props: { role: 'teacher', title: 'Přehled' },
+    })
+
+    const sidebar = wrapper.get('[data-app-sidebar]')
+    const logout = sidebar.get('button[aria-label="Odhlásit se"]')
+    await logout.trigger('click')
+    await flushPromises()
+
+    expect(navigateToMock).not.toHaveBeenCalled()
+    expect(sidebar.get('[role="alert"]').text()).toBe('Odhlášení se nepovedlo. Zkuste to znovu.')
+    expect(sidebar.text()).toContain('Jana Nováková')
+    expect(logout.attributes('disabled')).toBeUndefined()
+  })
+
+  it('disables the logout button while the session clear is pending', async () => {
+    let resolveClear: (() => void) | undefined
+    clearMock.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveClear = resolve
+        }),
+    )
+    const wrapper = await mountSuspended(AppShell, {
+      props: { role: 'teacher', title: 'Přehled' },
+    })
+
+    const sidebar = wrapper.get('[data-app-sidebar]')
+    const logout = sidebar.get('button[aria-label="Odhlásit se"]')
+    await logout.trigger('click')
+
+    expect(logout.attributes('disabled')).toBeDefined()
+    resolveClear?.()
+    await flushPromises()
+    expect(navigateToMock).toHaveBeenCalledWith('/')
+  })
+
+  it('switches the language from the sidebar language switcher', async () => {
+    const wrapper = await mountSuspended(AppShell, {
+      props: { role: 'teacher', title: 'Přehled' },
+    })
+
+    const sidebar = wrapper.get('[data-app-sidebar]')
+    const group = sidebar.get('[role="group"]')
+    expect(group.attributes('aria-label')).toBe('Jazyk')
+    const buttons = group.findAll('button')
+    expect(buttons.map((button) => button.text())).toEqual(['cs', 'en'])
+    expect(buttons[0]!.attributes('aria-pressed')).toBe('true')
+    expect(buttons[1]!.attributes('aria-pressed')).toBe('false')
+
+    await buttons[1]!.trigger('click')
+    await vi.waitFor(() =>
+      expect(wrapper.get('a[href="#main-content"]').text()).toBe('Skip to main content'),
+    )
+
+    await useNuxtApp().$i18n.setLocale('cs')
   })
 })
 

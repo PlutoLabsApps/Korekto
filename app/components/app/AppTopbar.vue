@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { ArrowLeft, Bell, ChevronLeft, ChevronRight, Search } from '@lucide/vue'
-import { studentUser } from '../../fixtures/student'
-import { teacherUser } from '../../fixtures/teacher'
 import type { UserRole } from '../../types/korekto'
 import KAvatar from '../ui/KAvatar.vue'
 import KButton from '../ui/KButton.vue'
@@ -22,7 +20,7 @@ const props = withDefaults(
   {
     subtitle: undefined,
     backTo: undefined,
-    backLabel: 'Zpět',
+    backLabel: undefined,
     notification: false,
     variant: 'default',
     pageLabel: undefined,
@@ -34,10 +32,25 @@ const emit = defineEmits<{
   next: []
 }>()
 
-const user = computed(() => (props.role === 'teacher' ? teacherUser : studentUser))
+const { t } = useI18n()
+const { user } = useUserSession()
+
+const initials = computed(() => {
+  const name = user.value?.name.trim()
+  if (!name) return ''
+  return name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join('')
+})
 const showSearch = computed(
-  () => props.variant === 'default' && props.role === 'teacher' && props.title === 'Přehled',
+  () =>
+    props.variant === 'default' &&
+    props.role === 'teacher' &&
+    props.title === t('nav.app.overview'),
 )
+const backText = computed(() => props.backLabel ?? t('nav.back'))
 </script>
 
 <template>
@@ -45,7 +58,7 @@ const showSearch = computed(
     class="hidden h-[60px] shrink-0 items-center gap-3 border-b border-border-default bg-surface-primary px-6 lg:flex"
     data-app-topbar
   >
-    <KIconButton v-if="backTo && variant === 'class'" :to="backTo" :label="backLabel" outline>
+    <KIconButton v-if="backTo && variant === 'class'" :to="backTo" :label="backText" outline>
       <ChevronLeft :size="18" :stroke-width="2" aria-hidden="true" />
     </KIconButton>
     <KButton
@@ -53,13 +66,13 @@ const showSearch = computed(
       :to="backTo"
       kind="ghost"
       size="sm"
-      :aria-label="backLabel"
+      :aria-label="backText"
       class="-ml-3"
     >
       <template #leading>
         <ArrowLeft :size="16" :stroke-width="2" aria-hidden="true" />
       </template>
-      {{ backLabel }}
+      {{ backText }}
     </KButton>
     <div class="flex min-w-0 flex-col gap-0.5">
       <span
@@ -71,13 +84,13 @@ const showSearch = computed(
     </div>
     <div class="flex-1" />
     <template v-if="variant === 'review'">
-      <KChip tone="warning">AI návrh</KChip>
+      <KChip tone="warning">{{ t('review.aiDraft') }}</KChip>
       <div v-if="pageLabel" class="flex items-center gap-1">
-        <KIconButton label="Předchozí práce" size="sm" @click="emit('previous')">
+        <KIconButton :label="t('review.previousWork')" size="sm" @click="emit('previous')">
           <ChevronLeft :size="16" :stroke-width="2" aria-hidden="true" />
         </KIconButton>
         <span class="w-12 text-center text-small text-text-secondary">{{ pageLabel }}</span>
-        <KIconButton label="Další práce" size="sm" @click="emit('next')">
+        <KIconButton :label="t('review.nextWork')" size="sm" @click="emit('next')">
           <ChevronRight :size="16" :stroke-width="2" aria-hidden="true" />
         </KIconButton>
       </div>
@@ -88,10 +101,10 @@ const showSearch = computed(
         class="flex h-9 w-[260px] items-center gap-2 rounded-full bg-surface-tertiary px-3.5 text-text-tertiary"
       >
         <Search :size="16" :stroke-width="2" aria-hidden="true" />
-        <span class="text-small">Hledat</span>
+        <span class="text-small">{{ t('a11y.search') }}</span>
       </div>
       <span class="relative">
-        <KIconButton label="Upozornění">
+        <KIconButton :label="t('a11y.notifications')">
           <Bell :size="18" :stroke-width="2" aria-hidden="true" />
         </KIconButton>
         <span
@@ -101,7 +114,7 @@ const showSearch = computed(
           aria-hidden="true"
         />
       </span>
-      <KAvatar :initials="user.initials" />
+      <KAvatar :initials="initials" />
     </template>
   </header>
 </template>

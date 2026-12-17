@@ -11,12 +11,17 @@ const props = withDefaults(
   { notification: false },
 )
 
+const { t } = useI18n()
 const route = useRoute()
 const items = computed<NavigationItem[]>(() => [
-  { label: 'Přehled', icon: 'dashboard', to: props.role === 'teacher' ? '/teacher' : '/student' },
-  { label: 'Hledat', icon: 'search' },
-  { label: 'Upozornění', icon: 'notifications' },
-  { label: 'Profil', icon: 'profile' },
+  {
+    labelKey: 'nav.app.overview',
+    icon: 'dashboard',
+    to: props.role === 'teacher' ? '/teacher' : '/student',
+  },
+  { labelKey: 'nav.app.search', icon: 'search' },
+  { labelKey: 'nav.app.notifications', icon: 'notifications' },
+  { labelKey: 'nav.app.profile', icon: 'profile' },
 ])
 const icons = {
   dashboard: House,
@@ -39,7 +44,7 @@ function isActive(item: NavigationItem) {
 
 <template>
   <nav
-    aria-label="Mobilní navigace"
+    :aria-label="t('a11y.mobileNav')"
     class="fixed inset-x-0 bottom-0 z-40 border-t border-[#3c3c434a] bg-[#f9f9f9e0] pb-[env(safe-area-inset-bottom)] backdrop-blur-[20px] lg:hidden"
     data-bottom-nav
   >
@@ -47,7 +52,7 @@ function isActive(item: NavigationItem) {
       <component
         :is="item.to ? NuxtLink : 'button'"
         v-for="item in items"
-        :key="item.label"
+        :key="item.labelKey"
         :to="item.to"
         :type="item.to ? undefined : 'button'"
         :disabled="item.to ? undefined : true"
@@ -64,7 +69,7 @@ function isActive(item: NavigationItem) {
           :stroke-width="2"
           aria-hidden="true"
         />
-        <span class="text-[10px]/3 font-medium">{{ item.label }}</span>
+        <span class="text-[10px]/3 font-medium">{{ t(item.labelKey) }}</span>
         <span
           v-if="item.icon === 'notifications' && notification"
           class="absolute top-0 left-[calc(50%+6px)] flex h-5 min-w-5 items-center justify-center rounded-full bg-[#ff3b30] px-1 text-[13px]/4 text-white"

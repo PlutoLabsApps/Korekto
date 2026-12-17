@@ -9,14 +9,13 @@ import {
   Users,
 } from '@lucide/vue'
 import { NuxtLink } from '#components'
-import { studentUser } from '../../fixtures/student'
-import { teacherUser } from '../../fixtures/teacher'
 import {
   navigationByRole,
   type NavigationIcon,
   type NavigationItem,
   type UserRole,
 } from '../../types/korekto'
+import LanguageSwitcher from '../LanguageSwitcher.vue'
 import KAvatar from '../ui/KAvatar.vue'
 import KLogo from '../ui/KLogo.vue'
 
@@ -24,9 +23,10 @@ const props = defineProps<{
   role: UserRole
 }>()
 
+const { t } = useI18n()
+const { user, clear } = useUserSession()
 const route = useRoute()
 const items = computed(() => navigationByRole[props.role])
-const user = computed(() => (props.role === 'teacher' ? teacherUser : studentUser))
 const icons = {
   dashboard: LayoutDashboard,
   assignments: ClipboardList,
@@ -35,6 +35,33 @@ const icons = {
   settings: SlidersHorizontal,
   upload: CloudUpload,
 } satisfies Partial<Record<NavigationIcon, unknown>>
+
+const initials = computed(() => {
+  const name = user.value?.name.trim()
+  if (!name) return ''
+  return name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join('')
+})
+
+const loggingOut = ref(false)
+const logoutFailed = ref(false)
+
+async function logout() {
+  loggingOut.value = true
+  logoutFailed.value = false
+  try {
+    await clear()
+  } catch {
+    logoutFailed.value = true
+    return
+  } finally {
+    loggingOut.value = false
+  }
+  await navigateTo('/')
+}
 
 function isActive(item: NavigationItem) {
   if (!item.to) return false
@@ -64,11 +91,11 @@ function itemClasses(item: NavigationItem) {
         class="[&>span:first-child]:size-6 [&>span:first-child]:rounded-[6px] [&_svg]:size-3.5 [&>span:last-child]:text-base"
       />
     </div>
-    <nav aria-label="Hlavní navigace" class="flex flex-col gap-0.5">
+    <nav :aria-label="t('a11y.mainNav')" class="flex flex-col gap-0.5">
       <component
         :is="item.to ? NuxtLink : 'button'"
         v-for="item in items"
-        :key="item.label"
+        :key="item.labelKey"
         :to="item.to"
         :type="item.to ? undefined : 'button'"
         :disabled="item.to ? undefined : true"
@@ -81,17 +108,33 @@ function itemClasses(item: NavigationItem) {
           :stroke-width="2"
           aria-hidden="true"
         />
-        <span>{{ item.label }}</span>
+        <span>{{ t(item.labelKey) }}</span>
       </component>
     </nav>
     <div class="flex-1" />
-    <div class="flex h-12 items-center gap-2.5 border-t border-border-default px-2.5">
-      <KAvatar :initials="user.initials" />
-      <div class="flex min-w-0 flex-1 flex-col">
-        <span class="text-label text-text-primary">{{ user.name }}</span>
-        <span class="text-tiny">{{ user.roleLabel }}</span>
+    <div class="flex flex-col gap-1.5 border-t border-border-default px-2.5 pt-2 pb-1">
+      <div class="flex h-12 items-center gap-2.5">
+        <KAvatar :initials="initials" />
+        <div class="flex min-w-0 flex-1 flex-col">
+          <template v-if="user">
+            <span class="text-label text-text-primary">{{ user.name }}</span>
+            <span class="text-tiny">{{ t(`roles.${user.role}`) }}</span>
+          </template>
+        </div>
+        <button
+          type="button"
+          class="shrink-0 rounded-sm p-1 text-text-tertiary transition-colors hover:text-text-primary disabled:opacity-60"
+          :aria-label="t('nav.logout')"
+          :disabled="loggingOut"
+          @click="logout"
+        >
+          <LogOut :size="16" :stroke-width="2" aria-hidden="true" />
+        </button>
       </div>
-      <LogOut :size="16" :stroke-width="2" class="text-text-tertiary" aria-hidden="true" />
+      <p v-if="logoutFailed" role="alert" class="text-tiny text-status-danger">
+        {{ t('errors.logoutFailed') }}
+      </p>
+      <LanguageSwitcher />
     </div>
   </aside>
 </template>

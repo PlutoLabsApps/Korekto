@@ -2,7 +2,7 @@
 import { ChevronLeft } from '@lucide/vue'
 import KIconButton from '../ui/KIconButton.vue'
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     title: string
     subtitle?: string
@@ -10,8 +10,11 @@ withDefaults(
     backLabel?: string
     variant?: 'review' | 'class' | 'student'
   }>(),
-  { backLabel: 'Zpět', subtitle: undefined, variant: 'student' },
+  { backLabel: undefined, subtitle: undefined, variant: 'student' },
 )
+
+const { t } = useI18n()
+const backText = computed(() => props.backLabel ?? t('nav.back'))
 </script>
 
 <template>
@@ -20,7 +23,7 @@ withDefaults(
     :class="variant === 'student' ? 'h-[52px]' : 'h-[48px]'"
     data-mobile-nav
   >
-    <KIconButton :to="backTo" :label="backLabel" outline>
+    <KIconButton :to="backTo" :label="backText" outline>
       <ChevronLeft :size="18" :stroke-width="2" aria-hidden="true" />
     </KIconButton>
     <div class="flex min-w-0 flex-1 flex-col gap-0.5">

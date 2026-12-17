@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import KAvatar from '../../app/components/ui/KAvatar.vue'
 import KButton from '../../app/components/ui/KButton.vue'
 import KCard from '../../app/components/ui/KCard.vue'
@@ -199,6 +199,10 @@ describe('form primitives', () => {
 })
 
 describe('derived primitives', () => {
+  beforeEach(async () => {
+    await useNuxtApp().$i18n.setLocale('cs')
+  })
+
   it('exposes progress values through a native progress element', async () => {
     const wrapper = await mountSuspended(KProgress, {
       props: { value: 24, max: 28, label: 'Odevzdané práce' },

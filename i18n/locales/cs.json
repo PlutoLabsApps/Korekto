@@ -58,7 +58,42 @@
   "nav": {
     "login": "Přihlásit se",
     "register": "Registrovat",
-    "logout": "Odhlásit se"
+    "logout": "Odhlásit se",
+    "back": "Zpět",
+    "app": {
+      "overview": "Přehled",
+      "assignments": "Zadání",
+      "classes": "Třídy",
+      "appeals": "Námitky",
+      "settings": "Nastavení",
+      "results": "Výsledky",
+      "myClasses": "Moje třídy",
+      "submitWork": "Odevzdat práci",
+      "search": "Hledat",
+      "notifications": "Upozornění",
+      "profile": "Profil"
+    }
+  },
+  "a11y": {
+    "mainNav": "Hlavní navigace",
+    "mobileNav": "Mobilní navigace",
+    "notifications": "Upozornění",
+    "search": "Hledat",
+    "skipToContent": "Přeskočit na hlavní obsah",
+    "scannedWork": "Naskenovaná žákovská práce",
+    "previewWork": "Náhled odevzdané práce",
+    "zoomOut": "Zmenšit",
+    "zoomIn": "Zvětšit",
+    "zoomFull": "Zobrazit na celé obrazovce",
+    "close": "Zavřít"
+  },
+  "review": {
+    "aiDraft": "AI návrh",
+    "previousWork": "Předchozí práce",
+    "nextWork": "Další práce"
+  },
+  "score": {
+    "unit": "bodů"
   },
   "roles": {
     "teacher": "Učitel",
@@ -74,6 +109,13 @@
     "login": {
       "title": "Přihlášení",
       "submit": "Přihlásit se",
+      "welcome": "Vítejte zpět",
+      "subtitle": "Přihlaste se do svého účtu",
+      "continue": "Pokračovat",
+      "forgot": "Zapomenuté heslo?",
+      "or": "nebo",
+      "sso": "Pokračovat školním účtem",
+      "schoolNote": "Přístupové účty spravuje vaše škola",
       "noAccount": "Nemáte účet?",
       "registerLink": "Zaregistrujte se"
     },
@@ -83,6 +125,125 @@
       "passwordHint": "Alespoň {passwordMin} znaků.",
       "hasAccount": "Už máte účet?",
       "loginLink": "Přihlaste se"
+    }
+  },
+  "join": {
+    "title": "Připojit se do třídy",
+    "subtitle": "Zadejte kód, který vám sdělil učitel",
+    "codeLabel": "Kód třídy",
+    "submit": "Připojit se",
+    "or": "nebo",
+    "inviteNote": "Máte pozvánkový odkaz? Otevřete ho v prohlížeči.",
+    "backToLogin": "Zpět na přihlášení"
+  },
+  "common": {
+    "cancel": "Zrušit",
+    "progress": "{current} z {total}",
+    "submitted": "odevzdáno {submitted} z {total}"
+  },
+  "classes": {
+    "title": "Moje třídy",
+    "subtitle": "Spravujte třídy, žáky a přístupové kódy",
+    "summary": "{classes} třídy · {students} žáků",
+    "newClass": "Nová třída",
+    "create": "Založit novou třídu",
+    "createSubmit": "Vytvořit třídu",
+    "createHint": "Po vytvoření třídy se vygeneruje přístupový kód, kterým se žáci připojí.",
+    "inviteHint": "Žáky pozvete kódem nebo odkazem",
+    "inviteStudent": "Pozvat žáka",
+    "inviteNote": "Žák zadá kód v aplikaci, nebo použije pozvánkový odkaz.",
+    "copyCode": "Zkopírovat přístupový kód",
+    "copyLink": "Zkopírovat odkaz",
+    "accessCode": "Přístupový kód",
+    "codeLabel": "Kód třídy",
+    "cardMeta": "{students} žáků · {assignments} aktivní zadání",
+    "studentsCount": "{count} žáků",
+    "backToClasses": "Zpět na třídy",
+    "edit": "Upravit třídu",
+    "archive": "Archivovat",
+    "students": "Žáci",
+    "assignmentsInSection": "Zadání ve třídě",
+    "name": "Název třídy",
+    "subject": "Předmět",
+    "subjectMath": "Matematika",
+    "subjectCzech": "Český jazyk",
+    "schoolYear": "Školní rok",
+    "schoolYearMeta": "školní rok {year}",
+    "columnSubmitted": "Odevzdané práce",
+    "columnAverage": "Průměr"
+  },
+  "teacher": {
+    "dashboard": {
+      "title": "Přehled učitele"
+    },
+    "pendingReview": "Čeká na kontrolu",
+    "activeAssignments": "Aktivní zadání",
+    "viewAll": "Zobrazit vše",
+    "newAssignment": "Nové zadání",
+    "assignmentMeta": "{className}, max. {maxPoints} bodů, termín do {dueDate}",
+    "bulkUpload": "Hromadné nahrání",
+    "reviewSuggestions": "Kontrolovat návrhy ({count})",
+    "backToAssignment": "Zpět na zadání",
+    "reviewResult": "Kontrola výsledku",
+    "reviewResultWithName": "Kontrola výsledku – {name}",
+    "submissionsFor": "Odevzdané práce: {title}",
+    "submissionsCaption": "Odevzdané práce k zadání {assignment}",
+    "columns": {
+      "student": "Žák",
+      "submitted": "Odevzdáno",
+      "status": "Stav",
+      "points": "Body",
+      "actions": "Akce"
+    },
+    "actionReview": "Kontrolovat",
+    "actionView": "Zobrazit",
+    "actionRemind": "Připomenout",
+    "aiSuggestion": "Návrh AI hodnocení",
+    "aiNotice": "Hodnocení vytvořené AI je pouze návrh. Před zveřejněním ho zkontrolujte a upravte.",
+    "suggestedPoints": "Navrhované body",
+    "scoreMax": "/ {max} bodů",
+    "evaluatedDesktop": "Vyhodnoceno {date}, model {model}",
+    "evaluatedMobile": "Vyhodnoceno {date} · {model}",
+    "editSuggestedPoints": "Upravit navrhované body",
+    "feedbackForStudent": "Zpětná vazba pro žáka",
+    "edit": "Upravit",
+    "uncertainAreas": "Nejistá místa",
+    "approvePublish": "Schválit a zveřejnit",
+    "reject": "Zamítnout",
+    "reEvaluate": "Znovu vyhodnotit",
+    "name": "Název",
+    "classLabel": "Třída",
+    "maxPoints": "Max. bodů",
+    "dueDate": "Termín odevzdání",
+    "type": "Typ",
+    "kindTest": "Test",
+    "kindHomework": "Domácí úkol",
+    "instructions": "Zadání pro žáky",
+    "createAssignment": "Vytvořit zadání"
+  },
+  "student": {
+    "results": "Moje výsledky",
+    "newResultsCount": "Máte {count} nové výsledky",
+    "newResults": "Nové výsledky",
+    "allResults": "Všechny výsledky",
+    "appeals": "Námitky",
+    "backToResults": "Zpět na výsledky",
+    "yourScore": "Vaše hodnocení",
+    "publishedOn": "zveřejněno {date}",
+    "verifiedBy": "Zkontrolovala a schválila {name}",
+    "disagree": "Nesouhlasíte s výsledkem?",
+    "objectionLabel": "Námitka",
+    "objectionPlaceholder": "Popište, s čím nesouhlasíte…",
+    "submitObjection": "Odeslat námitku",
+    "fileObjection": "Podat námitku",
+    "teacherFeedback": "Zpětná vazba učitelky",
+    "history": "Historie hodnocení",
+    "newBadge": "Nové",
+    "columns": {
+      "assignment": "Zadání",
+      "subject": "Předmět",
+      "points": "Body",
+      "status": "Stav"
     }
   },
   "dashboard": {

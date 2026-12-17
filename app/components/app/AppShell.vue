@@ -21,8 +21,10 @@ const props = withDefaults(
   }>(),
   {
     subtitle: undefined,
+    mobileTitle: undefined,
+    mobileSubtitle: undefined,
     backTo: undefined,
-    backLabel: 'Zpět',
+    backLabel: undefined,
     notification: false,
     variant: 'default',
     pageLabel: undefined,
@@ -33,6 +35,9 @@ const emit = defineEmits<{
   previous: []
   next: []
 }>()
+
+const { t } = useI18n()
+const backText = computed(() => props.backLabel ?? t('nav.back'))
 
 const mobileVariant = computed(() =>
   props.variant === 'review' || props.variant === 'class' ? props.variant : 'student',
@@ -49,7 +54,7 @@ const mobileVariant = computed(() =>
         :title="title"
         :subtitle="subtitle"
         :back-to="backTo"
-        :back-label="backLabel"
+        :back-label="backText"
         :notification="notification"
         :variant="variant"
         :page-label="pageLabel"
@@ -61,7 +66,7 @@ const mobileVariant = computed(() =>
         :title="mobileTitle ?? title"
         :subtitle="mobileSubtitle ?? subtitle"
         :back-to="backTo"
-        :back-label="backLabel"
+        :back-label="backText"
         :variant="mobileVariant"
       />
       <main
