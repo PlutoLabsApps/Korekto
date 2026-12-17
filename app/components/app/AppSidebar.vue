@@ -128,6 +128,7 @@ function itemClasses(item: NavigationItem) {
         </NuxtLink>
         <button
           type="button"
+          data-logout
           class="shrink-0 rounded-sm p-1 text-text-tertiary transition-colors hover:text-text-primary disabled:opacity-60"
           :aria-label="t('nav.logout')"
           :disabled="loggingOut"
