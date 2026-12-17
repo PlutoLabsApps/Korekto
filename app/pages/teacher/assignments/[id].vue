@@ -1,10 +1,14 @@
 <script setup lang="ts">
-import { CloudUpload, Sparkles } from '@lucide/vue'
+import { CloudUpload, PencilLine, Sparkles, Trash2 } from '@lucide/vue'
 import type { UserRole } from '#shared/utils/auth'
+import { useAssignmentPresentation, type AssignmentDto } from '../../../composables/useAssignments'
+import AppSectionHeader from '../../../components/app/AppSectionHeader.vue'
 import AppShell from '../../../components/app/AppShell.vue'
+import CreateAssignmentDialog from '../../../components/teacher/CreateAssignmentDialog.vue'
 import SubmissionTable from '../../../components/teacher/SubmissionTable.vue'
 import KButton from '../../../components/ui/KButton.vue'
 import KChip from '../../../components/ui/KChip.vue'
+import KIconButton from '../../../components/ui/KIconButton.vue'
 import KStat from '../../../components/ui/KStat.vue'
 import { teacherFixture } from '../../../fixtures/teacher'
 
@@ -18,7 +22,47 @@ const reviewPath = '/teacher/assignments/pythagorova-veta/review/eliska-prochazk
 const route = useRoute()
 const isReview = computed(() => route.path.includes('/review/'))
 
-useHead({ title: () => teacherFixture.assignment.title })
+const assignmentId = computed(() => String(route.params.id ?? ''))
+const {
+  data: assignmentData,
+  error: assignmentError,
+  refresh: refreshAssignment,
+} = await useFetch<{ assignment: AssignmentDto }>(() => `/api/assignments/${assignmentId.value}`)
+const assignment = computed(() => assignmentData.value?.assignment ?? null)
+const editOpen = ref(false)
+
+const { formatDueDate, formatPointsForLocale, statusChip } = useAssignmentPresentation()
+
+const metaLine = computed(() => {
+  const current = assignment.value
+  if (!current) return ''
+  const dueDate = formatDueDate(current.dueAt)
+  return dueDate
+    ? t('teacher.assignmentMeta', {
+        className: current.className,
+        maxPoints: current.maxPoints,
+        dueDate,
+      })
+    : t('teacher.assignmentMetaNoDue', {
+        className: current.className,
+        maxPoints: current.maxPoints,
+      })
+})
+
+async function deleteAssignment() {
+  const current = assignment.value
+  if (!current) return
+  if (!window.confirm(t('assignments.deleteConfirm'))) return
+  await $fetch(`/api/assignments/${current.id}`, { method: 'DELETE' })
+  await navigateTo('/teacher')
+}
+
+async function onAssignmentSaved() {
+  editOpen.value = false
+  await refreshAssignment()
+}
+
+useHead({ title: () => assignment.value?.title ?? t('nav.app.assignments') })
 </script>
 
 <template>
@@ -34,20 +78,44 @@ useHead({ title: () => teacherFixture.assignment.title })
       <header class="flex flex-col gap-4 lg:flex-row lg:items-start">
         <div class="flex min-w-0 flex-1 flex-col gap-2">
           <div class="flex flex-wrap items-center gap-2.5">
-            <h1 class="text-h1 text-text-primary">{{ teacherFixture.assignment.title }}</h1>
-            <KChip>{{ teacherFixture.assignment.kind }}</KChip>
+            <h1 class="text-h1 text-text-primary">
+              {{ assignment?.title ?? t('nav.app.assignments') }}
+            </h1>
+            <KChip
+              v-if="assignment"
+              data-assignment-status
+              :tone="statusChip(assignment.dueAt).tone"
+            >
+              {{ statusChip(assignment.dueAt).label }}
+            </KChip>
           </div>
-          <p class="text-small">
-            {{
-              t('teacher.assignmentMeta', {
-                className: teacherFixture.assignment.className,
-                maxPoints: teacherFixture.assignment.maxPoints,
-                dueDate: teacherFixture.assignment.dueDate,
-              })
-            }}
+          <p v-if="assignment" class="text-small">{{ metaLine }}</p>
+          <p v-if="assignmentError" role="alert" class="text-small text-status-danger">
+            {{ t('errors.notFound') }}
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
+          <KButton
+            kind="secondary"
+            data-edit-assignment
+            :disabled="!assignment"
+            @click="editOpen = true"
+          >
+            <template #leading>
+              <PencilLine :size="16" :stroke-width="2" aria-hidden="true" />
+            </template>
+            {{ t('teacher.edit') }}
+          </KButton>
+          <KIconButton
+            :label="t('assignments.deleteAssignment')"
+            size="lg"
+            outline
+            data-delete-assignment
+            :disabled="!assignment"
+            @click="deleteAssignment"
+          >
+            <Trash2 :size="18" :stroke-width="2" aria-hidden="true" />
+          </KIconButton>
           <KButton kind="secondary">
             <template #leading>
               <CloudUpload :size="16" :stroke-width="2" aria-hidden="true" />
@@ -73,7 +141,45 @@ useHead({ title: () => teacherFixture.assignment.title })
         />
       </div>
 
+      <section
+        v-if="assignment"
+        class="flex flex-col gap-3"
+        aria-labelledby="assignment-criteria-title"
+      >
+        <AppSectionHeader id="assignment-criteria-title" :title="t('assignments.criteriaTitle')" />
+        <ul
+          v-if="assignment.criteria.length"
+          data-assignment-criteria
+          class="grid grid-cols-1 gap-3 lg:grid-cols-2"
+        >
+          <li
+            v-for="criterion in assignment.criteria"
+            :key="criterion.id"
+            class="rounded-lg border border-border-default bg-surface-primary p-4"
+          >
+            <div class="flex items-center gap-3">
+              <h3 class="min-w-0 flex-1 text-body font-medium text-text-primary">
+                {{ criterion.name }}
+              </h3>
+              <span class="text-tiny text-text-tertiary">
+                {{ t('teacher.maxPoints') }}: {{ formatPointsForLocale(criterion.maxPoints) }}
+              </span>
+            </div>
+            <p v-if="criterion.description" class="mt-1.5 text-small text-text-secondary">
+              {{ criterion.description }}
+            </p>
+          </li>
+        </ul>
+        <p v-else class="text-small text-text-secondary">{{ t('assignments.noCriteria') }}</p>
+      </section>
+
       <SubmissionTable :submissions="teacherFixture.assignment.submissions" />
     </div>
+    <CreateAssignmentDialog
+      :open="editOpen"
+      :assignment="assignment"
+      @close="editOpen = false"
+      @saved="onAssignmentSaved"
+    />
   </AppShell>
 </template>

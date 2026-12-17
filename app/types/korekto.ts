@@ -60,7 +60,8 @@ export interface AssignmentSummary {
   id: string
   title: string
   className: string
-  kind: 'Test' | 'Domácí úkol'
+  // Design-only concept; the data model has no kind column (see docs/data-model.md §3.3).
+  kind?: 'Test' | 'Domácí úkol'
   dueLabel: string
   dueDate: string
   submitted: number

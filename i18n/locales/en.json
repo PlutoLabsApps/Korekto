@@ -213,6 +213,28 @@
     "columnJoined": "Joined",
     "columnActions": "Actions"
   },
+  "assignments": {
+    "statusActive": "Active",
+    "statusClosed": "Closed",
+    "dueIn": "due {date}",
+    "dueClosed": "closed",
+    "dueOpen": "no due date",
+    "editAssignment": "Edit assignment",
+    "saveChanges": "Save changes",
+    "deleteAssignment": "Delete assignment",
+    "deleteConfirm": "Delete this assignment?",
+    "noCriteria": "This assignment has no criteria.",
+    "criteriaTitle": "Criteria",
+    "criteriaAdd": "Add criterion",
+    "criteriaName": "Criterion name",
+    "criteriaDescription": "Criterion description",
+    "criteriaPoints": "Points",
+    "criteriaMoveUp": "Move criterion up",
+    "criteriaMoveDown": "Move criterion down",
+    "criteriaRemove": "Remove criterion",
+    "criteriaSum": "Sum {sum} of {max} points",
+    "criteriaImmutable": "Once AI or teacher grading uses the criteria, the rubric locks. Create a new assignment for changes."
+  },
   "teacher": {
     "dashboard": {
       "title": "Teacher overview"
@@ -260,7 +282,9 @@
     "kindTest": "Test",
     "kindHomework": "Homework",
     "instructions": "Instructions for students",
-    "createAssignment": "Create assignment"
+    "createAssignment": "Create assignment",
+    "assignmentMetaNoDue": "{className}, max. {maxPoints} points",
+    "gradingNotes": "Grading notes"
   },
   "student": {
     "results": "My results",
