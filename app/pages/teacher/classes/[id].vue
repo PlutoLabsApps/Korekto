@@ -28,10 +28,13 @@ const {
   error: classError,
   pending: classPending,
   refresh: refreshClass,
-} = useFetch<{ class: ApiClassDetail & { studentCount: number } }>(classUrl)
+} = useFetch<{ class: ApiClassDetail & { studentCount: number } }>(classUrl, {
+  key: 'class-detail',
+})
 
 const { data: membersData, refresh: refreshMembers } = useFetch<{ members: ApiClassMember[] }>(
   computed(() => `/api/classes/${classId.value}/members`),
+  { key: 'class-detail-members' },
 )
 
 const classInfo = computed(() => classData.value?.class ?? null)
@@ -148,12 +151,7 @@ async function confirmRemove() {
           <h1 class="text-h2 text-text-primary">{{ classInfo.name }}</h1>
           <p class="text-small">{{ metaLabel }}</p>
           <div class="flex gap-2 pt-1.5">
-            <KButton
-              kind="secondary"
-              size="sm"
-              data-edit-class
-              @click="editOpen = true"
-            >
+            <KButton kind="secondary" size="sm" data-edit-class @click="editOpen = true">
               {{ t('classes.edit') }}
             </KButton>
             <KButton kind="ghost" size="sm" data-cancel-class @click="openCancel">
@@ -174,11 +172,7 @@ async function confirmRemove() {
           <AppSectionHeader id="class-students-title" :title="t('classes.students')">
             <KButton kind="secondary" size="sm">{{ t('classes.inviteStudent') }}</KButton>
           </AppSectionHeader>
-          <p
-            v-if="members.length === 0"
-            data-members-empty
-            class="text-small text-text-secondary"
-          >
+          <p v-if="members.length === 0" data-members-empty class="text-small text-text-secondary">
             {{ t('classes.membersEmpty') }}
           </p>
           <StudentTable v-else :members="members" @remove="openRemove" />

@@ -24,7 +24,7 @@ const {
   data: classesData,
   error: classesError,
   pending: classesPending,
-} = useFetch<{ classes: ApiClassSummary[] }>('/api/classes')
+} = useFetch<{ classes: ApiClassSummary[] }>('/api/classes', { key: 'classes-list' })
 
 const classItems = computed(() => classesData.value?.classes ?? [])
 const studentTotal = computed(() =>

@@ -17,14 +17,10 @@ const emit = defineEmits<{
 const { t, locale } = useI18n()
 
 const showAll = ref(false)
-const visibleMembers = computed(() =>
-  showAll.value ? props.members : props.members.slice(0, 4),
-)
+const visibleMembers = computed(() => (showAll.value ? props.members : props.members.slice(0, 4)))
 const canExpand = computed(() => props.members.length > 4)
 const expandLabel = computed(() =>
-  showAll.value
-    ? t('classes.showLess')
-    : t('classes.allStudents', { count: props.members.length }),
+  showAll.value ? t('classes.showLess') : t('classes.allStudents', { count: props.members.length }),
 )
 
 function initials(name: string): string {
@@ -93,7 +89,11 @@ function joinedLabel(joinedAt: string): string {
       <tfoot v-if="canExpand">
         <tr class="h-11 border-t border-border-default">
           <td colspan="5" class="text-center">
-            <button type="button" class="min-h-11 w-full px-5 text-small" @click="showAll = !showAll">
+            <button
+              type="button"
+              class="min-h-11 w-full px-5 text-small"
+              @click="showAll = !showAll"
+            >
               {{ expandLabel }}
             </button>
           </td>

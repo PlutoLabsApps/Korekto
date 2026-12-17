@@ -1,7 +1,8 @@
-import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { nextTick } from 'vue'
 import { expect, it, vi } from 'vitest'
 import NewClassPage from '../../app/pages/teacher/classes/new.vue'
+import type { ApiClassDetail } from '../../app/types/korekto'
 
 const navigateTo = vi.hoisted(() => vi.fn())
 const head = vi.hoisted(() => vi.fn())
@@ -19,6 +20,22 @@ vi.stubGlobal('matchMedia', () => ({
   addEventListener: vi.fn(),
   removeEventListener: vi.fn(),
 }))
+
+const createdClass: ApiClassDetail = {
+  id: 'class-9',
+  name: '9. B',
+  subject: 'Matematika',
+  schoolYear: '2025/26',
+  joinCode: 'NEWCODE1',
+  joinCodeEnabled: true,
+  archivedAt: null,
+}
+
+registerEndpoint('/api/classes', { method: 'GET', handler: () => ({ classes: [] }) })
+registerEndpoint('/api/classes', {
+  method: 'POST',
+  handler: () => ({ class: createdClass }),
+})
 
 it('opens the designed desktop dialog on the direct new-class route', async () => {
   const wrapper = await mountSuspended(NewClassPage)
@@ -47,4 +64,13 @@ it('opens the designed desktop dialog on the direct new-class route', async () =
 
   await wrapper.get('button[aria-label="Zavřít"]').trigger('click')
   expect(navigateTo).toHaveBeenCalledWith('/teacher/classes')
+})
+
+it('creates a class from the direct new-class route and navigates to it', async () => {
+  const wrapper = await mountSuspended(NewClassPage)
+  await nextTick()
+  expect(wrapper.get('dialog').attributes('open')).toBeDefined()
+
+  await wrapper.get('dialog form[data-new-class-form]').trigger('submit')
+  await vi.waitFor(() => expect(navigateTo).toHaveBeenCalledWith('/teacher/classes/class-9'))
 })

@@ -1,6 +1,7 @@
-import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { readBody, setResponseStatus } from 'h3'
 import { nextTick } from 'vue'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   classAssignments,
   classDetail,
@@ -8,6 +9,7 @@ import {
   classesFixture,
   classStudents,
 } from '../../app/fixtures/classes'
+import type { ApiClassDetail, ApiClassMember, ApiClassSummary } from '../../app/types/korekto'
 
 const navigateTo = vi.hoisted(() => vi.fn())
 const head = vi.hoisted(() => vi.fn())
@@ -20,6 +22,74 @@ mockNuxtImport('useUserSession', () => () => ({
   clear: vi.fn(),
 }))
 
+const createdClass: ApiClassDetail = {
+  id: 'class-9',
+  name: '9. B',
+  subject: 'Matematika',
+  schoolYear: '2025/26',
+  joinCode: 'NEWCODE1',
+  joinCodeEnabled: true,
+  archivedAt: null,
+}
+
+const { api } = vi.hoisted(() => ({
+  api: {
+    list: [] as ApiClassSummary[],
+    listError: null as string | null,
+    creates: [] as unknown[],
+    createResponse: null as ApiClassDetail | null,
+    createError: null as string | null,
+  },
+}))
+
+registerEndpoint('/api/classes', {
+  method: 'GET',
+  handler: (event) => {
+    if (api.listError) {
+      setResponseStatus(event, 500)
+      return { statusCode: 500, message: api.listError }
+    }
+    return { classes: api.list }
+  },
+})
+registerEndpoint('/api/classes', {
+  method: 'POST',
+  handler: async (event) => {
+    api.creates.push(await readBody(event))
+    if (api.createError) {
+      setResponseStatus(event, 500)
+      return { statusCode: 500, message: api.createError }
+    }
+    return { class: api.createResponse ?? createdClass }
+  },
+})
+
+function apiClass(overrides: Partial<ApiClassSummary> = {}): ApiClassSummary {
+  return {
+    id: 'class-1',
+    name: '8. A',
+    subject: 'Matematika',
+    schoolYear: '2024/25',
+    archivedAt: null,
+    studentCount: 28,
+    ...overrides,
+  }
+}
+
+function apiMember(overrides: Partial<ApiClassMember> = {}): ApiClassMember {
+  return {
+    id: 'member-1',
+    studentId: 'student-1',
+    name: 'Eliška Procházková',
+    email: 'eliska@skola.cz',
+    role: 'student',
+    status: 'active',
+    joinedAt: '2025-03-01T12:00:00.000Z',
+    removedAt: null,
+    ...overrides,
+  }
+}
+
 function resolvedHeadTitles(): unknown[] {
   return head.mock.calls
     .map((call) => (call[0] as { title?: unknown } | undefined)?.title)
@@ -31,6 +101,17 @@ vi.stubGlobal('matchMedia', () => ({
   addEventListener: vi.fn(),
   removeEventListener: vi.fn(),
 }))
+
+beforeEach(async () => {
+  await useNuxtApp().$i18n.setLocale('cs')
+  // useFetch caches asyncData per nuxt app; drop it so each test fetches fresh.
+  clearNuxtData(['classes-list', 'classes-list-error'])
+  api.list = []
+  api.listError = null
+  api.creates = []
+  api.createResponse = null
+  api.createError = null
+})
 
 afterEach(() => {
   vi.useRealTimers()
@@ -157,46 +238,95 @@ describe('class fixtures', () => {
 })
 
 describe('ClassCard', () => {
-  it('renders the exact card content as a canonical class link', async () => {
+  it('renders the API class as a link to its real detail page', async () => {
     const { default: ClassCard } = await import('../../app/components/classes/ClassCard.vue')
-    const wrapper = await mountSuspended(ClassCard, { props: { classItem: classes[0]! } })
+    const wrapper = await mountSuspended(ClassCard, { props: { classItem: apiClass() } })
 
-    expect(wrapper.get('a').attributes('href')).toBe('/teacher/classes/8a')
+    expect(wrapper.get('a').attributes('href')).toBe('/teacher/classes/class-1')
     expect(wrapper.text()).toContain('8. A')
     expect(wrapper.text()).toContain('Matematika')
-    expect(wrapper.text()).toContain('28 žáků · 3 aktivní zadání')
-    expect(wrapper.text()).toContain('Kód třídy')
-    expect(wrapper.text()).toContain('KOR-8A24')
+    expect(wrapper.text()).toContain('28 žáků')
+    expect(wrapper.text()).toContain('školní rok 2024/25')
+    expect(wrapper.text()).not.toContain('KOR-')
     expect(wrapper.get('article').classes()).toContain('rounded-lg')
     expect(wrapper.get('article').classes()).toContain('p-4')
     expect(wrapper.get('article').classes()).toContain('lg:p-5')
   })
+
+  it('falls back to the invite hint when the class has no school year', async () => {
+    const { default: ClassCard } = await import('../../app/components/classes/ClassCard.vue')
+    const wrapper = await mountSuspended(ClassCard, {
+      props: { classItem: apiClass({ schoolYear: null }) },
+    })
+
+    expect(wrapper.get('a').attributes('href')).toBe('/teacher/classes/class-1')
+    expect(wrapper.text()).toContain('Žáky pozvete kódem nebo odkazem')
+  })
 })
 
 describe('teacher class list', () => {
-  it('renders exact desktop and mobile content and all designed navigation', async () => {
+  async function mountClassesPage() {
     const { default: ClassesPage } = await import('../../app/pages/teacher/classes/index.vue')
-    const wrapper = await mountSuspended(ClassesPage)
+    return mountSuspended(ClassesPage)
+  }
+
+  it('renders the API classes with header counts and real detail links', async () => {
+    api.list = [
+      apiClass(),
+      apiClass({
+        id: 'class-2',
+        name: '7. C',
+        subject: 'Český jazyk',
+        studentCount: 26,
+        schoolYear: null,
+      }),
+      apiClass({ id: 'class-3', name: '6. B', studentCount: 28 }),
+    ]
+    const wrapper = await mountClassesPage()
+    await vi.waitFor(() => expect(wrapper.findAll('[data-class-card]')).toHaveLength(3))
 
     expect(wrapper.text()).toContain('Moje třídy')
     expect(wrapper.text()).toContain('Spravujte třídy, žáky a přístupové kódy')
     expect(wrapper.text()).toContain('3 třídy · 82 žáků')
     expect(wrapper.text()).toContain('Žáky pozvete kódem nebo odkazem')
-    expect(wrapper.findAll('[data-class-card]')).toHaveLength(3)
-    expect(wrapper.findAll('[data-class-card] a').map((card) => card.attributes('href'))).toEqual(
-      Array(3).fill('/teacher/classes/8a'),
-    )
+    expect(wrapper.findAll('[data-class-card] a').map((card) => card.attributes('href'))).toEqual([
+      '/teacher/classes/class-1',
+      '/teacher/classes/class-2',
+      '/teacher/classes/class-3',
+    ])
+    expect(wrapper.get('[data-class-card]').text()).toContain('28 žáků')
+    expect(wrapper.text()).toContain('7. C')
+    expect(wrapper.text()).toContain('Český jazyk')
     expect(wrapper.get('[data-mobile-new-class]').attributes('href')).toBe('/teacher/classes/new')
     expect(wrapper.get('[data-mobile-new-class-button]').attributes('href')).toBe(
       '/teacher/classes/new',
     )
     expect(wrapper.get('dialog').attributes('open')).toBeUndefined()
+    expect(resolvedHeadTitles()).toContain('Moje třídy')
   })
 
-  it('opens the same dismissible desktop dialog from both new-class controls and creates 8a', async () => {
+  it('shows the empty state and keeps class creation available', async () => {
+    api.list = []
+    const wrapper = await mountClassesPage()
+    await vi.waitFor(() => expect(wrapper.find('[data-classes-empty]').exists()).toBe(true))
+
+    expect(wrapper.get('[data-classes-empty]').text()).toContain('Zatím nemáte žádné třídy')
+    expect(wrapper.text()).toContain('0 třídy · 0 žáků')
+    expect(wrapper.get('[data-new-class-card]').exists()).toBe(true)
+    expect(wrapper.findAll('[data-class-card]')).toHaveLength(0)
+  })
+
+  it('shows the load error when the classes API fails', async () => {
+    api.listError = 'errors.unexpected'
+    const wrapper = await mountClassesPage()
+    await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true))
+
+    expect(wrapper.get('[role="alert"]').text()).toBe('Něco se pokazilo. Zkuste to prosím znovu.')
+  })
+
+  it('opens the same dismissible desktop dialog from both new-class controls', async () => {
     vi.useFakeTimers()
-    const { default: ClassesPage } = await import('../../app/pages/teacher/classes/index.vue')
-    const wrapper = await mountSuspended(ClassesPage)
+    const wrapper = await mountClassesPage()
 
     const resolvedTitles = resolvedHeadTitles()
     expect(resolvedTitles).toContain('Moje třídy')
@@ -212,14 +342,41 @@ describe('teacher class list', () => {
 
     await wrapper.get('[data-new-class-card]').trigger('click')
     await nextTick()
+    expect(wrapper.get('dialog').attributes('open')).toBeDefined()
+  })
+
+  it('creates the class through the API and navigates to the new class', async () => {
+    api.createResponse = { ...createdClass, id: 'class-9', name: '9. B' }
+    const wrapper = await mountClassesPage()
+    await wrapper.get('[data-new-class-card]').trigger('click')
+    await nextTick()
+
     const form = wrapper.get('form[data-new-class-form]')
     await form.trigger('submit')
-    expect(navigateTo).toHaveBeenCalledWith('/teacher/classes/8a')
+    await vi.waitFor(() => expect(navigateTo).toHaveBeenCalledWith('/teacher/classes/class-9'))
+
+    expect(api.creates).toEqual([{ name: '8. A', subject: 'Matematika', schoolYear: '2024/25' }])
+  })
+
+  it('keeps the dialog open and shows the API error when creation fails', async () => {
+    api.createError = 'errors.unexpected'
+    const wrapper = await mountClassesPage()
+    await wrapper.get('[data-desktop-new-class]').trigger('click')
+    await nextTick()
+
+    await wrapper.get('form[data-new-class-form]').trigger('submit')
+    await vi.waitFor(() => expect(wrapper.find('dialog [role="alert"]').exists()).toBe(true))
+
+    expect(wrapper.get('dialog [role="alert"]').text()).toBe(
+      'Něco se pokazilo. Zkuste to prosím znovu.',
+    )
+    expect(navigateTo).not.toHaveBeenCalled()
+    expect(wrapper.get('dialog').attributes('open')).toBeDefined()
   })
 })
 
 describe('new class form and dialog', () => {
-  it('uses native controls with exact defaults, copy, and create payload', async () => {
+  it('validates with the shared schema and posts the cleaned payload', async () => {
     const { default: NewClassForm } = await import('../../app/components/classes/NewClassForm.vue')
     const wrapper = await mountSuspended(NewClassForm)
     const nameInput = wrapper.get('input')
@@ -236,16 +393,29 @@ describe('new class form and dialog', () => {
       'Po vytvoření třídy se vygeneruje přístupový kód, kterým se žáci připojí.',
     )
     expect(wrapper.text()).toContain('Zrušit')
-    await nameInput.setValue('9. B')
+
+    await nameInput.setValue(' 9. B ')
     await subjectSelect.setValue('Český jazyk')
     await yearSelect.setValue('2025/26')
     await wrapper.get('form').trigger('submit')
-    expect(wrapper.emitted('create')).toEqual([
-      [{ name: '9. B', subject: 'Český jazyk', schoolYear: '2025/26' }],
-    ])
+    await vi.waitFor(() => expect(wrapper.emitted('created')).toBeTruthy())
+
+    expect(api.creates).toEqual([{ name: '9. B', subject: 'Český jazyk', schoolYear: '2025/26' }])
+    expect(wrapper.emitted('created')).toEqual([[createdClass]])
   })
 
-  it('emits cancel and close/create through the desktop dialog', async () => {
+  it('blocks the create with a field error when the name is empty', async () => {
+    const { default: NewClassForm } = await import('../../app/components/classes/NewClassForm.vue')
+    const wrapper = await mountSuspended(NewClassForm)
+    await wrapper.get('input').setValue('')
+    await wrapper.get('form').trigger('submit')
+
+    expect(wrapper.text()).toContain('Zadejte název třídy.')
+    expect(api.creates).toEqual([])
+    expect(wrapper.emitted('created')).toBeUndefined()
+  })
+
+  it('emits cancel and forwards the created class through the desktop dialog', async () => {
     const { default: NewClassDialog } =
       await import('../../app/components/classes/NewClassDialog.vue')
     const wrapper = await mountSuspended(NewClassDialog, { props: { open: true } })
@@ -259,7 +429,9 @@ describe('new class form and dialog', () => {
     await cancel.trigger('click')
     expect(wrapper.emitted('close')).toHaveLength(1)
     await wrapper.get('form').trigger('submit')
-    expect(wrapper.emitted('create')).toHaveLength(1)
+    await vi.waitFor(() => expect(wrapper.emitted('created')).toHaveLength(1))
+
+    expect(wrapper.emitted('created')).toEqual([[createdClass]])
   })
 
   it('uses full-screen mobile semantics, shared form, close and create navigation', async () => {
@@ -276,29 +448,95 @@ describe('new class form and dialog', () => {
     expect(wrapper.text()).not.toContain('Zrušit')
     expect(wrapper.get('[data-mobile-create-class]').classes()).toContain('w-full')
     await wrapper.get('form').trigger('submit')
-    expect(navigateTo).toHaveBeenCalledWith('/teacher/classes/8a')
+    await vi.waitFor(() => expect(navigateTo).toHaveBeenCalledWith('/teacher/classes/class-9'))
+
+    expect(api.creates).toEqual([{ name: '8. A', subject: 'Matematika', schoolYear: '2024/25' }])
   })
 })
 
-describe('class detail', () => {
-  it('renders the invite code without inventing edit, archive, invite, or all-student routes', async () => {
+describe('class members table', () => {
+  it('renders members with status, join date and a remove action', async () => {
+    const { default: StudentTable } = await import('../../app/components/classes/StudentTable.vue')
+    const wrapper = await mountSuspended(StudentTable, { props: { members: [apiMember()] } })
+
+    expect(wrapper.get('table thead').text()).toContain('Jméno')
+    expect(wrapper.get('table thead').text()).toContain('E-mail')
+    expect(wrapper.get('table thead').text()).toContain('Stav')
+    expect(wrapper.get('table thead').text()).toContain('Ve třídě od')
+    expect(wrapper.get('table thead').text()).toContain('Akce')
+    expect(wrapper.get('tbody').text()).toContain('Eliška Procházková')
+    expect(wrapper.get('tbody').text()).toContain('eliska@skola.cz')
+    expect(wrapper.get('tbody').text()).toContain('Aktivní')
+    expect(wrapper.get('tbody').text()).toContain('1. 3. 2025')
+    expect(wrapper.get('[data-mobile-members]').text()).toContain('Eliška Procházková')
+    expect(wrapper.text()).not.toContain('Zobrazit všech')
+
+    const removeButton = wrapper.get('tbody [data-remove-member="member-1"]')
+    expect(removeButton.text()).toBe('Odebrat')
+    await removeButton.trigger('click')
+    expect(wrapper.emitted('remove')).toEqual([[apiMember()]])
+  })
+
+  it('marks removed members and expands the list beyond four rows', async () => {
+    const { default: StudentTable } = await import('../../app/components/classes/StudentTable.vue')
+    const wrapper = await mountSuspended(StudentTable, {
+      props: {
+        members: [
+          apiMember({ id: 'member-1', name: 'Žák Jedna' }),
+          apiMember({ id: 'member-2', name: 'Žák Dva', studentId: 'student-2' }),
+          apiMember({ id: 'member-3', name: 'Žák Tři', studentId: 'student-3' }),
+          apiMember({ id: 'member-4', name: 'Žák Čtyři', studentId: 'student-4' }),
+          apiMember({
+            id: 'member-5',
+            name: 'Žák Pět',
+            studentId: 'student-5',
+            status: 'removed',
+            removedAt: '2025-04-01T12:00:00.000Z',
+          }),
+        ],
+      },
+    })
+
+    expect(wrapper.get('tbody').findAll('tr')).toHaveLength(4)
+    expect(wrapper.get('tbody').text()).not.toContain('Žák Pět')
+    expect(wrapper.get('[data-mobile-members]').findAll('li')).toHaveLength(4)
+
+    const toggle = wrapper
+      .findAll('button')
+      .find((button) => button.text().startsWith('Zobrazit všech'))!
+    expect(toggle.text()).toBe('Zobrazit všech 5 žáků')
+    await toggle.trigger('click')
+
+    expect(wrapper.get('tbody').findAll('tr')).toHaveLength(5)
+    expect(wrapper.get('[data-mobile-members]').findAll('li')).toHaveLength(5)
+    expect(toggle.text()).toBe('Zobrazit méně')
+
+    const removedRow = wrapper
+      .findAll('tbody tr')
+      .find((row) => row.classes().includes('opacity-60'))!
+    expect(removedRow.text()).toContain('Žák Pět')
+    expect(removedRow.text()).toContain('Odebráno')
+    expect(removedRow.find('[data-remove-member]').exists()).toBe(false)
+  })
+})
+
+describe('class invite card', () => {
+  it('copies the real code and invite link and exposes rotate and toggle controls', async () => {
     const { default: ClassInviteCard } =
       await import('../../app/components/classes/ClassInviteCard.vue')
-    const { default: ClassDetailPage } = await import('../../app/pages/teacher/classes/[id].vue')
-    const invite = await mountSuspended(ClassInviteCard, { props: { code: 'KOR-8A24' } })
-    const wrapper = await mountSuspended(ClassDetailPage)
+    const invite = await mountSuspended(ClassInviteCard, {
+      props: { classId: 'class-1', code: 'KOR-8A24', enabled: true },
+    })
 
-    expect(resolvedHeadTitles()).toContain('8. A')
-    const mobileHeading = wrapper
-      .findAll('h1')
-      .find((heading) => heading.classes().includes('lg:hidden'))
-    expect(mobileHeading).toBeDefined()
-    expect(mobileHeading!.text()).toBe('8. A')
     expect(invite.text()).toContain('Přístupový kód')
     expect(invite.text()).toContain('KOR-8A24')
     expect(invite.text()).toContain('Žák zadá kód v aplikaci, nebo použije pozvánkový odkaz.')
     expect(invite.text()).toContain('Zkopírovat odkaz')
+    expect(invite.text()).toContain('Přijímat nové žáky kódem')
+    expect(invite.get('button[aria-label="Nový kód"]').exists()).toBe(true)
+    expect(invite.get('[data-toggle-join-code]').attributes('aria-checked')).toBe('true')
     expect(invite.find('a').exists()).toBe(false)
+
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
@@ -312,41 +550,10 @@ describe('class detail', () => {
       .find((button) => button.text() === 'Zkopírovat odkaz')!
     await copyLink.trigger('click')
     expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/join?code=KOR-8A24`)
-    for (const label of ['Upravit třídu', 'Archivovat', 'Pozvat žáka', 'Zobrazit všech 28 žáků']) {
-      expect(wrapper.text()).toContain(label)
-    }
-    expect(wrapper.find('a[href*="edit"]').exists()).toBe(false)
-    expect(wrapper.find('a[href*="archive"]').exists()).toBe(false)
-    expect(wrapper.find('a[href*="invite"]').exists()).toBe(false)
-    expect(wrapper.findAll('a[aria-label="Zpět na třídy"]').length).toBeGreaterThanOrEqual(2)
-    for (const back of wrapper.findAll('a[aria-label="Zpět na třídy"]')) {
-      expect(back.attributes('href')).toBe('/teacher/classes')
-    }
   })
+})
 
-  it('renders semantic desktop students and the exact four-row mobile list', async () => {
-    const { default: StudentTable } = await import('../../app/components/classes/StudentTable.vue')
-    const wrapper = await mountSuspended(StudentTable, {
-      props: { students: classStudents, allStudentsLabel: 'Zobrazit celou třídu' },
-    })
-
-    expect(wrapper.get('table thead').text()).toContain('Jméno')
-    expect(wrapper.get('table thead').text()).toContain('Odevzdané práce')
-    expect(wrapper.get('table thead').text()).toContain('Průměr')
-    expect(wrapper.findAll('tbody tr')).toHaveLength(5)
-    expect(wrapper.get('tbody').text()).toContain('Eliška Procházková')
-    expect(wrapper.get('tbody').text()).toContain('8 z 8')
-    expect(wrapper.get('tbody').text()).toContain('86 %')
-    expect(wrapper.get('tbody').text()).toContain('Lucie Králová')
-    expect(wrapper.findAll('[data-mobile-students] li')).toHaveLength(4)
-    expect(wrapper.get('[data-mobile-students]').text()).not.toContain('Lucie Králová')
-    expect(wrapper.get('[data-mobile-students]').text()).not.toContain('8 z 8')
-    expect(wrapper.findAll('button').map((button) => button.text())).toEqual([
-      'Zobrazit celou třídu',
-      'Zobrazit celou třídu',
-    ])
-  })
-
+describe('class assignments', () => {
   it('renders exact assignment data and only designed links, shortened on mobile', async () => {
     const { default: ClassAssignmentList } =
       await import('../../app/components/classes/ClassAssignmentList.vue')

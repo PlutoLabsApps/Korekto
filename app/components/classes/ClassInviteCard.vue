@@ -38,10 +38,9 @@ async function rotate() {
   rotatePending.value = true
   rotateError.value = null
   try {
-    await $fetch<{ joinCode: string }>(
-      `/api/classes/${props.classId}/invite-code/rotate`,
-      { method: 'POST' },
-    )
+    await $fetch<{ joinCode: string }>(`/api/classes/${props.classId}/invite-code/rotate`, {
+      method: 'POST',
+    })
     rotateOpen.value = false
     emit('changed')
   } catch (error) {
