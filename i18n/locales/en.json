@@ -4,35 +4,7 @@
     "description": "Korekto connects uploading student work, AI-suggested grading and review by the teacher."
   },
   "header": {
-    "home": "Korekto — home",
     "language": "Language"
-  },
-  "footer": {
-    "tagline": "AI-assisted grading. The decision always belongs to the teacher."
-  },
-  "home": {
-    "eyebrow": "Assessment with human review",
-    "lead": "Less time grading. More time for meaningful feedback.",
-    "description": "A shared foundation for classes, assignments and student work — from upload to a result the teacher has actually reviewed.",
-    "principleLabel": "Korekto principle",
-    "principleTitle": "The teacher always has the final say",
-    "principleText": "No AI suggestion is published without the teacher actively reviewing and approving it.",
-    "workflowTitle": "From work to result without shortcuts",
-    "workflowText": "Three steps where responsibility always stays clear.",
-    "features": {
-      "upload": {
-        "title": "Upload work",
-        "description": "A photo, scan or PDF is securely assigned to the student and the assignment."
-      },
-      "ai": {
-        "title": "AI grading suggestion",
-        "description": "AI drafts points and feedback and marks the parts it is unsure about."
-      },
-      "review": {
-        "title": "Review and publish",
-        "description": "The teacher edits and approves the result. The student only sees the final grade."
-      }
-    }
   },
   "validation": {
     "nameRequired": "Enter your name.",
@@ -256,10 +228,5 @@
       "points": "Points",
       "status": "Status"
     }
-  },
-  "dashboard": {
-    "title": "Dashboard",
-    "greeting": "Hello, {name}.",
-    "role": "Your role: {role}"
   }
 }

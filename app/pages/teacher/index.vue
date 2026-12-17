@@ -29,7 +29,7 @@ useHead({ title: () => t('teacher.dashboard.title') })
 </script>
 
 <template>
-  <AppShell :role="shellRole" :title="t('nav.app.overview')" notification>
+  <AppShell :role="shellRole" :title="t('nav.app.overview')" notification search>
     <div class="flex flex-col gap-6 px-5 py-2 pb-3 lg:px-8 lg:py-7">
       <header class="flex items-center gap-3">
         <div class="min-w-0 flex-1">
@@ -101,7 +101,11 @@ useHead({ title: () => t('teacher.dashboard.title') })
           />
         </div>
         <div class="lg:hidden" data-mobile-assignments>
-          <AssignmentCard :assignment="teacherFixture.dashboard.activeAssignments[0]!" mobile />
+          <AssignmentCard
+            v-if="teacherFixture.dashboard.activeAssignments.length > 0"
+            :assignment="teacherFixture.dashboard.activeAssignments[0]!"
+            mobile
+          />
         </div>
       </section>
     </div>

@@ -26,7 +26,7 @@ useHead({ title: () => result.title })
   <AppShell
     :role="shellRole"
     :title="result.title"
-    mobile-title="Pythagorova věta"
+    :mobile-title="result.title"
     :mobile-subtitle="`${result.subject}, ${result.className} · ${result.publishedAt}`"
     back-to="/student"
     :back-label="t('student.backToResults')"
