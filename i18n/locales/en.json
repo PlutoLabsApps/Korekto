@@ -42,7 +42,16 @@
     "passwordRequired": "Enter your password.",
     "passwordMin": "Password must be at least {passwordMin} characters.",
     "passwordMax": "Password can be at most {passwordMax} characters.",
-    "roleRequired": "Choose a role."
+    "roleRequired": "Choose a role.",
+    "classNameRequired": "Enter the class name.",
+    "classNameMax": "Class name can be at most {classNameMax} characters.",
+    "subjectRequired": "Enter the subject.",
+    "subjectMax": "Subject can be at most {subjectMax} characters.",
+    "schoolYearInvalid": "Enter a valid school year.",
+    "schoolYearMax": "School year can be at most {schoolYearMax} characters.",
+    "joinCodeRequired": "Enter the class code.",
+    "joinCodeLength": "Class code must be {joinCodeLength} characters.",
+    "joinCodeEnabledInvalid": "Invalid join code state."
   },
   "errors": {
     "invalidInput": "Invalid input.",
@@ -53,7 +62,9 @@
     "crossSite": "Request from another site was blocked.",
     "unsupportedMediaType": "Unsupported request format.",
     "logoutFailed": "Logging out failed. Please try again.",
-    "unexpected": "Something went wrong. Please try again."
+    "unexpected": "Something went wrong. Please try again.",
+    "notFound": "Not found.",
+    "invalidStateTransition": "Invalid state transition."
   },
   "nav": {
     "login": "Log in",

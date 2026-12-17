@@ -8,11 +8,12 @@ interface ApiErrorBody {
   data?: { fieldErrors?: Record<string, string[] | undefined> }
 }
 
-export function useApiError() {
+export function useApiError(messageParams?: Record<string, unknown>) {
   const { t, te } = useI18n()
+  const params = { ...AUTH_MESSAGE_PARAMS, ...messageParams }
 
   function translate(key: string | undefined): string {
-    return key && te(key) ? t(key, AUTH_MESSAGE_PARAMS) : t('errors.unexpected')
+    return key && te(key) ? t(key, params) : t('errors.unexpected')
   }
 
   function translateFieldErrors(fieldErrors: Record<string, string[] | undefined>): FieldErrors {
