@@ -25,7 +25,20 @@
     "schoolYearMax": "Školní rok může mít nejvýše {schoolYearMax} znaků.",
     "joinCodeRequired": "Zadejte kód třídy.",
     "joinCodeLength": "Kód třídy musí mít {joinCodeLength} znaků.",
-    "joinCodeEnabledInvalid": "Neplatný stav přístupového kódu."
+    "joinCodeEnabledInvalid": "Neplatný stav přístupového kódu.",
+    "assignmentTitleRequired": "Zadejte název zadání.",
+    "assignmentTitleMax": "Název zadání může mít nejvýše {assignmentTitleMax} znaků.",
+    "assignmentDescriptionInvalid": "Neplatný text zadání.",
+    "assignmentMaxPointsRequired": "Zadejte maximální počet bodů.",
+    "assignmentMaxPointsPositive": "Maximální počet bodů musí být větší než 0.",
+    "assignmentMaxPointsMax": "Maximální počet bodů může být nejvýše {maxPointsMax}.",
+    "assignmentDueAtInvalid": "Neplatný termín odevzdání.",
+    "criterionNameRequired": "Zadejte název kritéria.",
+    "criterionNameMax": "Název kritéria může mít nejvýše {criterionNameMax} znaků.",
+    "criterionMaxPointsInvalid": "Neplatný počet bodů kritéria.",
+    "criterionPositionInvalid": "Neplatné pořadí kritéria.",
+    "assignmentCriteriaSum": "Součet bodů kritérií musí odpovídat maximálnímu počtu bodů zadání.",
+    "assignmentCriteriaPositions": "Pořadí kritérií musí navazovat: 1, 2, … bez mezer a duplicit."
   },
   "errors": {
     "invalidInput": "Neplatné údaje.",

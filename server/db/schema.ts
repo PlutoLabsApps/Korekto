@@ -1,8 +1,10 @@
 import { sql } from 'drizzle-orm'
 import {
   boolean,
+  check,
   index,
   integer,
+  numeric,
   pgEnum,
   pgTable,
   text,
@@ -11,6 +13,10 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core'
+import {
+  ASSIGNMENT_TITLE_MAX_LENGTH,
+  CRITERION_NAME_MAX_LENGTH,
+} from '../../shared/utils/assignments'
 import { EMAIL_MAX_LENGTH, NAME_MAX_LENGTH, USER_ROLES } from '../../shared/utils/auth'
 import {
   CLASS_NAME_MAX_LENGTH,
@@ -83,3 +89,55 @@ export const classMembers = pgTable(
 
 export type Class = typeof classes.$inferSelect
 export type ClassMember = typeof classMembers.$inferSelect
+
+export const assignments = pgTable(
+  'assignments',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    classId: uuid()
+      .notNull()
+      .references(() => classes.id, { onDelete: 'cascade' }),
+    createdById: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    title: varchar({ length: ASSIGNMENT_TITLE_MAX_LENGTH }).notNull(),
+    description: text().notNull().default(''),
+    gradingNotes: text().notNull().default(''),
+    dueAt: timestamp({ withTimezone: true }),
+    maxPoints: numeric({ precision: 6, scale: 2, mode: 'number' }).notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [
+    index('assignments_class_id_created_at_idx').on(table.classId, table.createdAt),
+    check('assignments_max_points_positive', sql`${table.maxPoints} > 0`),
+  ],
+)
+
+export const assignmentCriteria = pgTable(
+  'assignment_criteria',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    assignmentId: uuid()
+      .notNull()
+      .references(() => assignments.id, { onDelete: 'cascade' }),
+    name: varchar({ length: CRITERION_NAME_MAX_LENGTH }).notNull(),
+    description: text().notNull().default(''),
+    maxPoints: numeric({ precision: 6, scale: 2, mode: 'number' }).notNull(),
+    position: integer().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('assignment_criteria_assignment_id_position_idx').on(
+      table.assignmentId,
+      table.position,
+    ),
+    check('assignment_criteria_max_points_non_negative', sql`${table.maxPoints} >= 0`),
+  ],
+)
+
+export type Assignment = typeof assignments.$inferSelect
+export type AssignmentCriterion = typeof assignmentCriteria.$inferSelect
