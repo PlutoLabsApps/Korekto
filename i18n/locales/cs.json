@@ -42,7 +42,16 @@
     "passwordRequired": "Zadejte heslo.",
     "passwordMin": "Heslo musí mít alespoň {passwordMin} znaků.",
     "passwordMax": "Heslo může mít nejvýše {passwordMax} znaků.",
-    "roleRequired": "Vyberte roli."
+    "roleRequired": "Vyberte roli.",
+    "classNameRequired": "Zadejte název třídy.",
+    "classNameMax": "Název třídy může mít nejvýše {classNameMax} znaků.",
+    "subjectRequired": "Zadejte předmět.",
+    "subjectMax": "Předmět může mít nejvýše {subjectMax} znaků.",
+    "schoolYearInvalid": "Neplatný školní rok.",
+    "schoolYearMax": "Školní rok může mít nejvýše {schoolYearMax} znaků.",
+    "joinCodeRequired": "Zadejte kód třídy.",
+    "joinCodeLength": "Kód třídy musí mít {joinCodeLength} znaků.",
+    "joinCodeEnabledInvalid": "Neplatný stav přístupového kódu."
   },
   "errors": {
     "invalidInput": "Neplatné údaje.",
@@ -53,7 +62,9 @@
     "crossSite": "Požadavek z jiného webu byl zablokován.",
     "unsupportedMediaType": "Nepodporovaný formát požadavku.",
     "logoutFailed": "Odhlášení se nepovedlo. Zkuste to znovu.",
-    "unexpected": "Něco se pokazilo. Zkuste to prosím znovu."
+    "unexpected": "Něco se pokazilo. Zkuste to prosím znovu.",
+    "notFound": "Nenalezeno.",
+    "invalidStateTransition": "Neplatná změna stavu."
   },
   "nav": {
     "login": "Přihlásit se",

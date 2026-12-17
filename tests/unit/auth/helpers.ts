@@ -3,10 +3,20 @@ import { createApp, send, setResponseStatus, toWebHandler, type EventHandler } f
 export async function callHandler(
   handler: EventHandler,
   body?: unknown,
-  { method = 'POST', headers = {} }: { method?: string; headers?: Record<string, string> } = {},
+  {
+    method = 'POST',
+    headers = {},
+    query = {},
+    params = {},
+  }: {
+    method?: string
+    headers?: Record<string, string>
+    query?: Record<string, string>
+    params?: Record<string, string>
+  } = {},
 ) {
   // Like Nitro, include `message` and `data` in error responses.
-  const app = createApp({
+  let app = createApp({
     onError: (error, event) => {
       setResponseStatus(event, error.statusCode)
       return send(
@@ -15,15 +25,31 @@ export async function callHandler(
         'application/json',
       )
     },
-  }).use(handler)
+  })
+  if (Object.keys(params).length > 0) {
+    app = app.use((event) => {
+      event.context.params = { ...event.context.params, ...params }
+    })
+  }
+  app = app.use(handler)
+  const url = new URL('http://localhost/')
+  for (const [key, value] of Object.entries(query)) {
+    url.searchParams.set(key, value)
+  }
   const response = await toWebHandler(app)(
-    new Request('http://localhost/', {
+    new Request(url, {
       method,
       headers: { 'content-type': 'application/json', ...headers },
-      body: method === 'GET' ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
+      body:
+        method === 'GET' || method === 'DELETE'
+          ? undefined
+          : typeof body === 'string'
+            ? body
+            : JSON.stringify(body),
     }),
   )
-  return { status: response.status, body: await response.json() }
+  const text = await response.text()
+  return { status: response.status, body: text ? JSON.parse(text) : null }
 }
 
 export const dbUser = {
