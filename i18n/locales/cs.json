@@ -38,7 +38,21 @@
     "criterionMaxPointsInvalid": "Neplatný počet bodů kritéria.",
     "criterionPositionInvalid": "Neplatné pořadí kritéria.",
     "assignmentCriteriaSum": "Součet bodů kritérií musí odpovídat maximálnímu počtu bodů zadání.",
-    "assignmentCriteriaPositions": "Pořadí kritérií musí navazovat: 1, 2, … bez mezer a duplicit."
+    "assignmentCriteriaPositions": "Pořadí kritérií musí navazovat: 1, 2, … bez mezer a duplicit.",
+    "submissionFilenameRequired": "Zadejte název souboru.",
+    "submissionFilenameMax": "Název souboru může mít nejvýše {filenameMax} znaků.",
+    "submissionFileType": "Nepodporovaný typ souboru. Povoleny jsou JPEG, PNG, WebP a PDF.",
+    "submissionFileContent": "Obsah souboru neodpovídá deklarovanému typu.",
+    "submissionFileSize": "Soubor musí mít větší velikost než 0 bajtů.",
+    "submissionFileSizeMax": "Soubor překračuje maximální velikost {maxFileSizeBytes} bajtů.",
+    "submissionFileSizeMismatch": "Velikost nahraného souboru neodpovídá deklarované velikosti.",
+    "submissionStudentIdInvalid": "Neplatné ID žáka.",
+    "submissionStudentInvalid": "Žák není aktivním členem třídy přiřazeného zadání.",
+    "submissionFileIdInvalid": "Neplatné ID souboru.",
+    "submissionStatusInvalid": "Neplatný stav odevzdání.",
+    "submissionListLimitInvalid": "Neplatný počet položek na stránku.",
+    "submissionListLimitMax": "Počet položek na stránku může být nejvýše {listLimitMax}.",
+    "submissionCursorInvalid": "Neplatný kurzor stránkování."
   },
   "errors": {
     "invalidInput": "Neplatné údaje.",
@@ -51,7 +65,8 @@
     "logoutFailed": "Odhlášení se nepovedlo. Zkuste to znovu.",
     "unexpected": "Něco se pokazilo. Zkuste to prosím znovu.",
     "notFound": "Nenalezeno.",
-    "invalidStateTransition": "Neplatná změna stavu."
+    "invalidStateTransition": "Neplatná změna stavu.",
+    "fileTooLarge": "Soubor překračuje maximální velikost {maxFileSizeBytes} bajtů."
   },
   "nav": {
     "login": "Přihlásit se",

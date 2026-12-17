@@ -38,7 +38,21 @@
     "criterionMaxPointsInvalid": "Invalid criterion points.",
     "criterionPositionInvalid": "Invalid criterion position.",
     "assignmentCriteriaSum": "Criterion points must sum to the assignment maximum.",
-    "assignmentCriteriaPositions": "Criterion positions must run 1, 2, … with no gaps or duplicates."
+    "assignmentCriteriaPositions": "Criterion positions must run 1, 2, … with no gaps or duplicates.",
+    "submissionFilenameRequired": "Enter the file name.",
+    "submissionFilenameMax": "The file name can have at most {filenameMax} characters.",
+    "submissionFileType": "Unsupported file type. Allowed: JPEG, PNG, WebP and PDF.",
+    "submissionFileContent": "File content does not match the declared type.",
+    "submissionFileSize": "The file must be larger than 0 bytes.",
+    "submissionFileSizeMax": "The file exceeds the maximum size of {maxFileSizeBytes} bytes.",
+    "submissionFileSizeMismatch": "The uploaded file size does not match the declared size.",
+    "submissionStudentIdInvalid": "Invalid student id.",
+    "submissionStudentInvalid": "The student is not an active member of the assignment's class.",
+    "submissionFileIdInvalid": "Invalid file id.",
+    "submissionStatusInvalid": "Invalid submission status.",
+    "submissionListLimitInvalid": "Invalid page size.",
+    "submissionListLimitMax": "Page size can be at most {listLimitMax}.",
+    "submissionCursorInvalid": "Invalid pagination cursor."
   },
   "errors": {
     "invalidInput": "Invalid input.",
@@ -51,7 +65,8 @@
     "logoutFailed": "Logging out failed. Please try again.",
     "unexpected": "Something went wrong. Please try again.",
     "notFound": "Not found.",
-    "invalidStateTransition": "Invalid state transition."
+    "invalidStateTransition": "Invalid state transition.",
+    "fileTooLarge": "The file exceeds the maximum size of {maxFileSizeBytes} bytes."
   },
   "nav": {
     "login": "Log in",
