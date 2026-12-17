@@ -51,7 +51,20 @@
     "schoolYearMax": "School year can be at most {schoolYearMax} characters.",
     "joinCodeRequired": "Enter the class code.",
     "joinCodeLength": "Class code must be {joinCodeLength} characters.",
-    "joinCodeEnabledInvalid": "Invalid join code state."
+    "joinCodeEnabledInvalid": "Invalid join code state.",
+    "assignmentTitleRequired": "Enter the assignment title.",
+    "assignmentTitleMax": "The assignment title can have at most {assignmentTitleMax} characters.",
+    "assignmentDescriptionInvalid": "Invalid assignment text.",
+    "assignmentMaxPointsRequired": "Enter the maximum points.",
+    "assignmentMaxPointsPositive": "Maximum points must be greater than 0.",
+    "assignmentMaxPointsMax": "Maximum points can be at most {maxPointsMax}.",
+    "assignmentDueAtInvalid": "Invalid due date.",
+    "criterionNameRequired": "Enter the criterion name.",
+    "criterionNameMax": "The criterion name can have at most {criterionNameMax} characters.",
+    "criterionMaxPointsInvalid": "Invalid criterion points.",
+    "criterionPositionInvalid": "Invalid criterion position.",
+    "assignmentCriteriaSum": "Criterion points must sum to the assignment maximum.",
+    "assignmentCriteriaPositions": "Criterion positions must run 1, 2, … with no gaps or duplicates."
   },
   "errors": {
     "invalidInput": "Invalid input.",

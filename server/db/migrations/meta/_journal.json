@@ -22,6 +22,13 @@
       "when": 1797487019909,
       "tag": "0002_add_classes",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797510273304,
+      "tag": "0003_add_assignments",
+      "breakpoints": true
     }
   ]
 }

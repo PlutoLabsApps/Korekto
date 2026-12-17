@@ -1,6 +1,11 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import {
+  createAssignmentSchema,
+  criteriaReplaceSchema,
+  updateAssignmentSchema,
+} from '../../shared/utils/assignments'
 import { loginSchema, registerSchema } from '../../shared/utils/auth'
 
 const readLocale = (code: string): object =>
@@ -39,6 +44,24 @@ describe('locales', () => {
       }),
       loginSchema.safeParse({}),
       loginSchema.safeParse({ email: 'a@b.cz', password: '' }),
+      createAssignmentSchema.safeParse({}),
+      createAssignmentSchema.safeParse({
+        title: 'a'.repeat(201),
+        maxPoints: 0,
+        dueAt: 'neplatne',
+      }),
+      createAssignmentSchema.safeParse({
+        title: 'Rovnice',
+        maxPoints: 10,
+        criteria: [
+          { name: 'k'.repeat(151), maxPoints: -1, position: 0 },
+          { name: 'Druhé', maxPoints: 11000, position: 3 },
+        ],
+      }),
+      updateAssignmentSchema.safeParse({ dueAt: 'neplatne', maxPoints: -1 }),
+      criteriaReplaceSchema.safeParse({
+        criteria: [{ name: '', maxPoints: 1, position: 2 }],
+      }),
     ]
     const messageKeys = new Set(
       invalid.flatMap((result) => result.error?.issues.map((issue) => issue.message) ?? []),
