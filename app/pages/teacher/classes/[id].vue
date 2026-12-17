@@ -1,51 +1,172 @@
 <script setup lang="ts">
 import type { UserRole } from '#shared/utils/auth'
+import type { ApiClassDetail, ApiClassMember } from '../../../types/korekto'
 import AppShell from '../../../components/app/AppShell.vue'
 import AppSectionHeader from '../../../components/app/AppSectionHeader.vue'
 import ClassAssignmentList from '../../../components/classes/ClassAssignmentList.vue'
 import ClassInviteCard from '../../../components/classes/ClassInviteCard.vue'
+import EditClassDialog from '../../../components/classes/EditClassDialog.vue'
 import StudentTable from '../../../components/classes/StudentTable.vue'
 import KButton from '../../../components/ui/KButton.vue'
-import { classDetail } from '../../../fixtures/classes'
+import KDialog from '../../../components/ui/KDialog.vue'
+import { classAssignments } from '../../../fixtures/classes'
 
 definePageMeta({ middleware: ['auth', 'role'], role: 'teacher' })
 
 const { t } = useI18n()
 const { user } = useUserSession()
+const route = useRoute()
 const shellRole = computed(() => (user.value?.role as UserRole | undefined) ?? 'teacher')
 
-useHead({ title: () => classDetail.name })
+const { fromFetchError } = useApiError()
+
+const classId = computed(() => String(route.params.id ?? ''))
+const classUrl = computed(() => `/api/classes/${classId.value}`)
+
+const {
+  data: classData,
+  error: classError,
+  pending: classPending,
+  refresh: refreshClass,
+} = useFetch<{ class: ApiClassDetail & { studentCount: number } }>(classUrl)
+
+const { data: membersData, refresh: refreshMembers } = useFetch<{ members: ApiClassMember[] }>(
+  computed(() => `/api/classes/${classId.value}/members`),
+)
+
+const classInfo = computed(() => classData.value?.class ?? null)
+const members = computed(() => membersData.value?.members ?? [])
+const classErrorMessage = computed(() =>
+  classError.value ? fromFetchError(classError.value).formError : null,
+)
+
+const metaLabel = computed(() => {
+  const current = classInfo.value
+  if (!current) return ''
+  const parts = [current.subject]
+  if (current.schoolYear) {
+    parts.push(t('classes.schoolYearMeta', { year: current.schoolYear }))
+  }
+  parts.push(t('classes.studentsCount', { count: current.studentCount }))
+  return parts.join(' · ')
+})
+
+useHead({ title: () => classInfo.value?.name ?? t('classes.title') })
+
+const editOpen = ref(false)
+
+async function onClassEdited() {
+  editOpen.value = false
+  await refreshClass()
+}
+
+async function onInviteChanged() {
+  await refreshClass()
+}
+
+const cancelOpen = ref(false)
+const cancelPending = ref(false)
+const cancelError = ref<string | null>(null)
+
+function openCancel() {
+  cancelError.value = null
+  cancelOpen.value = true
+}
+
+async function confirmCancel() {
+  cancelPending.value = true
+  cancelError.value = null
+  try {
+    await $fetch(classUrl.value, { method: 'DELETE' })
+    cancelOpen.value = false
+    await navigateTo('/teacher/classes')
+  } catch (error) {
+    cancelError.value = fromFetchError(error).formError
+  } finally {
+    cancelPending.value = false
+  }
+}
+
+const removingMember = ref<ApiClassMember | null>(null)
+const removePending = ref(false)
+const removeError = ref<string | null>(null)
+
+function openRemove(member: ApiClassMember) {
+  removeError.value = null
+  removingMember.value = member
+}
+
+async function confirmRemove() {
+  const member = removingMember.value
+  if (!member) return
+  removePending.value = true
+  removeError.value = null
+  try {
+    await $fetch(`${classUrl.value}/members/${member.id}`, { method: 'DELETE' })
+    removingMember.value = null
+    await Promise.all([refreshMembers(), refreshClass()])
+  } catch (error) {
+    removeError.value = fromFetchError(error).formError
+  } finally {
+    removePending.value = false
+  }
+}
 </script>
 
 <template>
   <AppShell
     :role="shellRole"
-    :title="classDetail.name"
-    :mobile-subtitle="`${classDetail.subject} · ${classDetail.schoolYear} · ${t('classes.studentsCount', { count: classDetail.studentCount })}`"
+    :title="classInfo?.name ?? t('classes.title')"
+    :mobile-subtitle="metaLabel"
     back-to="/teacher/classes"
     :back-label="t('classes.backToClasses')"
     variant="class"
   >
-    <h1 class="sr-only lg:hidden">{{ classDetail.name }}</h1>
+    <h1 class="sr-only lg:hidden">{{ classInfo?.name }}</h1>
+    <p
+      v-if="classPending && !classInfo"
+      data-class-loading
+      class="px-4 pt-2 text-small text-text-secondary lg:px-8 lg:py-7"
+    >
+      {{ t('classes.loading') }}
+    </p>
+    <p
+      v-else-if="classErrorMessage"
+      role="alert"
+      class="px-4 pt-2 text-small text-status-danger lg:px-8 lg:py-7"
+    >
+      {{ classErrorMessage }}
+    </p>
     <div
+      v-else-if="classInfo"
       class="flex flex-col gap-4 px-4 pt-1 pb-3 lg:flex-row lg:items-start lg:gap-6 lg:px-8 lg:py-7"
     >
       <aside class="flex w-full flex-col gap-4 lg:w-[360px] lg:shrink-0">
         <section
           class="hidden flex-col gap-2.5 rounded-lg border border-border-default bg-surface-primary p-5 lg:flex"
         >
-          <h1 class="text-h2 text-text-primary">{{ classDetail.name }}</h1>
-          <p class="text-small">
-            {{ classDetail.subject }} ·
-            {{ t('classes.schoolYearMeta', { year: classDetail.schoolYear }) }} ·
-            {{ t('classes.studentsCount', { count: classDetail.studentCount }) }}
-          </p>
+          <h1 class="text-h2 text-text-primary">{{ classInfo.name }}</h1>
+          <p class="text-small">{{ metaLabel }}</p>
           <div class="flex gap-2 pt-1.5">
-            <KButton kind="secondary" size="sm">{{ t('classes.edit') }}</KButton>
-            <KButton kind="ghost" size="sm">{{ t('classes.archive') }}</KButton>
+            <KButton
+              kind="secondary"
+              size="sm"
+              data-edit-class
+              @click="editOpen = true"
+            >
+              {{ t('classes.edit') }}
+            </KButton>
+            <KButton kind="ghost" size="sm" data-cancel-class @click="openCancel">
+              {{ t('classes.cancel') }}
+            </KButton>
           </div>
         </section>
-        <ClassInviteCard :code="classDetail.code" />
+        <ClassInviteCard
+          :class-id="classId"
+          :code="classInfo.joinCode"
+          :enabled="classInfo.joinCodeEnabled"
+          @changed="onInviteChanged"
+        />
       </aside>
 
       <div class="flex min-w-0 flex-1 flex-col gap-4 lg:gap-6">
@@ -53,10 +174,14 @@ useHead({ title: () => classDetail.name })
           <AppSectionHeader id="class-students-title" :title="t('classes.students')">
             <KButton kind="secondary" size="sm">{{ t('classes.inviteStudent') }}</KButton>
           </AppSectionHeader>
-          <StudentTable
-            :students="classDetail.students"
-            :all-students-label="classDetail.allStudentsLabel"
-          />
+          <p
+            v-if="members.length === 0"
+            data-members-empty
+            class="text-small text-text-secondary"
+          >
+            {{ t('classes.membersEmpty') }}
+          </p>
+          <StudentTable v-else :members="members" @remove="openRemove" />
         </section>
 
         <section class="flex flex-col gap-3" aria-labelledby="class-assignments-title">
@@ -64,9 +189,59 @@ useHead({ title: () => classDetail.name })
             id="class-assignments-title"
             :title="t('classes.assignmentsInSection')"
           />
-          <ClassAssignmentList :assignments="classDetail.assignments" />
+          <ClassAssignmentList :assignments="classAssignments" />
         </section>
       </div>
     </div>
+
+    <EditClassDialog
+      v-if="classInfo"
+      :open="editOpen"
+      :class-id="classId"
+      :class-info="classInfo"
+      @close="editOpen = false"
+      @saved="onClassEdited"
+    />
+
+    <KDialog
+      :open="cancelOpen"
+      :title="t('classes.cancelConfirm', { name: classInfo?.name ?? '' })"
+      @close="cancelOpen = false"
+    >
+      <p class="text-small">{{ t('classes.cancelConfirmHint') }}</p>
+      <p
+        v-if="cancelError"
+        role="alert"
+        class="rounded-md bg-status-danger-bg px-3 py-2 text-small text-status-danger"
+      >
+        {{ cancelError }}
+      </p>
+      <template #footer>
+        <KButton kind="ghost" @click="cancelOpen = false">{{ t('common.cancel') }}</KButton>
+        <KButton :disabled="cancelPending" data-cancel-confirm-submit @click="confirmCancel">
+          {{ t('classes.cancelConfirmSubmit') }}
+        </KButton>
+      </template>
+    </KDialog>
+
+    <KDialog
+      :open="removingMember !== null"
+      :title="t('classes.removeMemberConfirm', { name: removingMember?.name ?? '' })"
+      @close="removingMember = null"
+    >
+      <p
+        v-if="removeError"
+        role="alert"
+        class="rounded-md bg-status-danger-bg px-3 py-2 text-small text-status-danger"
+      >
+        {{ removeError }}
+      </p>
+      <template #footer>
+        <KButton kind="ghost" @click="removingMember = null">{{ t('common.cancel') }}</KButton>
+        <KButton :disabled="removePending" data-remove-confirm-submit @click="confirmRemove">
+          {{ t('classes.removeMember') }}
+        </KButton>
+      </template>
+    </KDialog>
   </AppShell>
 </template>
