@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { CLASS_MESSAGE_PARAMS, joinClassSchema } from '#shared/utils/classes'
+import type { FieldErrors } from '~/composables/useApiError'
 import KButton from '../components/ui/KButton.vue'
 import KField from '../components/ui/KField.vue'
 import KLogo from '../components/ui/KLogo.vue'
@@ -6,11 +8,48 @@ import KLogo from '../components/ui/KLogo.vue'
 definePageMeta({ middleware: ['auth', 'role'], role: 'student' })
 
 const { t } = useI18n()
+const route = useRoute()
+const { fromZodError, fromFetchError } = useApiError(CLASS_MESSAGE_PARAMS)
 
 useHead({ title: () => t('join.title') })
 
+const queryCode = route.query.code
+const form = reactive({ joinCode: typeof queryCode === 'string' ? queryCode : '' })
+const fieldErrors = ref<FieldErrors>({})
+const formError = ref<string | null>(null)
+const pending = ref(false)
+
 async function submitJoin() {
-  await navigateTo('/student')
+  formError.value = null
+  const result = joinClassSchema.safeParse(form)
+  if (!result.success) {
+    fieldErrors.value = fromZodError(result.error)
+    return
+  }
+
+  fieldErrors.value = {}
+  pending.value = true
+  try {
+    await $fetch('/api/classes/join', { method: 'POST', body: result.data })
+    await navigateTo('/student')
+  } catch (error) {
+    const statusCode = (error as { statusCode?: number } | null | undefined)?.statusCode
+    if (statusCode === 404) {
+      formError.value = t('join.codeNotFound')
+    } else if (statusCode === 409) {
+      formError.value = t('join.codeUnavailable')
+    } else {
+      const parsed = fromFetchError(error)
+      formError.value = parsed.formError
+      fieldErrors.value = parsed.fieldErrors
+    }
+  } finally {
+    pending.value = false
+  }
+}
+
+function backToLogin() {
+  navigateTo('/')
 }
 </script>
 
@@ -30,9 +69,20 @@ async function submitJoin() {
         {{ t('join.title') }}
       </h1>
       <p class="text-center text-small">{{ t('join.subtitle') }}</p>
+
+      <p
+        v-if="formError"
+        role="alert"
+        class="rounded-md bg-status-danger-bg px-3 py-2 text-small text-status-danger"
+      >
+        {{ formError }}
+      </p>
+
       <KField
         id="join-code"
+        v-model="form.joinCode"
         :label="t('join.codeLabel')"
+        :error="fieldErrors.joinCode"
         name="classCode"
         autocapitalize="characters"
         autocorrect="off"
@@ -40,7 +90,7 @@ async function submitJoin() {
         enterkeyhint="done"
         required
       />
-      <KButton type="submit" size="lg" block>{{ t('join.submit') }}</KButton>
+      <KButton type="submit" size="lg" block :disabled="pending">{{ t('join.submit') }}</KButton>
       <div class="flex items-center gap-3">
         <span class="h-px flex-1 bg-border-default" aria-hidden="true" />
         <span class="text-tiny">{{ t('join.or') }}</span>
@@ -50,8 +100,8 @@ async function submitJoin() {
       <button
         data-join-back
         type="button"
-        aria-disabled="true"
         class="self-center p-0 text-[13px] font-normal text-text-primary"
+        @click="backToLogin"
       >
         {{ t('join.backToLogin') }}
       </button>

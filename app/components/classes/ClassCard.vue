@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { NuxtLink } from '#components'
 import { ChevronRight } from '@lucide/vue'
-import type { ClassSummary } from '../../types/korekto'
+import type { ApiClassSummary } from '../../types/korekto'
 import KChip from '../ui/KChip.vue'
 
 defineProps<{
-  classItem: ClassSummary
+  classItem: ApiClassSummary
 }>()
 
 const { t } = useI18n()
@@ -13,7 +13,10 @@ const { t } = useI18n()
 
 <template>
   <div data-class-card>
-    <NuxtLink :to="classItem.to" class="block rounded-lg focus-visible:outline-offset-4">
+    <NuxtLink
+      :to="`/teacher/classes/${classItem.id}`"
+      class="block rounded-lg focus-visible:outline-offset-4"
+    >
       <article
         class="flex h-full flex-col gap-3 rounded-lg border border-border-default bg-surface-primary p-4 lg:p-5"
       >
@@ -24,17 +27,17 @@ const { t } = useI18n()
           <KChip>{{ classItem.subject }}</KChip>
         </div>
         <p class="text-small">
-          {{
-            t('classes.cardMeta', {
-              students: classItem.studentCount,
-              assignments: classItem.activeAssignments,
-            })
-          }}
+          {{ t('classes.studentsCount', { count: classItem.studentCount }) }}
         </p>
         <div class="h-px bg-border-default" aria-hidden="true" />
         <div class="flex items-center gap-2">
-          <span class="text-tiny">{{ t('classes.codeLabel') }}</span>
-          <span class="text-small font-semibold text-text-primary">{{ classItem.code }}</span>
+          <span class="text-tiny">
+            {{
+              classItem.schoolYear
+                ? t('classes.schoolYearMeta', { year: classItem.schoolYear })
+                : t('classes.inviteHint')
+            }}
+          </span>
           <span class="flex-1" />
           <ChevronRight
             :size="18"

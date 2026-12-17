@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { X } from '@lucide/vue'
 import { useMediaQuery } from '@vueuse/core'
+import type { ApiClassDetail } from '../../../types/korekto'
 import NewClassForm from '../../../components/classes/NewClassForm.vue'
 import KIconButton from '../../../components/ui/KIconButton.vue'
 import ClassesPage from './index.vue'
@@ -13,8 +14,8 @@ const isDesktop = useMediaQuery('(min-width: 1024px)')
 
 useHead({ title: () => t('classes.newClass') })
 
-async function createClass() {
-  await navigateTo('/teacher/classes/8a')
+async function createClass(classItem: ApiClassDetail) {
+  await navigateTo(`/teacher/classes/${classItem.id}`)
 }
 </script>
 
@@ -36,7 +37,7 @@ async function createClass() {
         <span class="size-9 shrink-0" aria-hidden="true" />
       </header>
       <main class="flex min-h-0 flex-1 flex-col">
-        <NewClassForm mobile @create="createClass" />
+        <NewClassForm mobile @created="createClass" />
       </main>
     </div>
   </div>
