@@ -14,6 +14,8 @@
     "passwordRequired": "Zadejte heslo.",
     "passwordMin": "Heslo musí mít alespoň {passwordMin} znaků.",
     "passwordMax": "Heslo může mít nejvýše {passwordMax} znaků.",
+    "currentPasswordRequired": "Zadejte současné heslo.",
+    "currentPasswordInvalid": "Současné heslo nesouhlasí.",
     "roleRequired": "Vyberte roli.",
     "classNameRequired": "Zadejte název třídy.",
     "classNameMax": "Název třídy může mít nejvýše {classNameMax} znaků.",
