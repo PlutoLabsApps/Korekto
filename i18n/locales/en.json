@@ -58,7 +58,42 @@
   "nav": {
     "login": "Log in",
     "register": "Sign up",
-    "logout": "Log out"
+    "logout": "Log out",
+    "back": "Back",
+    "app": {
+      "overview": "Overview",
+      "assignments": "Assignments",
+      "classes": "Classes",
+      "appeals": "Appeals",
+      "settings": "Settings",
+      "results": "Results",
+      "myClasses": "My classes",
+      "submitWork": "Submit work",
+      "search": "Search",
+      "notifications": "Notifications",
+      "profile": "Profile"
+    }
+  },
+  "a11y": {
+    "mainNav": "Main navigation",
+    "mobileNav": "Mobile navigation",
+    "notifications": "Notifications",
+    "search": "Search",
+    "skipToContent": "Skip to main content",
+    "scannedWork": "Scanned student work",
+    "previewWork": "Preview of submitted work",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "zoomFull": "View full screen",
+    "close": "Close"
+  },
+  "review": {
+    "aiDraft": "AI draft",
+    "previousWork": "Previous submission",
+    "nextWork": "Next submission"
+  },
+  "score": {
+    "unit": "pts"
   },
   "roles": {
     "teacher": "Teacher",
@@ -74,6 +109,13 @@
     "login": {
       "title": "Log in",
       "submit": "Log in",
+      "welcome": "Welcome back",
+      "subtitle": "Sign in to your account",
+      "continue": "Continue",
+      "forgot": "Forgot password?",
+      "or": "or",
+      "sso": "Continue with school account",
+      "schoolNote": "Your school manages school accounts",
       "noAccount": "Don't have an account?",
       "registerLink": "Sign up"
     },
@@ -83,6 +125,125 @@
       "passwordHint": "At least {passwordMin} characters.",
       "hasAccount": "Already have an account?",
       "loginLink": "Log in"
+    }
+  },
+  "join": {
+    "title": "Join a class",
+    "subtitle": "Enter the code your teacher gave you",
+    "codeLabel": "Class code",
+    "submit": "Join",
+    "or": "or",
+    "inviteNote": "Have an invitation link? Open it in your browser.",
+    "backToLogin": "Back to login"
+  },
+  "common": {
+    "cancel": "Cancel",
+    "progress": "{current} of {total}",
+    "submitted": "{submitted} of {total} submitted"
+  },
+  "classes": {
+    "title": "My classes",
+    "subtitle": "Manage classes, students and access codes",
+    "summary": "{classes} classes · {students} students",
+    "newClass": "New class",
+    "create": "Create a new class",
+    "createSubmit": "Create class",
+    "createHint": "A unique access code is generated when the class is created, which students use to join.",
+    "inviteHint": "Invite students with a code or a link",
+    "inviteStudent": "Invite student",
+    "inviteNote": "Students enter the code in the app or use the invitation link.",
+    "copyCode": "Copy access code",
+    "copyLink": "Copy link",
+    "accessCode": "Access code",
+    "codeLabel": "Class code",
+    "cardMeta": "{students} students · {assignments} active assignments",
+    "studentsCount": "{count} students",
+    "backToClasses": "Back to classes",
+    "edit": "Edit class",
+    "archive": "Archive",
+    "students": "Students",
+    "assignmentsInSection": "Assignments in this class",
+    "name": "Class name",
+    "subject": "Subject",
+    "subjectMath": "Mathematics",
+    "subjectCzech": "Czech language",
+    "schoolYear": "School year",
+    "schoolYearMeta": "school year {year}",
+    "columnSubmitted": "Submitted work",
+    "columnAverage": "Average"
+  },
+  "teacher": {
+    "dashboard": {
+      "title": "Teacher overview"
+    },
+    "pendingReview": "Waiting for review",
+    "activeAssignments": "Active assignments",
+    "viewAll": "View all",
+    "newAssignment": "New assignment",
+    "assignmentMeta": "{className}, max. {maxPoints} points, due {dueDate}",
+    "bulkUpload": "Bulk upload",
+    "reviewSuggestions": "Review suggestions ({count})",
+    "backToAssignment": "Back to assignment",
+    "reviewResult": "Review result",
+    "reviewResultWithName": "Review result – {name}",
+    "submissionsFor": "Submissions for {title}",
+    "submissionsCaption": "Submissions for {assignment}",
+    "columns": {
+      "student": "Student",
+      "submitted": "Submitted",
+      "status": "Status",
+      "points": "Points",
+      "actions": "Actions"
+    },
+    "actionReview": "Review",
+    "actionView": "View",
+    "actionRemind": "Remind",
+    "aiSuggestion": "AI grading suggestion",
+    "aiNotice": "AI-generated grading is only a suggestion. Review and edit it before publishing.",
+    "suggestedPoints": "Suggested points",
+    "scoreMax": "/ {max} points",
+    "evaluatedDesktop": "Evaluated {date}, model {model}",
+    "evaluatedMobile": "Evaluated {date} · {model}",
+    "editSuggestedPoints": "Edit suggested points",
+    "feedbackForStudent": "Feedback for the student",
+    "edit": "Edit",
+    "uncertainAreas": "Uncertain areas",
+    "approvePublish": "Approve and publish",
+    "reject": "Reject",
+    "reEvaluate": "Re-evaluate",
+    "name": "Name",
+    "classLabel": "Class",
+    "maxPoints": "Max. points",
+    "dueDate": "Submission deadline",
+    "type": "Type",
+    "kindTest": "Test",
+    "kindHomework": "Homework",
+    "instructions": "Instructions for students",
+    "createAssignment": "Create assignment"
+  },
+  "student": {
+    "results": "My results",
+    "newResultsCount": "You have {count} new results",
+    "newResults": "New results",
+    "allResults": "All results",
+    "appeals": "Appeals",
+    "backToResults": "Back to results",
+    "yourScore": "Your score",
+    "publishedOn": "published {date}",
+    "verifiedBy": "Reviewed and approved by {name}",
+    "disagree": "Disagree with the result?",
+    "objectionLabel": "Appeal",
+    "objectionPlaceholder": "Describe what you disagree with…",
+    "submitObjection": "Submit appeal",
+    "fileObjection": "File an appeal",
+    "teacherFeedback": "Teacher's feedback",
+    "history": "Evaluation history",
+    "newBadge": "New",
+    "columns": {
+      "assignment": "Assignment",
+      "subject": "Subject",
+      "points": "Points",
+      "status": "Status"
     }
   },
   "dashboard": {

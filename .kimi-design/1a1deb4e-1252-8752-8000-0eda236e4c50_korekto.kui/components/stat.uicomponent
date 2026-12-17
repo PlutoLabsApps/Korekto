@@ -1,0 +1,40 @@
+id: stat
+name: Stat card
+
+expose:
+  label: {node: stat.label, field: content}
+  value: {node: stat.value, field: content}
+  hint: {node: stat.hint, field: content}
+
+root:
+  id: stat.root
+  type: frame
+  size: [fill, hug]
+  layout: {type: flex, direction: column, gap: 6, padding: [16, 20]}
+  fill: $surface.primary
+  stroke: {color: $border.default, width: 1}
+  cornerRadius: $radius.lg
+  children:
+    - id: stat.label
+      type: text
+      size: [hug, hug]
+      fontFamily: Helvetica Neue
+      fontSize: 13
+      color: $text.secondary
+      content: Metrika
+    - id: stat.value
+      type: text
+      size: [hug, hug]
+      fontFamily: Helvetica Neue
+      fontSize: 28
+      fontWeight: 600
+      lineHeight: 34
+      color: $text.primary
+      content: "0"
+    - id: stat.hint
+      type: text
+      size: [hug, hug]
+      fontFamily: Helvetica Neue
+      fontSize: 12
+      color: $text.tertiary
+      content: Popis

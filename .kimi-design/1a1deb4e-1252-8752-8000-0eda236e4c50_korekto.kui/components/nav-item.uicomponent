@@ -1,0 +1,31 @@
+id: nav-item
+name: Nav item
+
+expose:
+  label: {node: navitem.label, field: content}
+  glyph: {node: navitem.icon, field: content}
+
+variants:
+  active:
+    true:
+      navitem.root: {fill: "#ECECEC"}
+
+root:
+  id: navitem.root
+  type: frame
+  size: [fill, 36]
+  layout: {type: flex, direction: row, gap: 10, padding: [0, 10], alignItems: center}
+  cornerRadius: $radius.sm
+  children:
+    - id: navitem.icon
+      type: svg
+      size: [18, 18]
+      content: |
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#3D3D3D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle stroke="#3D3D3D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" cx="12" cy="12" r="9"/></svg>
+    - id: navitem.label
+      type: text
+      size: [hug, hug]
+      fontFamily: Helvetica Neue
+      fontSize: 14
+      color: "#0D0D0D"
+      content: Položka

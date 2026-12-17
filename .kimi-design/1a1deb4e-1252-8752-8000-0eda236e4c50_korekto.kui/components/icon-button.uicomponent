@@ -1,0 +1,23 @@
+id: icon-button
+name: Icon button
+
+expose:
+  glyph: {node: iconbutton.icon, field: content}
+
+variants:
+  outline:
+    true:
+      iconbutton.root: {fill: "#FFFFFF", stroke: {color: "#D4D4D4", width: 1}}
+
+root:
+  id: iconbutton.root
+  type: frame
+  size: [36, 36]
+  cornerRadius: 999
+  layout: {type: flex, alignItems: center, justifyContent: center}
+  children:
+    - id: iconbutton.icon
+      type: svg
+      size: [18, 18]
+      content: |
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#3D3D3D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle stroke="#3D3D3D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" cx="12" cy="12" r="9"/></svg>

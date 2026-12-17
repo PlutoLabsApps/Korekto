@@ -1,0 +1,47 @@
+id: chip
+name: Status chip
+
+expose:
+  label: {node: chip.label, field: content}
+
+variants:
+  tone:
+    success:
+      chip.root: {fill: $status.success.bg}
+      chip.dot: {fill: $status.success}
+      chip.label: {color: $status.success}
+    warning:
+      chip.root: {fill: $status.warning.bg}
+      chip.dot: {fill: $status.warning}
+      chip.label: {color: $status.warning}
+    danger:
+      chip.root: {fill: $status.danger.bg}
+      chip.dot: {fill: $status.danger}
+      chip.label: {color: $status.danger}
+    dark:
+      chip.root: {fill: "#0D0D0D"}
+      chip.dot: {fill: "#FFFFFF"}
+      chip.label: {color: "#FFFFFF"}
+
+root:
+  id: chip.root
+  type: frame
+  size: [hug, 26]
+  layout: {type: flex, direction: row, gap: 6, padding: [0, 10], alignItems: center}
+  fill: "#F4F4F4"
+  cornerRadius: 999
+  children:
+    - id: chip.dot
+      type: ellipse
+      size: [6, 6]
+      fill: "#8F8F8F"
+    - id: chip.label
+      type: text
+      size: [hug, hug]
+      fontFamily: Helvetica Neue
+      fontSize: 12
+      fontWeight: 500
+      color: "#5D5D5D"
+      maxLines: 1
+      textOverflow: ellipsis
+      content: Stav

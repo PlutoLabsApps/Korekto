@@ -9,6 +9,9 @@ import {
   type UserRole,
 } from '#shared/utils/auth'
 import type { FieldErrors } from '~/composables/useApiError'
+import KButton from '~/components/ui/KButton.vue'
+import KField from '~/components/ui/KField.vue'
+import KLogo from '~/components/ui/KLogo.vue'
 
 definePageMeta({ middleware: 'guest' })
 
@@ -52,80 +55,101 @@ async function submit() {
 </script>
 
 <template>
-  <main id="content" class="flex flex-1 items-start justify-center px-5 py-16">
+  <main
+    id="content"
+    class="grid min-h-dvh content-center place-items-center gap-5 bg-surface-primary px-8 py-12 text-text-primary"
+  >
     <form
-      class="w-full max-w-sm space-y-5 rounded-2xl border border-slate-200 bg-white p-7 shadow-sm"
+      id="register-form"
+      aria-labelledby="register-title"
+      class="flex w-full max-w-[400px] flex-col gap-5"
       novalidate
       @submit.prevent="submit"
     >
-      <h1 class="text-2xl font-bold tracking-tight text-slate-950">
+      <KLogo class="self-center" />
+      <h1 id="register-title" class="text-center text-[26px] leading-6 font-semibold">
         {{ t('auth.register.title') }}
       </h1>
 
-      <p v-if="formError" role="alert" class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+      <p
+        v-if="formError"
+        role="alert"
+        class="rounded-md bg-status-danger-bg px-3 py-2 text-small text-status-danger"
+      >
         {{ formError }}
       </p>
 
-      <FormField
+      <KField
         id="name"
         v-model="form.name"
         :label="t('fields.name')"
         :error="fieldErrors.name"
         autocomplete="name"
+        enterkeyhint="next"
         :maxlength="NAME_MAX_LENGTH"
+        required
       />
-      <FormField
+      <KField
         id="email"
         v-model="form.email"
         :label="t('fields.email')"
         :error="fieldErrors.email"
         type="email"
-        autocomplete="email"
+        name="email"
+        autocomplete="username"
+        autocapitalize="none"
+        autocorrect="off"
+        spellcheck="false"
+        enterkeyhint="next"
         :maxlength="EMAIL_MAX_LENGTH"
+        required
       />
-      <FormField
+      <KField
         id="password"
         v-model="form.password"
         :label="t('fields.password')"
         :error="fieldErrors.password"
         :hint="t('auth.register.passwordHint', AUTH_MESSAGE_PARAMS)"
         type="password"
+        name="password"
         autocomplete="new-password"
+        enterkeyhint="done"
         :maxlength="PASSWORD_MAX_LENGTH"
+        required
       />
 
       <fieldset :aria-describedby="fieldErrors.role ? 'role-error' : undefined">
-        <legend class="text-sm font-medium text-slate-800">{{ t('fields.role') }}</legend>
+        <legend class="text-label text-text-primary">{{ t('fields.role') }}</legend>
         <div class="mt-1.5 grid grid-cols-2 gap-2">
           <label
             v-for="role in USER_ROLES"
             :key="role"
-            class="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2"
-            :class="form.role === role ? 'border-teal-700 bg-teal-50' : 'border-slate-300'"
+            class="flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-body"
+            :class="
+              form.role === role
+                ? 'border-text-primary bg-surface-tertiary'
+                : 'border-border-strong'
+            "
           >
             <input v-model="form.role" type="radio" name="role" :value="role" />
             {{ t(`roles.${role}`) }}
           </label>
         </div>
-        <p v-if="fieldErrors.role" id="role-error" class="mt-1.5 text-sm text-red-600">
+        <p v-if="fieldErrors.role" id="role-error" class="mt-1.5 text-tiny text-status-danger">
           {{ fieldErrors.role }}
         </p>
       </fieldset>
 
-      <button
-        type="submit"
-        class="w-full rounded-lg bg-teal-700 px-4 py-2.5 font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
-        :disabled="pending"
-      >
+      <KButton type="submit" size="lg" block :disabled="pending">
         {{ t('auth.register.submit') }}
-      </button>
-
-      <p class="text-center text-sm text-slate-600">
-        {{ t('auth.register.hasAccount') }}
-        <NuxtLink to="/login" class="font-medium text-teal-700 hover:underline">
-          {{ t('auth.register.loginLink') }}
-        </NuxtLink>
-      </p>
+      </KButton>
     </form>
+
+    <p class="w-full max-w-[400px] text-center text-small text-text-secondary">
+      {{ t('auth.register.hasAccount') }}
+      <NuxtLink to="/login" class="font-medium text-text-primary underline">
+        {{ t('auth.register.loginLink') }}
+      </NuxtLink>
+    </p>
   </main>
 </template>

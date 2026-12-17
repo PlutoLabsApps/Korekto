@@ -1,91 +1,145 @@
 <script setup lang="ts">
-import { ClipboardCheck, ShieldCheck, Sparkles, Upload } from '@lucide/vue'
+import { GraduationCap } from '@lucide/vue'
+import { EMAIL_MAX_LENGTH, PASSWORD_MAX_LENGTH, loginSchema } from '#shared/utils/auth'
+import type { FieldErrors } from '~/composables/useApiError'
+import KButton from '~/components/ui/KButton.vue'
+import KField from '~/components/ui/KField.vue'
+import KLogo from '~/components/ui/KLogo.vue'
+
+definePageMeta({ alias: ['/login'], middleware: 'guest' })
 
 const { t } = useI18n()
+const route = useRoute()
+const { fetch: refreshSession } = useUserSession()
+const { fromZodError, fromFetchError } = useApiError()
 
-const features = computed(() => [
-  {
-    key: 'upload',
-    title: t('home.features.upload.title'),
-    description: t('home.features.upload.description'),
-    icon: Upload,
-    step: '01',
-  },
-  {
-    key: 'ai',
-    title: t('home.features.ai.title'),
-    description: t('home.features.ai.description'),
-    icon: Sparkles,
-    step: '02',
-  },
-  {
-    key: 'review',
-    title: t('home.features.review.title'),
-    description: t('home.features.review.description'),
-    icon: ClipboardCheck,
-    step: '03',
-  },
-])
+useHead({ title: () => t('auth.login.title') })
+
+const form = reactive({ email: '', password: '' })
+const fieldErrors = ref<FieldErrors>({})
+const formError = ref<string | null>(null)
+const pending = ref(false)
+
+function redirectTarget(): string {
+  const redirect = route.query.redirect
+  if (typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')) {
+    return redirect
+  }
+  return '/dashboard'
+}
+
+async function submit() {
+  formError.value = null
+  const result = loginSchema.safeParse(form)
+  if (!result.success) {
+    fieldErrors.value = fromZodError(result.error)
+    return
+  }
+
+  fieldErrors.value = {}
+  pending.value = true
+  try {
+    await $fetch('/api/auth/login', { method: 'POST', body: result.data })
+    await refreshSession()
+    await navigateTo(redirectTarget())
+  } catch (error) {
+    const parsed = fromFetchError(error)
+    formError.value = parsed.formError
+    fieldErrors.value = parsed.fieldErrors
+  } finally {
+    pending.value = false
+  }
+}
 </script>
 
 <template>
-  <main id="content" class="flex-1">
-    <section class="relative isolate overflow-hidden" aria-labelledby="page-title">
-      <div
-        class="absolute inset-x-0 top-0 -z-10 h-80 bg-gradient-to-b from-teal-100/70 to-transparent"
-        aria-hidden="true"
-      />
-      <div
-        class="mx-auto grid max-w-6xl gap-12 px-5 py-16 sm:px-8 sm:py-24 lg:grid-cols-[1.2fr_0.8fr] lg:items-center"
+  <main
+    id="content"
+    class="grid min-h-dvh content-center place-items-center gap-5 bg-surface-primary px-8 py-12 text-text-primary"
+  >
+    <form
+      data-login-form
+      aria-labelledby="login-title"
+      class="flex w-full max-w-[400px] flex-col gap-5"
+      novalidate
+      @submit.prevent="submit"
+    >
+      <KLogo class="self-center" />
+      <h1 id="login-title" class="text-center text-[26px] leading-6 font-semibold">
+        {{ t('auth.login.welcome') }}
+      </h1>
+      <p class="text-center text-small">{{ t('auth.login.subtitle') }}</p>
+
+      <p
+        v-if="formError"
+        role="alert"
+        class="rounded-md bg-status-danger-bg px-3 py-2 text-small text-status-danger"
       >
-        <div>
-          <p class="mb-5 text-sm font-semibold tracking-[0.16em] text-teal-700 uppercase">
-            {{ t('home.eyebrow') }}
-          </p>
-          <h1
-            id="page-title"
-            class="text-[clamp(3.5rem,2rem+5vw,6rem)] leading-none font-bold tracking-[-0.055em] text-slate-950"
-          >
-            Korekto
-          </h1>
-          <p class="mt-6 max-w-2xl text-xl leading-8 font-medium text-slate-700 sm:text-2xl">
-            {{ t('home.lead') }}
-          </p>
-          <p class="mt-5 max-w-xl leading-7 text-slate-600">
-            {{ t('home.description') }}
-          </p>
-        </div>
+        {{ formError }}
+      </p>
 
-        <aside
-          class="rounded-3xl border border-teal-900/10 bg-slate-950 p-7 text-white shadow-xl shadow-teal-950/10 sm:p-8"
-          :aria-label="t('home.principleLabel')"
-        >
-          <span class="grid size-12 place-items-center rounded-2xl bg-teal-400/15 text-teal-300">
-            <ShieldCheck :size="25" :stroke-width="1.8" aria-hidden="true" />
-          </span>
-          <p class="mt-8 text-2xl leading-9 font-semibold">{{ t('home.principleTitle') }}</p>
-          <p class="mt-3 leading-7 text-slate-300">
-            {{ t('home.principleText') }}
-          </p>
-        </aside>
-      </div>
-    </section>
+      <KField
+        id="login-email"
+        v-model="form.email"
+        :label="t('fields.email')"
+        :error="fieldErrors.email"
+        type="email"
+        name="email"
+        autocomplete="username"
+        autocapitalize="none"
+        autocorrect="off"
+        spellcheck="false"
+        enterkeyhint="next"
+        :maxlength="EMAIL_MAX_LENGTH"
+        required
+      />
+      <KField
+        id="login-password"
+        v-model="form.password"
+        :label="t('fields.password')"
+        :error="fieldErrors.password"
+        type="password"
+        name="password"
+        autocomplete="current-password"
+        enterkeyhint="done"
+        :maxlength="PASSWORD_MAX_LENGTH"
+        required
+      />
 
-    <section class="mx-auto max-w-6xl px-5 pb-20 sm:px-8 sm:pb-24" aria-labelledby="workflow-title">
-      <div class="mb-8 max-w-2xl">
-        <h2
-          id="workflow-title"
-          class="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl"
-        >
-          {{ t('home.workflowTitle') }}
-        </h2>
-        <p class="mt-3 leading-7 text-slate-600">
-          {{ t('home.workflowText') }}
-        </p>
+      <KButton type="submit" size="lg" block :disabled="pending">
+        {{ t('auth.login.continue') }}
+      </KButton>
+
+      <button
+        data-login-forgot
+        type="button"
+        aria-disabled="true"
+        class="self-center p-0 text-[13px] font-normal text-text-primary"
+      >
+        {{ t('auth.login.forgot') }}
+      </button>
+
+      <div class="hidden items-center gap-3 lg:flex">
+        <span class="h-px flex-1 bg-border-default" aria-hidden="true" />
+        <span class="text-tiny">{{ t('auth.login.or') }}</span>
+        <span class="h-px flex-1 bg-border-default" aria-hidden="true" />
       </div>
-      <div class="grid gap-5 md:grid-cols-3">
-        <FeatureCard v-for="{ key, ...feature } in features" :key="key" v-bind="feature" />
+      <div data-login-sso class="hidden lg:block">
+        <KButton kind="secondary" size="lg" block aria-disabled="true">
+          <template #leading>
+            <GraduationCap :size="16" :stroke-width="2" aria-hidden="true" />
+          </template>
+          {{ t('auth.login.sso') }}
+        </KButton>
       </div>
-    </section>
+      <p class="text-center text-tiny">{{ t('auth.login.schoolNote') }}</p>
+    </form>
+
+    <p class="w-full max-w-[400px] text-center text-small text-text-secondary">
+      {{ t('auth.login.noAccount') }}
+      <NuxtLink to="/register" class="font-medium text-text-primary underline">
+        {{ t('auth.login.registerLink') }}
+      </NuxtLink>
+    </p>
   </main>
 </template>

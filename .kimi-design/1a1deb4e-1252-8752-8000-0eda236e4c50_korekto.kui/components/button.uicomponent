@@ -1,0 +1,44 @@
+id: button
+name: Button
+
+expose:
+  label: {node: button.label, field: content}
+  leading: {node: button.icon, field: children}
+
+variants:
+  kind:
+    secondary:
+      button.root: {fill: "#FFFFFF", stroke: {color: "#D4D4D4", width: 1}}
+      button.label: {color: "#0D0D0D"}
+    ghost:
+      button.root: {fill: null}
+      button.label: {color: "#0D0D0D"}
+  size:
+    sm:
+      button.root: {size: [hug, 32], layout: {padding: [0, 12]}}
+      button.label: {fontSize: 13}
+    lg:
+      button.root: {size: [hug, 44], layout: {padding: [0, 20]}}
+
+root:
+  id: button.root
+  type: frame
+  size: [hug, 36]
+  layout: {type: flex, direction: row, gap: 8, padding: [0, 16], alignItems: center, justifyContent: center}
+  fill: "#0D0D0D"
+  cornerRadius: 999
+  children:
+    - id: button.icon
+      type: frame
+      size: [hug, hug]
+      visible: false
+    - id: button.label
+      type: text
+      size: [hug, hug]
+      fontFamily: Helvetica Neue
+      fontSize: 14
+      fontWeight: 500
+      color: "#FFFFFF"
+      maxLines: 1
+      textOverflow: ellipsis
+      content: Tlačítko

@@ -5,5 +5,6 @@ export default defineVitestConfig({
     clearMocks: true,
     environment: 'nuxt',
     include: ['tests/unit/**/*.test.ts'],
+    setupFiles: ['tests/unit/setup.ts'],
   },
 })
