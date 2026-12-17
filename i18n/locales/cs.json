@@ -112,6 +112,20 @@
       "loginLink": "Přihlaste se"
     }
   },
+  "profile": {
+    "title": "Profil",
+    "subtitle": "Spravujte své údaje a heslo",
+    "loading": "Načítání profilu…",
+    "detailsTitle": "Osobní údaje",
+    "save": "Uložit změny",
+    "nameSaved": "Změny byly uloženy.",
+    "passwordTitle": "Změna hesla",
+    "currentPassword": "Současné heslo",
+    "newPassword": "Nové heslo",
+    "newPasswordHint": "Alespoň {passwordMin} znaků.",
+    "changePassword": "Změnit heslo",
+    "passwordSaved": "Heslo bylo změněno."
+  },
   "join": {
     "title": "Připojit se do třídy",
     "subtitle": "Zadejte kód, který vám sdělil učitel",

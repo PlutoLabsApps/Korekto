@@ -112,6 +112,20 @@
       "loginLink": "Log in"
     }
   },
+  "profile": {
+    "title": "Profile",
+    "subtitle": "Manage your details and password",
+    "loading": "Loading profile…",
+    "detailsTitle": "Personal details",
+    "save": "Save changes",
+    "nameSaved": "Changes saved.",
+    "passwordTitle": "Change password",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "newPasswordHint": "At least {passwordMin} characters.",
+    "changePassword": "Change password",
+    "passwordSaved": "Password changed."
+  },
   "join": {
     "title": "Join a class",
     "subtitle": "Enter the code your teacher gave you",
