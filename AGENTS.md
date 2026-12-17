@@ -28,7 +28,7 @@ Real-browser E2E (not part of the gates): `npm run test:e2e` — Playwright agai
 - `shared/`: code used by both `app/` and `server/` (constants, Zod schemas, types)
 - `i18n/locales/`: `cs.json` and `en.json`
 - `tests/unit/`: Vitest unit tests; `tests/e2e/`: Playwright real-browser specs
-- `docs/`: architecture, data model, API contracts, auth, database, deployment, object storage and E2E guides
+- `docs/`: architecture, data model, API contracts, auth, database, deployment, object storage, E2E and administrator guides
 
 ## Rules
 
