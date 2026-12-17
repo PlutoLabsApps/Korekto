@@ -101,15 +101,25 @@ Take a backup before deploying it.
 - The `db` container publishes no ports; only the app container can reach it on the Compose network.
 - Data lives in the `korekto_db-data` Docker volume on the server and survives redeployments.
 
-Manual backup and restore:
+Manual backup:
 
 ```bash
 cd /opt/korekto
 docker compose -f compose.yaml -f compose.prod.yaml exec -T db pg_dump -U korekto -d korekto > korekto.sql
-docker compose -f compose.yaml -f compose.prod.yaml exec -T db psql -U korekto -d korekto < korekto.sql
 ```
 
-Restore into an empty database. Do not copy the volume directory while Postgres is running.
+Restore into an **empty** database: the dump contains `CREATE TABLE` and `CREATE TYPE`
+statements, so restoring over a populated database fails with `already exists` errors that
+plain `psql` does not stop on. `ON_ERROR_STOP=1` makes a failed restore fail loudly:
+
+```bash
+docker compose -f compose.yaml -f compose.prod.yaml exec -T db psql -U korekto -d postgres -c 'CREATE DATABASE korekto_restore'
+docker compose -f compose.yaml -f compose.prod.yaml exec -T db psql -U korekto -d korekto_restore -v ON_ERROR_STOP=1 < korekto.sql
+```
+
+To serve the app from the restored copy, set `POSTGRES_DB=korekto_restore` in
+`/opt/korekto/.env` and restart the stack. Do not copy the volume directory while Postgres
+is running.
 
 ## Unit tests and the database
 
