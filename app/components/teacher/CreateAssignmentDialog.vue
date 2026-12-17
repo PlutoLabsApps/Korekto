@@ -20,6 +20,8 @@ const due = ref('14. 3. 2025, 23:59')
 const kind = ref<'Test' | 'Domácí úkol'>('Test')
 const description = ref('Vypočítejte délky stran pravoúhlých trojúhelníků.')
 
+const { t } = useI18n()
+
 async function submit() {
   emit('close')
   await navigateTo('/teacher/assignments/pythagorova-veta')
@@ -27,11 +29,16 @@ async function submit() {
 </script>
 
 <template>
-  <KDialog :open="open" title="Nové zadání" @close="emit('close')">
+  <KDialog :open="open" :title="t('teacher.newAssignment')" @close="emit('close')">
     <form id="create-assignment-form" class="flex flex-col gap-4" @submit.prevent="submit">
-      <KField id="assignment-name" v-model="name" label="Název" required />
+      <KField id="assignment-name" v-model="name" :label="t('teacher.name')" required />
       <div class="flex gap-3">
-        <KSelect id="assignment-class" v-model="className" label="Třída" class="flex-1">
+        <KSelect
+          id="assignment-class"
+          v-model="className"
+          :label="t('teacher.classLabel')"
+          class="flex-1"
+        >
           <option value="8. A">8. A</option>
           <option value="7. C">7. C</option>
           <option value="6. B">6. B</option>
@@ -39,7 +46,7 @@ async function submit() {
         <KField
           id="assignment-points"
           v-model="points"
-          label="Max. bodů"
+          :label="t('teacher.maxPoints')"
           type="number"
           min="1"
           class="w-[140px] shrink-0"
@@ -47,7 +54,13 @@ async function submit() {
         />
       </div>
       <div class="relative">
-        <KField id="assignment-due" v-model="due" label="Termín odevzdání" class="pl-9" required />
+        <KField
+          id="assignment-due"
+          v-model="due"
+          :label="t('teacher.dueDate')"
+          class="pl-9"
+          required
+        />
         <CalendarDays
           :size="16"
           :stroke-width="2"
@@ -57,7 +70,7 @@ async function submit() {
         />
       </div>
       <fieldset>
-        <legend class="mb-1.5 text-label text-text-primary">Typ</legend>
+        <legend class="mb-1.5 text-label text-text-primary">{{ t('teacher.type') }}</legend>
         <div class="flex gap-2">
           <button
             type="button"
@@ -70,7 +83,7 @@ async function submit() {
             :aria-pressed="kind === 'Test'"
             @click="kind = 'Test'"
           >
-            Test
+            {{ t('teacher.kindTest') }}
           </button>
           <button
             type="button"
@@ -83,21 +96,23 @@ async function submit() {
             :aria-pressed="kind === 'Domácí úkol'"
             @click="kind = 'Domácí úkol'"
           >
-            Domácí úkol
+            {{ t('teacher.kindHomework') }}
           </button>
         </div>
       </fieldset>
       <KField
         id="assignment-description"
         v-model="description"
-        label="Zadání pro žáky"
+        :label="t('teacher.instructions')"
         multiline
         required
       />
     </form>
     <template #footer>
-      <KButton kind="ghost" @click="emit('close')">Zrušit</KButton>
-      <KButton type="submit" form="create-assignment-form">Vytvořit zadání</KButton>
+      <KButton kind="ghost" @click="emit('close')">{{ t('common.cancel') }}</KButton>
+      <KButton type="submit" form="create-assignment-form">
+        {{ t('teacher.createAssignment') }}
+      </KButton>
     </template>
   </KDialog>
 </template>

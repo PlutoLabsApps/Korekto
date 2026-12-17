@@ -7,6 +7,8 @@ import KChip from '../ui/KChip.vue'
 defineProps<{
   classItem: ClassSummary
 }>()
+
+const { t } = useI18n()
 </script>
 
 <template>
@@ -22,11 +24,16 @@ defineProps<{
           <KChip>{{ classItem.subject }}</KChip>
         </div>
         <p class="text-small">
-          {{ classItem.studentCount }} žáků · {{ classItem.activeAssignments }} aktivní zadání
+          {{
+            t('classes.cardMeta', {
+              students: classItem.studentCount,
+              assignments: classItem.activeAssignments,
+            })
+          }}
         </p>
         <div class="h-px bg-border-default" aria-hidden="true" />
         <div class="flex items-center gap-2">
-          <span class="text-tiny">Kód třídy</span>
+          <span class="text-tiny">{{ t('classes.codeLabel') }}</span>
           <span class="text-small font-semibold text-text-primary">{{ classItem.code }}</span>
           <span class="flex-1" />
           <ChevronRight

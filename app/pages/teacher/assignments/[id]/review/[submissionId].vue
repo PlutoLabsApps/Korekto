@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { UserRole } from '#shared/utils/auth'
 import AppDocumentPreview from '../../../../../components/app/AppDocumentPreview.vue'
 import AppMobileNav from '../../../../../components/app/AppMobileNav.vue'
 import AppSidebar from '../../../../../components/app/AppSidebar.vue'
@@ -7,31 +8,38 @@ import AppTopbar from '../../../../../components/app/AppTopbar.vue'
 import ReviewPanel from '../../../../../components/teacher/ReviewPanel.vue'
 import { teacherFixture } from '../../../../../fixtures/teacher'
 
+definePageMeta({ middleware: ['auth', 'role'], role: 'teacher' })
+
+const { t } = useI18n()
+const { user } = useUserSession()
+const shellRole = computed(() => (user.value?.role as UserRole | undefined) ?? 'teacher')
+
 const assignmentPath = '/teacher/assignments/pythagorova-veta'
 const review = teacherFixture.review
+const reviewProgress = t('common.progress', { current: 3, total: 24 })
 
-useHead({ title: 'Kontrola výsledku – Eliška Procházková | Korekto' })
+useHead({ title: () => t('teacher.reviewResultWithName', { name: review.studentName }) })
 </script>
 
 <template>
   <div class="flex min-h-dvh bg-surface-primary text-text-primary">
     <AppSkipLink />
-    <AppSidebar role="teacher" />
+    <AppSidebar :role="shellRole" />
     <div class="flex min-w-0 flex-1 flex-col bg-surface-secondary lg:bg-surface-primary">
       <AppTopbar
-        role="teacher"
+        :role="shellRole"
         :title="review.studentName"
         :subtitle="`${review.assignmentTitle}, ${review.className}`"
         :back-to="assignmentPath"
-        back-label="Zpět na zadání"
+        :back-label="t('teacher.backToAssignment')"
         variant="review"
-        page-label="3 z 24"
+        :page-label="reviewProgress"
       />
       <AppMobileNav
-        title="Kontrola výsledku"
-        :subtitle="`${review.studentName} · 3 z 24`"
+        :title="t('teacher.reviewResult')"
+        :subtitle="`${review.studentName} · ${reviewProgress}`"
         back-to="/teacher"
-        back-label="Zpět"
+        :back-label="t('nav.back')"
         variant="review"
       />
       <main
@@ -39,10 +47,11 @@ useHead({ title: 'Kontrola výsledku – Eliška Procházková | Korekto' })
         tabindex="-1"
         class="flex min-w-0 flex-1 flex-col lg:h-[calc(100dvh-60px)] lg:flex-row lg:overflow-hidden"
       >
-        <h1 class="sr-only">Kontrola výsledku – {{ review.studentName }}</h1>
+        <h1 class="sr-only">
+          {{ t('teacher.reviewResultWithName', { name: review.studentName }) }}
+        </h1>
         <AppDocumentPreview
           :file-name="review.fileName"
-          alt="Naskenovaná žákovská práce"
           variant="review"
           class="mx-4 mt-1 lg:mx-0 lg:mt-0"
         />

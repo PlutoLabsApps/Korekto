@@ -7,6 +7,8 @@ import KChip from '../ui/KChip.vue'
 defineProps<{
   result: StudentResult
 }>()
+
+const { t } = useI18n()
 </script>
 
 <template>
@@ -17,7 +19,7 @@ defineProps<{
     class="flex min-w-0 flex-col gap-2.5 rounded-lg border border-border-default bg-surface-primary p-4 lg:p-5"
   >
     <div class="flex items-center justify-between gap-3">
-      <KChip tone="dark">Nové</KChip>
+      <KChip tone="dark">{{ t('student.newBadge') }}</KChip>
       <time class="text-tiny">{{ result.shortDate }}</time>
     </div>
     <h3 class="truncate text-base font-semibold text-text-primary">{{ result.title }}</h3>
@@ -27,7 +29,7 @@ defineProps<{
         <strong class="text-xl font-semibold text-text-primary lg:text-[22px]">
           {{ result.points }} / {{ result.maxPoints }}
         </strong>
-        <span class="ml-1 text-small">bodů</span>
+        <span class="ml-1 text-small">{{ t('score.unit') }}</span>
       </p>
       <ChevronRight
         :size="18"

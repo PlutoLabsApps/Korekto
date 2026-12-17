@@ -6,13 +6,15 @@ defineProps<{
   mobileFeedback: string
   verifiedBy: string
 }>()
+
+const { t } = useI18n()
 </script>
 
 <template>
   <article
     class="flex flex-col gap-2.5 rounded-lg border border-border-default bg-surface-primary p-3.5 lg:p-4"
   >
-    <h2 class="text-label">Zpětná vazba učitelky</h2>
+    <h2 class="text-label">{{ t('student.teacherFeedback') }}</h2>
     <p data-feedback="desktop" class="hidden text-body lg:block">{{ feedback }}</p>
     <div class="rounded-md bg-surface-secondary p-3 lg:hidden">
       <p data-feedback="mobile" class="text-[13px] leading-[19px] text-text-primary">
@@ -27,7 +29,7 @@ defineProps<{
           class="shrink-0 text-status-success"
           aria-hidden="true"
         />
-        Zkontrolovala a schválila {{ verifiedBy }}
+        {{ t('student.verifiedBy', { name: verifiedBy }) }}
       </p>
     </div>
   </article>

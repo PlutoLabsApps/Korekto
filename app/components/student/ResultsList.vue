@@ -9,6 +9,8 @@ const props = defineProps<{
 }>()
 
 const mobileResults = computed(() => props.results.slice(1, 4))
+
+const { t } = useI18n()
 </script>
 
 <template>
@@ -18,7 +20,9 @@ const mobileResults = computed(() => props.results.slice(1, 4))
     >
       <table class="w-full table-fixed border-collapse text-left">
         <caption class="sr-only">
-          Všechny výsledky
+          {{
+            t('student.allResults')
+          }}
         </caption>
         <colgroup>
           <col />
@@ -28,10 +32,10 @@ const mobileResults = computed(() => props.results.slice(1, 4))
         </colgroup>
         <thead>
           <tr class="h-11 border-b border-border-default text-xs font-medium text-text-tertiary">
-            <th scope="col" class="pr-2 pl-5 font-medium">Zadání</th>
-            <th scope="col" class="px-2 font-medium">Předmět</th>
-            <th scope="col" class="px-2 font-medium">Body</th>
-            <th scope="col" class="pr-5 pl-2 font-medium">Stav</th>
+            <th scope="col" class="pr-2 pl-5 font-medium">{{ t('student.columns.assignment') }}</th>
+            <th scope="col" class="px-2 font-medium">{{ t('student.columns.subject') }}</th>
+            <th scope="col" class="px-2 font-medium">{{ t('student.columns.points') }}</th>
+            <th scope="col" class="pr-5 pl-2 font-medium">{{ t('student.columns.status') }}</th>
           </tr>
         </thead>
         <tbody>

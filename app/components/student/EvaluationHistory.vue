@@ -5,6 +5,8 @@ import KTimelineItem from '../ui/KTimelineItem.vue'
 defineProps<{
   items: HistoryFixture[]
 }>()
+
+const { t } = useI18n()
 </script>
 
 <template>
@@ -12,7 +14,7 @@ defineProps<{
     class="evaluation-history flex flex-col gap-2.5 rounded-lg border border-border-default bg-surface-primary p-3.5 lg:gap-3 lg:p-4"
     data-evaluation-history
   >
-    <h2 class="text-label">Historie hodnocení</h2>
+    <h2 class="text-label">{{ t('student.history') }}</h2>
     <ol class="flex flex-col gap-2.5 lg:gap-3">
       <KTimelineItem
         v-for="item in items"

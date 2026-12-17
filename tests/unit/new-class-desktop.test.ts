@@ -7,6 +7,12 @@ const navigateTo = vi.hoisted(() => vi.fn())
 const head = vi.hoisted(() => vi.fn())
 mockNuxtImport('navigateTo', () => navigateTo)
 mockNuxtImport('useHead', () => head)
+mockNuxtImport('useUserSession', () => () => ({
+  loggedIn: computed(() => true),
+  user: computed(() => undefined),
+  fetch: vi.fn(),
+  clear: vi.fn(),
+}))
 vi.stubGlobal('matchMedia', () => ({
   matches: true,
   media: '',
@@ -22,7 +28,11 @@ it('opens the designed desktop dialog on the direct new-class route', async () =
   expect(wrapper.text()).toContain('Moje třídy')
   expect(wrapper.get('dialog').attributes('open')).toBeDefined()
   expect(wrapper.get('dialog h2').text()).toBe('Nová třída')
-  expect(head).toHaveBeenLastCalledWith({ title: 'Nová třída | Korekto' })
+  const lastHead = head.mock.calls.at(-1)?.[0] as { title?: unknown } | undefined
+  const lastTitle = lastHead?.title
+  expect(typeof lastTitle === 'function' ? (lastTitle as () => string)() : lastTitle).toBe(
+    'Nová třída',
+  )
 
   const controls = wrapper.findAll(
     'form[data-new-class-form] input, form[data-new-class-form] select',

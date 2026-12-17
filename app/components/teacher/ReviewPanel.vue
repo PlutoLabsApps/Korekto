@@ -8,12 +8,14 @@ defineProps<{
   review: ReviewFixture
 }>()
 
+const { t } = useI18n()
+
 const assignmentPath = '/teacher/assignments/pythagorova-veta'
 </script>
 
 <template>
   <aside
-    aria-label="Návrh AI hodnocení"
+    :aria-label="t('teacher.aiSuggestion')"
     class="mt-3 flex w-full flex-col gap-3 bg-transparent lg:mt-0 lg:h-full lg:w-[400px] lg:shrink-0 lg:gap-4 lg:overflow-y-auto lg:border-l lg:border-border-default lg:bg-surface-primary lg:p-5"
     data-review-panel
   >
@@ -28,7 +30,7 @@ const assignmentPath = '/teacher/assignments/pythagorova-veta'
         aria-hidden="true"
       />
       <p class="text-small text-text-secondary">
-        Hodnocení vytvořené AI je pouze návrh. Před zveřejněním ho zkontrolujte a upravte.
+        {{ t('teacher.aiNotice') }}
       </p>
     </div>
 
@@ -37,22 +39,26 @@ const assignmentPath = '/teacher/assignments/pythagorova-veta'
       aria-labelledby="suggested-points-title"
     >
       <div class="flex min-w-0 flex-1 flex-col gap-1 lg:gap-2.5">
-        <h2 id="suggested-points-title" class="text-label text-text-primary">Navrhované body</h2>
+        <h2 id="suggested-points-title" class="text-label text-text-primary">
+          {{ t('teacher.suggestedPoints') }}
+        </h2>
         <p class="text-text-secondary">
           <strong class="text-[26px] font-semibold text-text-primary lg:text-[32px]">
             {{ review.points }}
           </strong>
-          <span class="ml-1 text-small">/ {{ review.maxPoints }} bodů</span>
+          <span class="ml-1 text-small">
+            {{ t('teacher.scoreMax', { max: review.maxPoints }) }}
+          </span>
         </p>
         <p class="hidden text-tiny lg:block" data-desktop-evaluation>
-          Vyhodnoceno {{ review.evaluatedAt }}, model {{ review.model }}
+          {{ t('teacher.evaluatedDesktop', { date: review.evaluatedAt, model: review.model }) }}
         </p>
         <p class="text-tiny lg:hidden" data-mobile-evaluation>
-          Vyhodnoceno {{ review.evaluatedAt }} · {{ review.model }}
+          {{ t('teacher.evaluatedMobile', { date: review.evaluatedAt, model: review.model }) }}
         </p>
       </div>
       <KIconButton
-        label="Upravit navrhované body"
+        :label="t('teacher.editSuggestedPoints')"
         size="sm"
         class="absolute top-1/2 right-3.5 -translate-y-1/2 lg:top-4 lg:right-4 lg:translate-y-0"
       >
@@ -66,9 +72,9 @@ const assignmentPath = '/teacher/assignments/pythagorova-veta'
     >
       <header class="flex items-center gap-2">
         <h2 id="student-feedback-title" class="flex-1 text-label text-text-primary">
-          Zpětná vazba pro žáka
+          {{ t('teacher.feedbackForStudent') }}
         </h2>
-        <KButton kind="ghost" size="sm">Upravit</KButton>
+        <KButton kind="ghost" size="sm">{{ t('teacher.edit') }}</KButton>
       </header>
       <div class="rounded-md bg-surface-secondary p-3">
         <p class="hidden text-body text-text-primary lg:block" data-desktop-feedback>
@@ -91,7 +97,9 @@ const assignmentPath = '/teacher/assignments/pythagorova-veta'
           class="text-status-warning"
           aria-hidden="true"
         />
-        <h2 id="uncertainties-title" class="text-label text-text-primary">Nejistá místa</h2>
+        <h2 id="uncertainties-title" class="text-label text-text-primary">
+          {{ t('teacher.uncertainAreas') }}
+        </h2>
         <span class="text-tiny">{{ review.uncertainties.length }}</span>
       </header>
       <div
@@ -113,21 +121,21 @@ const assignmentPath = '/teacher/assignments/pythagorova-veta'
         <template #leading>
           <Check :size="16" :stroke-width="2" aria-hidden="true" />
         </template>
-        Schválit a zveřejnit
+        {{ t('teacher.approvePublish') }}
       </KButton>
       <KButton to="/teacher" size="lg" block class="lg:hidden" data-mobile-approve>
         <template #leading>
           <Check :size="16" :stroke-width="2" aria-hidden="true" />
         </template>
-        Schválit a zveřejnit
+        {{ t('teacher.approvePublish') }}
       </KButton>
       <div class="flex items-center gap-2.5 lg:justify-between">
-        <KButton kind="ghost" class="flex-1 lg:flex-none">Zamítnout</KButton>
+        <KButton kind="ghost" class="flex-1 lg:flex-none">{{ t('teacher.reject') }}</KButton>
         <KButton kind="secondary" class="flex-1 lg:flex-none">
           <template #leading>
             <RotateCcw :size="16" :stroke-width="2" aria-hidden="true" />
           </template>
-          Znovu vyhodnotit
+          {{ t('teacher.reEvaluate') }}
         </KButton>
       </div>
     </div>

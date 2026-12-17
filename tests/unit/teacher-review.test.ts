@@ -7,12 +7,19 @@ import { assignmentStats, reviewFixture, submissions } from '../../app/fixtures/
 const route = vi.hoisted(() => ({
   path: '/teacher/assignments/pythagorova-veta',
   params: { id: 'pythagorova-veta', submissionId: 'eliska-prochazkova' },
+  matched: [] as unknown[],
 }))
 
 const navigateTo = vi.hoisted(() => vi.fn())
 
 mockNuxtImport('useRoute', () => () => route)
 mockNuxtImport('navigateTo', () => navigateTo)
+mockNuxtImport('useUserSession', () => () => ({
+  loggedIn: computed(() => true),
+  user: computed(() => undefined),
+  fetch: vi.fn(),
+  clear: vi.fn(),
+}))
 
 const assignmentPath = '/teacher/assignments/pythagorova-veta'
 const reviewPath = `${assignmentPath}/review/eliska-prochazkova`

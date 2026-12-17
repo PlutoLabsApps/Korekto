@@ -13,6 +13,8 @@ withDefaults(
   { mobile: false },
 )
 
+const { t } = useI18n()
+
 const assignmentPath = '/teacher/assignments/pythagorova-veta'
 </script>
 
@@ -34,12 +36,18 @@ const assignmentPath = '/teacher/assignments/pythagorova-veta'
       </div>
       <h3 class="text-[15px] font-semibold text-text-primary">{{ assignment.title }}</h3>
       <p class="text-small">
-        {{ assignment.className }}, odevzdáno {{ assignment.submitted }} z {{ assignment.total }}
+        {{ assignment.className }},
+        {{
+          t('common.submitted', {
+            submitted: assignment.submitted,
+            total: assignment.total,
+          })
+        }}
       </p>
       <KProgress
         :value="assignment.submitted"
         :max="assignment.total"
-        :label="`Odevzdané práce: ${assignment.title}`"
+        :label="t('teacher.submissionsFor', { title: assignment.title })"
       />
     </article>
   </NuxtLink>
@@ -57,8 +65,9 @@ const assignmentPath = '/teacher/assignments/pythagorova-veta'
     <div class="min-w-0 flex-1">
       <h3 class="truncate text-body font-semibold text-text-primary">{{ assignment.title }}</h3>
       <p class="truncate text-tiny">
-        {{ assignment.className }} · odevzdáno {{ assignment.submitted }} z {{ assignment.total }} ·
-        {{ assignment.dueLabel }}
+        {{ assignment.className }} ·
+        {{ t('common.submitted', { submitted: assignment.submitted, total: assignment.total }) }}
+        · {{ assignment.dueLabel }}
       </p>
     </div>
     <ChevronRight :size="18" :stroke-width="2" class="text-text-tertiary" aria-hidden="true" />

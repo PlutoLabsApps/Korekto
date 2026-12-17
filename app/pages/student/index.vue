@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { UserRole } from '#shared/utils/auth'
 import AppSectionHeader from '../../components/app/AppSectionHeader.vue'
 import AppShell from '../../components/app/AppShell.vue'
 import ResultCard from '../../components/student/ResultCard.vue'
@@ -7,15 +8,23 @@ import KAvatar from '../../components/ui/KAvatar.vue'
 import KChip from '../../components/ui/KChip.vue'
 import { studentFixture } from '../../fixtures/student'
 
-useHead({ title: 'Moje výsledky | Korekto' })
+definePageMeta({ middleware: ['auth', 'role'], role: 'student' })
+
+const { t } = useI18n()
+const { user } = useUserSession()
+const shellRole = computed(() => (user.value?.role as UserRole | undefined) ?? 'student')
+
+useHead({ title: () => t('student.results') })
 </script>
 
 <template>
-  <AppShell role="student" title="Moje výsledky" class="student-results-shell">
+  <AppShell :role="shellRole" :title="t('student.results')" class="student-results-shell">
     <header class="flex items-center gap-3 px-5 pt-2 lg:hidden">
       <div class="min-w-0 flex-1">
         <h1 class="text-h1">{{ studentFixture.greeting }}</h1>
-        <p class="mt-0.5 text-small">Máte {{ studentFixture.newResults.length }} nové výsledky</p>
+        <p class="mt-0.5 text-small">
+          {{ t('student.newResultsCount', { count: studentFixture.newResults.length }) }}
+        </p>
       </div>
       <KAvatar :initials="studentFixture.user.initials" />
     </header>
@@ -24,7 +33,7 @@ useHead({ title: 'Moje výsledky | Korekto' })
       <h1 class="hidden text-h1 lg:block">{{ studentFixture.greeting }}</h1>
 
       <section aria-labelledby="new-results-title" class="flex flex-col gap-3">
-        <AppSectionHeader id="new-results-title" title="Nové výsledky" />
+        <AppSectionHeader id="new-results-title" :title="t('student.newResults')" />
         <div class="grid gap-4 lg:grid-cols-2">
           <ResultCard
             v-for="result in studentFixture.newResults"
@@ -36,7 +45,7 @@ useHead({ title: 'Moje výsledky | Korekto' })
 
       <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
         <section aria-labelledby="all-results-title" class="flex min-w-0 flex-1 flex-col gap-3">
-          <AppSectionHeader id="all-results-title" title="Všechny výsledky" />
+          <AppSectionHeader id="all-results-title" :title="t('student.allResults')" />
           <ResultsList
             :results="studentFixture.results"
             :mobile-links="studentFixture.mobileResultLinks"
@@ -47,7 +56,7 @@ useHead({ title: 'Moje výsledky | Korekto' })
           aria-labelledby="objections-title"
           class="hidden w-[340px] shrink-0 flex-col gap-3 lg:flex"
         >
-          <AppSectionHeader id="objections-title" title="Námitky" />
+          <AppSectionHeader id="objections-title" :title="t('student.appeals')" />
           <article
             data-objection-summary
             class="flex flex-col gap-2.5 rounded-lg border border-border-default bg-surface-primary p-4"

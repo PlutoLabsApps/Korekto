@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { UserRole } from '#shared/utils/auth'
 import AppShell from '../../../components/app/AppShell.vue'
 import AppSectionHeader from '../../../components/app/AppSectionHeader.vue'
 import ClassAssignmentList from '../../../components/classes/ClassAssignmentList.vue'
@@ -7,16 +8,22 @@ import StudentTable from '../../../components/classes/StudentTable.vue'
 import KButton from '../../../components/ui/KButton.vue'
 import { classDetail } from '../../../fixtures/classes'
 
-useHead({ title: `${classDetail.name} | Korekto` })
+definePageMeta({ middleware: ['auth', 'role'], role: 'teacher' })
+
+const { t } = useI18n()
+const { user } = useUserSession()
+const shellRole = computed(() => (user.value?.role as UserRole | undefined) ?? 'teacher')
+
+useHead({ title: () => classDetail.name })
 </script>
 
 <template>
   <AppShell
-    role="teacher"
+    :role="shellRole"
     :title="classDetail.name"
-    :mobile-subtitle="`${classDetail.subject} · ${classDetail.schoolYear} · ${classDetail.studentCount} žáků`"
+    :mobile-subtitle="`${classDetail.subject} · ${classDetail.schoolYear} · ${t('classes.studentsCount', { count: classDetail.studentCount })}`"
     back-to="/teacher/classes"
-    back-label="Zpět na třídy"
+    :back-label="t('classes.backToClasses')"
     variant="class"
   >
     <h1 class="sr-only lg:hidden">{{ classDetail.name }}</h1>
@@ -29,12 +36,13 @@ useHead({ title: `${classDetail.name} | Korekto` })
         >
           <h1 class="text-h2 text-text-primary">{{ classDetail.name }}</h1>
           <p class="text-small">
-            {{ classDetail.subject }} · školní rok {{ classDetail.schoolYear }} ·
-            {{ classDetail.studentCount }} žáků
+            {{ classDetail.subject }} ·
+            {{ t('classes.schoolYearMeta', { year: classDetail.schoolYear }) }} ·
+            {{ t('classes.studentsCount', { count: classDetail.studentCount }) }}
           </p>
           <div class="flex gap-2 pt-1.5">
-            <KButton kind="secondary" size="sm">Upravit třídu</KButton>
-            <KButton kind="ghost" size="sm">Archivovat</KButton>
+            <KButton kind="secondary" size="sm">{{ t('classes.edit') }}</KButton>
+            <KButton kind="ghost" size="sm">{{ t('classes.archive') }}</KButton>
           </div>
         </section>
         <ClassInviteCard :code="classDetail.code" />
@@ -42,8 +50,8 @@ useHead({ title: `${classDetail.name} | Korekto` })
 
       <div class="flex min-w-0 flex-1 flex-col gap-4 lg:gap-6">
         <section class="flex flex-col gap-3" aria-labelledby="class-students-title">
-          <AppSectionHeader id="class-students-title" title="Žáci">
-            <KButton kind="secondary" size="sm">Pozvat žáka</KButton>
+          <AppSectionHeader id="class-students-title" :title="t('classes.students')">
+            <KButton kind="secondary" size="sm">{{ t('classes.inviteStudent') }}</KButton>
           </AppSectionHeader>
           <StudentTable
             :students="classDetail.students"
@@ -52,7 +60,10 @@ useHead({ title: `${classDetail.name} | Korekto` })
         </section>
 
         <section class="flex flex-col gap-3" aria-labelledby="class-assignments-title">
-          <AppSectionHeader id="class-assignments-title" title="Zadání ve třídě" />
+          <AppSectionHeader
+            id="class-assignments-title"
+            :title="t('classes.assignmentsInSection')"
+          />
           <ClassAssignmentList :assignments="classDetail.assignments" />
         </section>
       </div>

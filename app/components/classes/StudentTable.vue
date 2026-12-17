@@ -6,6 +6,8 @@ defineProps<{
   students: ClassStudent[]
   allStudentsLabel: string
 }>()
+
+const { t } = useI18n()
 </script>
 
 <template>
@@ -15,9 +17,9 @@ defineProps<{
     <table class="w-full border-collapse text-left">
       <thead>
         <tr class="h-11 border-b border-border-default text-xs font-medium text-text-tertiary">
-          <th scope="col" class="px-5">Jméno</th>
-          <th scope="col" class="w-[130px] px-2">Odevzdané práce</th>
-          <th scope="col" class="w-[120px] px-5 text-left">Průměr</th>
+          <th scope="col" class="px-5">{{ t('fields.name') }}</th>
+          <th scope="col" class="w-[130px] px-2">{{ t('classes.columnSubmitted') }}</th>
+          <th scope="col" class="w-[120px] px-5 text-left">{{ t('classes.columnAverage') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -32,7 +34,9 @@ defineProps<{
               <span class="text-body">{{ student.name }}</span>
             </span>
           </th>
-          <td class="px-2 text-small">{{ student.submitted }} z {{ student.total }}</td>
+          <td class="px-2 text-small">
+            {{ t('common.progress', { current: student.submitted, total: student.total }) }}
+          </td>
           <td class="px-5 text-small">{{ student.average }} %</td>
         </tr>
       </tbody>

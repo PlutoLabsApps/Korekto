@@ -4,9 +4,11 @@ import KAvatar from '../ui/KAvatar.vue'
 import KButton from '../ui/KButton.vue'
 import KChip from '../ui/KChip.vue'
 
-defineProps<{
+const props = defineProps<{
   submissions: SubmissionSummary[]
 }>()
+
+const { t } = useI18n()
 
 const reviewPath = '/teacher/assignments/pythagorova-veta/review/eliska-prochazkova'
 
@@ -17,9 +19,10 @@ function openReview(event: MouseEvent, submission: SubmissionSummary) {
 }
 
 function actionLabel(submission: SubmissionSummary) {
-  if (submission.status === 'review') return 'Kontrolovat'
-  if (submission.status === 'approved' || submission.status === 'published') return 'Zobrazit'
-  if (submission.status === 'missing') return 'Připomenout'
+  if (submission.status === 'review') return t('teacher.actionReview')
+  if (submission.status === 'approved' || submission.status === 'published')
+    return t('teacher.actionView')
+  if (submission.status === 'missing') return t('teacher.actionRemind')
   return ''
 }
 </script>
@@ -28,18 +31,24 @@ function actionLabel(submission: SubmissionSummary) {
   <div class="relative overflow-x-auto rounded-lg border border-border-default bg-surface-primary">
     <table class="w-full min-w-[800px] border-collapse" data-submission-table>
       <caption class="sr-only">
-        Odevzdané práce k zadání Pythagorova věta
+        {{
+          t('teacher.submissionsCaption', {
+            assignment: props.submissions[0]?.assignmentTitle ?? '',
+          })
+        }}
       </caption>
       <thead>
         <tr
           class="h-11 border-b border-border-default text-left text-xs font-medium text-text-tertiary"
         >
-          <th scope="col" class="px-5 font-medium">Žák</th>
-          <th scope="col" class="w-[120px] px-2 font-medium">Odevzdáno</th>
-          <th scope="col" class="w-[150px] px-2 font-medium">Stav</th>
-          <th scope="col" class="w-20 px-2 font-medium">Body</th>
+          <th scope="col" class="px-5 font-medium">{{ t('teacher.columns.student') }}</th>
+          <th scope="col" class="w-[120px] px-2 font-medium">
+            {{ t('teacher.columns.submitted') }}
+          </th>
+          <th scope="col" class="w-[150px] px-2 font-medium">{{ t('teacher.columns.status') }}</th>
+          <th scope="col" class="w-20 px-2 font-medium">{{ t('teacher.columns.points') }}</th>
           <th scope="col" class="w-[130px] px-5 font-medium">
-            <span class="sr-only">Akce</span>
+            <span class="sr-only">{{ t('teacher.columns.actions') }}</span>
           </th>
         </tr>
       </thead>

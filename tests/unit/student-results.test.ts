@@ -1,7 +1,14 @@
-import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it } from 'vitest'
+import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { describe, expect, it, vi } from 'vitest'
 import StudentPage from '../../app/pages/student/index.vue'
 import StudentResultPage from '../../app/pages/student/results/[id].vue'
+
+mockNuxtImport('useUserSession', () => () => ({
+  loggedIn: computed(() => true),
+  user: computed(() => undefined),
+  fetch: vi.fn(),
+  clear: vi.fn(),
+}))
 
 describe('student results', () => {
   it('shows the exact new results, scores, statuses, and objection', async () => {

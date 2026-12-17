@@ -1,19 +1,30 @@
 <script setup lang="ts">
 import { Plus } from '@lucide/vue'
+import type { UserRole } from '#shared/utils/auth'
 import AppShell from '../../../components/app/AppShell.vue'
 import ClassCard from '../../../components/classes/ClassCard.vue'
 import NewClassDialog from '../../../components/classes/NewClassDialog.vue'
 import KButton from '../../../components/ui/KButton.vue'
 import KIconButton from '../../../components/ui/KIconButton.vue'
-import { classes, classesFixture } from '../../../fixtures/classes'
+import { classes } from '../../../fixtures/classes'
+
+definePageMeta({ middleware: ['auth', 'role'], role: 'teacher' })
+
+const { t } = useI18n()
+const { user } = useUserSession()
+const shellRole = computed(() => (user.value?.role as UserRole | undefined) ?? 'teacher')
 
 const props = withDefaults(defineProps<{ initialNewClassOpen?: boolean }>(), {
   initialNewClassOpen: false,
 })
 const newClassOpen = ref(props.initialNewClassOpen)
 
+const studentTotal = computed(() =>
+  classes.reduce((total, classItem) => total + classItem.studentCount, 0),
+)
+
 useHead({
-  title: props.initialNewClassOpen ? 'Nová třída | Korekto' : 'Moje třídy | Korekto',
+  title: () => (props.initialNewClassOpen ? t('classes.newClass') : t('classes.title')),
 })
 
 async function closeNewClass() {
@@ -28,23 +39,25 @@ async function createClass() {
 </script>
 
 <template>
-  <AppShell role="teacher" title="Třídy" notification>
+  <AppShell :role="shellRole" :title="t('nav.app.classes')" notification>
     <div class="flex flex-col gap-4 px-5 pt-2 pb-3 lg:gap-5 lg:px-8 lg:py-7">
       <header class="flex items-center gap-3">
         <div class="flex min-w-0 flex-1 flex-col gap-0.5 lg:gap-1">
-          <h1 class="text-h1 text-text-primary">{{ classesFixture.title }}</h1>
-          <p class="text-small lg:hidden">3 třídy · 82 žáků</p>
-          <p class="hidden text-small lg:block">{{ classesFixture.subtitle }}</p>
+          <h1 class="text-h1 text-text-primary">{{ t('classes.title') }}</h1>
+          <p class="text-small lg:hidden">
+            {{ t('classes.summary', { classes: classes.length, students: studentTotal }) }}
+          </p>
+          <p class="hidden text-small lg:block">{{ t('classes.subtitle') }}</p>
         </div>
         <KButton class="hidden lg:inline-flex" data-desktop-new-class @click="newClassOpen = true">
           <template #leading>
             <Plus :size="16" :stroke-width="2" aria-hidden="true" />
           </template>
-          Nová třída
+          {{ t('classes.newClass') }}
         </KButton>
         <KIconButton
           class="lg:hidden"
-          label="Nová třída"
+          :label="t('classes.newClass')"
           to="/teacher/classes/new"
           size="lg"
           outline
@@ -67,8 +80,8 @@ async function createClass() {
           >
             <Plus :size="18" :stroke-width="2" class="text-icon-default" aria-hidden="true" />
           </span>
-          <span class="text-body font-medium text-text-primary">Založit novou třídu</span>
-          <span class="text-tiny">Žáky pozvete kódem nebo odkazem</span>
+          <span class="text-body font-medium text-text-primary">{{ t('classes.create') }}</span>
+          <span class="text-tiny">{{ t('classes.inviteHint') }}</span>
         </button>
         <KButton
           to="/teacher/classes/new"
@@ -81,7 +94,7 @@ async function createClass() {
           <template #leading>
             <Plus :size="16" :stroke-width="2" aria-hidden="true" />
           </template>
-          Založit novou třídu
+          {{ t('classes.create') }}
         </KButton>
       </div>
     </div>

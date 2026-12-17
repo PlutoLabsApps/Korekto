@@ -4,11 +4,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import TeacherDashboardPage from '../../app/pages/teacher/index.vue'
 import { activeAssignments, pendingReviews, teacherStats } from '../../app/fixtures/teacher'
 
-const route = vi.hoisted(() => ({ path: '/teacher' }))
+const route = vi.hoisted(() => ({ path: '/teacher', matched: [] as unknown[] }))
 const navigateTo = vi.hoisted(() => vi.fn())
 
 mockNuxtImport('useRoute', () => () => route)
 mockNuxtImport('navigateTo', () => navigateTo)
+mockNuxtImport('useUserSession', () => () => ({
+  loggedIn: computed(() => true),
+  user: computed(() => undefined),
+  fetch: vi.fn(),
+  clear: vi.fn(),
+}))
 
 describe('teacher dashboard fixtures', () => {
   beforeEach(() => {
@@ -203,18 +209,18 @@ describe('teacher dashboard page', () => {
     expect(wrapper.get<HTMLTextAreaElement>('#assignment-description').element.value).toBe(
       'Vypočítejte délky stran pravoúhlých trojúhelníků.',
     )
-    expect(wrapper.get('button[aria-pressed="true"]').text()).toBe('Test')
-    expect(wrapper.get('button[aria-pressed="false"]').text()).toBe('Domácí úkol')
-    const homeworkToggle = wrapper
+    expect(dialog.get('button[aria-pressed="true"]').text()).toBe('Test')
+    expect(dialog.get('button[aria-pressed="false"]').text()).toBe('Domácí úkol')
+    const homeworkToggle = dialog
       .findAll('button')
       .find((button) => button.text() === 'Domácí úkol')!
     await homeworkToggle.trigger('click')
-    expect(wrapper.get('button[aria-pressed="true"]').text()).toBe('Domácí úkol')
-    expect(wrapper.get('button[aria-pressed="false"]').text()).toBe('Test')
+    expect(dialog.get('button[aria-pressed="true"]').text()).toBe('Domácí úkol')
+    expect(dialog.get('button[aria-pressed="false"]').text()).toBe('Test')
     const testToggle = wrapper.findAll('button').find((button) => button.text() === 'Test')!
     await testToggle.trigger('click')
-    expect(wrapper.get('button[aria-pressed="true"]').text()).toBe('Test')
-    expect(wrapper.get('button[aria-pressed="false"]').text()).toBe('Domácí úkol')
+    expect(dialog.get('button[aria-pressed="true"]').text()).toBe('Test')
+    expect(dialog.get('button[aria-pressed="false"]').text()).toBe('Domácí úkol')
 
     await wrapper.get('form').trigger('submit')
 

@@ -13,6 +13,18 @@ const navigateTo = vi.hoisted(() => vi.fn())
 const head = vi.hoisted(() => vi.fn())
 mockNuxtImport('navigateTo', () => navigateTo)
 mockNuxtImport('useHead', () => head)
+mockNuxtImport('useUserSession', () => () => ({
+  loggedIn: computed(() => true),
+  user: computed(() => undefined),
+  fetch: vi.fn(),
+  clear: vi.fn(),
+}))
+
+function resolvedHeadTitles(): unknown[] {
+  return head.mock.calls
+    .map((call) => (call[0] as { title?: unknown } | undefined)?.title)
+    .map((title) => (typeof title === 'function' ? (title as () => string)() : title))
+}
 vi.stubGlobal('matchMedia', () => ({
   matches: false,
   media: '',
@@ -186,7 +198,8 @@ describe('teacher class list', () => {
     const { default: ClassesPage } = await import('../../app/pages/teacher/classes/index.vue')
     const wrapper = await mountSuspended(ClassesPage)
 
-    expect(head).toHaveBeenCalledWith({ title: 'Moje třídy | Korekto' })
+    const resolvedTitles = resolvedHeadTitles()
+    expect(resolvedTitles).toContain('Moje třídy')
     await wrapper.get('[data-desktop-new-class]').trigger('click')
     await nextTick()
     expect(wrapper.get('dialog').attributes('open')).toBeDefined()
@@ -254,7 +267,7 @@ describe('new class form and dialog', () => {
     const { default: NewClassForm } = await import('../../app/components/classes/NewClassForm.vue')
     const wrapper = await mountSuspended(NewClassPage)
 
-    expect(head).toHaveBeenCalledWith({ title: 'Nová třída | Korekto' })
+    expect(resolvedHeadTitles()).toContain('Nová třída')
     expect(wrapper.get('[data-mobile-new-class-page]').classes()).toContain('min-h-dvh')
     expect(wrapper.get('h1').text()).toBe('Nová třída')
     expect(wrapper.get('main').get('[data-new-class-form]').exists()).toBe(true)
@@ -275,7 +288,7 @@ describe('class detail', () => {
     const invite = await mountSuspended(ClassInviteCard, { props: { code: 'KOR-8A24' } })
     const wrapper = await mountSuspended(ClassDetailPage)
 
-    expect(head).toHaveBeenCalledWith({ title: '8. A | Korekto' })
+    expect(resolvedHeadTitles()).toContain('8. A')
     const mobileHeading = wrapper
       .findAll('h1')
       .find((heading) => heading.classes().includes('lg:hidden'))

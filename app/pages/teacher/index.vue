@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Bell, Plus } from '@lucide/vue'
+import type { UserRole } from '#shared/utils/auth'
 import AppSectionHeader from '../../components/app/AppSectionHeader.vue'
 import AppShell from '../../components/app/AppShell.vue'
 import AssignmentCard from '../../components/teacher/AssignmentCard.vue'
@@ -10,6 +11,12 @@ import KIconButton from '../../components/ui/KIconButton.vue'
 import KStat from '../../components/ui/KStat.vue'
 import { teacherFixture } from '../../fixtures/teacher'
 
+definePageMeta({ middleware: ['auth', 'role'], role: 'teacher' })
+
+const { t } = useI18n()
+const { user } = useUserSession()
+const shellRole = computed(() => (user.value?.role as UserRole | undefined) ?? 'teacher')
+
 const createOpen = ref(false)
 const assignmentPath = '/teacher/assignments/pythagorova-veta'
 const pendingReviewCount = computed(() => teacherFixture.dashboard.pendingReviews.length)
@@ -18,11 +25,11 @@ const activeAssignmentCount = computed(
     teacherFixture.dashboard.activeAssignments.filter((assignment) => !assignment.closed).length,
 )
 
-useHead({ title: 'Přehled učitele | Korekto' })
+useHead({ title: () => t('teacher.dashboard.title') })
 </script>
 
 <template>
-  <AppShell role="teacher" title="Přehled" notification>
+  <AppShell :role="shellRole" :title="t('nav.app.overview')" notification>
     <div class="flex flex-col gap-6 px-5 py-2 pb-3 lg:px-8 lg:py-7">
       <header class="flex items-center gap-3">
         <div class="min-w-0 flex-1">
@@ -32,7 +39,7 @@ useHead({ title: 'Přehled učitele | Korekto' })
           <p class="mt-0.5 text-small lg:mt-1">{{ teacherFixture.dashboard.dateLabel }}</p>
         </div>
         <span class="relative lg:hidden">
-          <KIconButton label="Upozornění" size="lg" outline>
+          <KIconButton :label="t('a11y.notifications')" size="lg" outline>
             <Bell :size="18" :stroke-width="2" aria-hidden="true" />
           </KIconButton>
           <span
@@ -56,34 +63,34 @@ useHead({ title: 'Přehled učitele | Korekto' })
           class="flex flex-col gap-1 rounded-lg border border-border-default bg-surface-primary p-3.5"
         >
           <strong class="text-h1 text-text-primary">{{ pendingReviewCount }}</strong>
-          <span class="text-tiny">Čeká na kontrolu</span>
+          <span class="text-tiny">{{ t('teacher.pendingReview') }}</span>
         </article>
         <NuxtLink
           to="/teacher/classes"
-          :aria-label="`${activeAssignmentCount} Aktivní zadání`"
+          :aria-label="`${activeAssignmentCount} ${t('teacher.activeAssignments')}`"
           class="flex flex-col gap-1 rounded-lg border border-border-default bg-surface-primary p-3.5"
         >
           <strong class="text-h1 text-text-primary">{{ activeAssignmentCount }}</strong>
-          <span class="text-tiny">Aktivní zadání</span>
+          <span class="text-tiny">{{ t('teacher.activeAssignments') }}</span>
         </NuxtLink>
       </div>
 
-      <section class="flex flex-col gap-3" aria-label="Čeká na kontrolu">
-        <AppSectionHeader title="Čeká na kontrolu">
+      <section class="flex flex-col gap-3" :aria-label="t('teacher.pendingReview')">
+        <AppSectionHeader :title="t('teacher.pendingReview')">
           <KButton :to="assignmentPath" kind="ghost" size="sm" class="hidden lg:inline-flex">
-            Zobrazit vše
+            {{ t('teacher.viewAll') }}
           </KButton>
         </AppSectionHeader>
         <ReviewList :reviews="teacherFixture.dashboard.pendingReviews" />
       </section>
 
-      <section class="flex flex-col gap-3" aria-label="Aktivní zadání">
-        <AppSectionHeader title="Aktivní zadání">
+      <section class="flex flex-col gap-3" :aria-label="t('teacher.activeAssignments')">
+        <AppSectionHeader :title="t('teacher.activeAssignments')">
           <KButton class="hidden lg:inline-flex" @click="createOpen = true">
             <template #leading>
               <Plus :size="16" :stroke-width="2" aria-hidden="true" />
             </template>
-            Nové zadání
+            {{ t('teacher.newAssignment') }}
           </KButton>
         </AppSectionHeader>
         <div class="hidden grid-cols-3 gap-4 lg:grid" data-assignment-grid>

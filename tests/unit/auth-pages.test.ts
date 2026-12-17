@@ -17,7 +17,8 @@ async function mountJoinPage() {
 }
 
 describe('student join page', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    await useNuxtApp().$i18n.setLocale('cs')
     navigateTo.mockReset()
   })
 
