@@ -237,6 +237,9 @@
     "criteriaImmutable": "Jakmile kritéria použijí AI nebo hodnocení učitele, rubrika se uzamkne. Pro změnu vytvořte nové zadání."
   },
   "teacher": {
+    "greeting": "Dobrý den, {name}",
+    "greetingAnon": "Dobrý den",
+    "manageClasses": "Spravovat třídy",
     "dashboard": {
       "title": "Přehled učitele"
     },
@@ -285,6 +288,8 @@
     "gradingNotes": "Poznámky pro hodnocení"
   },
   "student": {
+    "greeting": "Ahoj, {name}",
+    "greetingAnon": "Ahoj",
     "results": "Moje výsledky",
     "newResultsCount": "Máte {count} nové výsledky",
     "newResults": "Nové výsledky",

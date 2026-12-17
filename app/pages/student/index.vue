@@ -14,6 +14,23 @@ const { t } = useI18n()
 const { user } = useUserSession()
 const shellRole = computed(() => (user.value?.role as UserRole | undefined) ?? 'student')
 
+const greeting = computed(() => {
+  const name = user.value?.name?.trim()
+  return name ? t('student.greeting', { name: name.split(/\s+/)[0] }) : t('student.greetingAnon')
+})
+
+const initials = computed(() => {
+  const name = user.value?.name?.trim()
+  if (!name) {
+    return ''
+  }
+  return name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join('')
+})
+
 useHead({ title: () => t('student.results') })
 </script>
 
@@ -21,16 +38,16 @@ useHead({ title: () => t('student.results') })
   <AppShell :role="shellRole" :title="t('student.results')" class="student-results-shell">
     <header class="flex items-center gap-3 px-5 pt-2 lg:hidden">
       <div class="min-w-0 flex-1">
-        <h1 class="text-h1">{{ studentFixture.greeting }}</h1>
+        <h1 class="text-h1">{{ greeting }}</h1>
         <p class="mt-0.5 text-small">
           {{ t('student.newResultsCount', { count: studentFixture.newResults.length }) }}
         </p>
       </div>
-      <KAvatar :initials="studentFixture.user.initials" />
+      <KAvatar :initials="initials" />
     </header>
 
     <div class="flex flex-col gap-6 px-5 pt-4 pb-3 lg:px-8 lg:py-7">
-      <h1 class="hidden text-h1 lg:block">{{ studentFixture.greeting }}</h1>
+      <h1 class="hidden text-h1 lg:block">{{ greeting }}</h1>
 
       <section aria-labelledby="new-results-title" class="flex flex-col gap-3">
         <AppSectionHeader id="new-results-title" :title="t('student.newResults')" />

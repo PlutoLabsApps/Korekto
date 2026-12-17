@@ -219,7 +219,9 @@ describe('teacher dashboard page', () => {
   it('renders dashboard assignments from the API with open/closed status and progress', async () => {
     const wrapper = await mountSuspended(TeacherDashboardPage)
 
-    expect(wrapper.get('h1').text()).toBe('Dobré odpoledne, Jano')
+    expect(wrapper.get('h1').text()).toBe('Dobrý den')
+    expect(wrapper.get('[data-mobile-classes-link]').attributes('href')).toBe('/teacher/classes')
+    expect(wrapper.text()).toContain('Pátek 14. března')
     expect(wrapper.get('[data-dashboard-stats]').findAll('article')).toHaveLength(4)
     expect(wrapper.get('[data-mobile-dashboard-stats]').text()).toContain('3Čeká na kontrolu')
     expect(wrapper.get('[data-mobile-dashboard-stats]').text()).toContain('2Aktivní zadání')

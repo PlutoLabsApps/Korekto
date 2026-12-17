@@ -117,7 +117,6 @@ export const studentResultDetail: StudentResultDetail = {
 
 export const studentFixture = {
   user: studentUser,
-  greeting: 'Ahoj, Eliško',
   newResults,
   results: studentResults,
   mobileResultLinks,

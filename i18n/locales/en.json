@@ -237,6 +237,9 @@
     "criteriaImmutable": "Once AI or teacher grading uses the criteria, the rubric locks. Create a new assignment for changes."
   },
   "teacher": {
+    "greeting": "Hello, {name}",
+    "greetingAnon": "Hello",
+    "manageClasses": "Manage classes",
     "dashboard": {
       "title": "Teacher overview"
     },
@@ -285,6 +288,8 @@
     "gradingNotes": "Grading notes"
   },
   "student": {
+    "greeting": "Hello, {name}",
+    "greetingAnon": "Hello",
     "results": "My results",
     "newResultsCount": "You have {count} new results",
     "newResults": "New results",
