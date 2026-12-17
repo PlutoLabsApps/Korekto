@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
       teacherId: user.id,
       name: input.name,
       subject: input.subject,
-      schoolYear: input.schoolYear ?? null,
+      schoolYear: input.schoolYear || null,
       joinCode: await generateJoinCode(),
     })
     .returning()

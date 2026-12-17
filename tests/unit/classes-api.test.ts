@@ -8,6 +8,8 @@ import rotatePost from '../../../server/api/classes/[classId]/invite-code/rotate
 import classesIndexGet from '../../../server/api/classes/index.get'
 import classesIndexPost from '../../../server/api/classes/index.post'
 import classesJoin from '../../../server/api/classes/join.post'
+import { generateJoinCode } from '../../../server/utils/join-code'
+import { joinClassSchema } from '../../../shared/utils/classes'
 import { callHandler } from './auth/helpers'
 
 const { mocks, logger, getUserSession, clearUserSession } = vi.hoisted(() => {
@@ -47,7 +49,10 @@ const { mocks, logger, getUserSession, clearUserSession } = vi.hoisted(() => {
   }
 })
 
-vi.mock('../../../server/utils/db', () => ({ useDb: () => mocks.db }))
+vi.mock('../../../server/utils/db', () => ({
+  useDb: () => mocks.db,
+  isUniqueViolation: (error: unknown) => (error as { code?: string } | undefined)?.code === '23505',
+}))
 vi.mock('../../../server/utils/logger', () => ({ useLogger: () => logger }))
 vi.stubGlobal('getUserSession', getUserSession)
 vi.stubGlobal('clearUserSession', clearUserSession)
@@ -735,5 +740,169 @@ describe('POST /api/classes/:classId/invite-code/rotate', () => {
       params: classParams,
     })
     expect(guest.status).toBe(401)
+  })
+})
+
+describe('classes review hardening', () => {
+  function collectSqlNodes(value: unknown, out: unknown[] = [], depth = 0): unknown[] {
+    if (depth > 8 || value === null || typeof value !== 'object') {
+      return out
+    }
+    out.push(value)
+    const chunks = (value as { queryChunks?: unknown[] }).queryChunks
+    if (Array.isArray(chunks)) {
+      for (const chunk of chunks) {
+        collectSqlNodes(chunk, out, depth + 1)
+      }
+    }
+    return out
+  }
+
+  function hasColumnNode(where: unknown, column: string): boolean {
+    return collectSqlNodes(where).some((node) => (node as { name?: string }).name === column)
+  }
+
+  it('maps a concurrent duplicate join to 409', async () => {
+    asStudent()
+    query.classes.findFirst.mockResolvedValue(classRow)
+    query.classMembers.findFirst.mockResolvedValue(undefined)
+    insertReturning.mockRejectedValue(
+      Object.assign(new Error('duplicate key value violates unique constraint'), {
+        code: '23505',
+      }),
+    )
+
+    const response = await callHandler(classesJoin, { joinCode: 'KOR-8A24' })
+
+    expect(response.status).toBe(409)
+    expect(response.body.message).toBe('errors.invalidStateTransition')
+  })
+
+  it('trims and uppercases join codes', () => {
+    expect(joinClassSchema.parse({ joinCode: ' kor-8a24 ' }).joinCode).toBe('KOR-8A24')
+  })
+
+  it('generates join codes from the confusable-free alphabet', async () => {
+    query.classes.findFirst.mockResolvedValue(undefined)
+
+    const code = await generateJoinCode()
+
+    expect(code).toMatch(JOIN_CODE_PATTERN)
+  })
+
+  it('retries join code collisions and gives up after the attempt limit', async () => {
+    query.classes.findFirst.mockResolvedValueOnce({ id: CLASS_ID }).mockResolvedValueOnce(undefined)
+    await expect(generateJoinCode()).resolves.toMatch(JOIN_CODE_PATTERN)
+
+    query.classes.findFirst.mockResolvedValue({ id: CLASS_ID })
+    await expect(generateJoinCode()).rejects.toThrow(/join code/)
+  })
+
+  it('scopes the teacher class list to classes owned by the teacher', async () => {
+    asTeacher()
+    query.classes.findMany.mockResolvedValue([])
+
+    await callHandler(classesIndexGet, undefined, { method: 'GET' })
+
+    const where = query.classes.findMany.mock.calls[0]?.[0]?.where
+    expect(hasColumnNode(where, 'teacherId')).toBe(true)
+    expect(
+      collectSqlNodes(where).some((node) => (node as { value?: unknown }).value === TEACHER.id),
+    ).toBe(true)
+  })
+
+  it('excludes archived classes unless includeArchived is set', async () => {
+    asTeacher()
+    query.classes.findMany.mockResolvedValue([])
+
+    await callHandler(classesIndexGet, undefined, { method: 'GET' })
+    expect(hasColumnNode(query.classes.findMany.mock.calls[0]?.[0]?.where, 'archivedAt')).toBe(true)
+
+    await callHandler(classesIndexGet, undefined, {
+      method: 'GET',
+      query: { includeArchived: 'true' },
+    })
+    expect(hasColumnNode(query.classes.findMany.mock.calls[1]?.[0]?.where, 'archivedAt')).toBe(
+      false,
+    )
+  })
+
+  it('404s malformed UUIDs on the remaining class endpoints', async () => {
+    asTeacher()
+    const malformed = { classId: 'not-a-uuid' }
+
+    const patch = await callHandler(
+      classPatch,
+      { name: 'x' },
+      { method: 'PATCH', params: malformed },
+    )
+    expect(patch.status).toBe(404)
+    const del = await callHandler(classDelete, undefined, { method: 'DELETE', params: malformed })
+    expect(del.status).toBe(404)
+    const rotate = await callHandler(rotatePost, undefined, { method: 'POST', params: malformed })
+    expect(rotate.status).toBe(404)
+    const members = await callHandler(membersGet, undefined, { method: 'GET', params: malformed })
+    expect(members.status).toBe(404)
+    const memberRemove = await callHandler(memberDelete, undefined, {
+      method: 'DELETE',
+      params: { classId: CLASS_ID, memberId: 'nope' },
+    })
+    expect(memberRemove.status).toBe(404)
+  })
+
+  it('rejects guests on members and students on member delete and rotate', async () => {
+    asGuest()
+    query.classes.findFirst.mockResolvedValue(classRow)
+    const guest = await callHandler(membersGet, undefined, { method: 'GET', params: classParams })
+    expect(guest.status).toBe(401)
+
+    asStudent()
+    const remove = await callHandler(memberDelete, undefined, {
+      method: 'DELETE',
+      params: memberParams,
+    })
+    expect(remove.status).toBe(403)
+    const rotate = await callHandler(rotatePost, undefined, { method: 'POST', params: classParams })
+    expect(rotate.status).toBe(403)
+  })
+
+  it('allows joining again after the join code is re-enabled', async () => {
+    asTeacher()
+    query.classes.findFirst.mockResolvedValue(classRow)
+    updateReturning.mockResolvedValue([{ ...classRow, joinCodeEnabled: true }])
+
+    const patched = await callHandler(
+      classPatch,
+      { joinCodeEnabled: true },
+      {
+        method: 'PATCH',
+        params: classParams,
+      },
+    )
+    expect(patched.status).toBe(200)
+
+    asStudent()
+    query.classes.findFirst.mockResolvedValue({ ...classRow, joinCodeEnabled: true })
+    query.classMembers.findFirst.mockResolvedValue(undefined)
+    insertReturning.mockResolvedValue([memberRow])
+    countGroupBy.mockResolvedValue([{ classId: CLASS_ID, studentCount: 1 }])
+
+    const joined = await callHandler(classesJoin, { joinCode: classRow.joinCode })
+    expect(joined.status).toBe(201)
+  })
+
+  it('never returns passwordHash in the member list', async () => {
+    asTeacher()
+    query.classes.findFirst.mockResolvedValue(classRow)
+    query.classMembers.findMany.mockResolvedValue([memberRow])
+    query.users.findMany.mockResolvedValue([STUDENT])
+
+    const response = await callHandler(membersGet, undefined, {
+      method: 'GET',
+      params: classParams,
+    })
+
+    expect(response.status).toBe(200)
+    expect(response.body.members[0]).not.toHaveProperty('passwordHash')
   })
 })

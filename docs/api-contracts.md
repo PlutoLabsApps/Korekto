@@ -84,6 +84,35 @@ All API endpoints live under `/api/` as Nitro route handlers in `server/api/`.
 }
 ```
 
+`POST /api/classes/join` response 201:
+
+```json
+{
+  "class": {
+    "id": "uuid",
+    "name": "4.B",
+    "subject": "Matematika",
+    "schoolYear": "2026/2027",
+    "archivedAt": null,
+    "studentCount": 12
+  }
+}
+```
+
+`POST /api/classes/:classId/invite-code/rotate` response 200:
+
+```json
+{ "joinCode": "K7M9P2XQ" }
+```
+
+`GET /api/classes/:classId`: the owner teacher receives the class detail (`id`, `name`,
+`subject`, `schoolYear`, `joinCode`, `joinCodeEnabled`, `archivedAt`) plus `studentCount`; an
+active student member receives the class summary without `joinCode` (`id`, `name`, `subject`,
+`schoolYear`, `archivedAt`, `studentCount`).
+
+`GET /api/classes/:classId/members`: `{ "members": [...] }`, active members first (ascending
+`joinedAt`) then removed members (descending `removedAt`); entries never include `passwordHash`.
+
 ---
 
 ## 4. Assignments, rubric criteria, and exports (`T11`, `T12`, `T49`)
