@@ -25,6 +25,8 @@ export default defineConfig({
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: BASE_URL,
+    // i18n detects the browser language; the product default is Czech.
+    locale: 'cs-CZ',
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },
