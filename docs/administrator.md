@@ -380,17 +380,17 @@ Follow [deployment.md](deployment.md) step 1: current Ubuntu LTS, Docker Engine 
 Settings → Secrets and variables → Actions. Both stacks share the `HETZNER_*` and `GHCR_*`
 secrets; the environment files are the only difference:
 
-| Secret                     | Value                                                                                    |
-| -------------------------- | ---------------------------------------------------------------------------------------- |
-| `ENV_FILE`                 | Complete multiline contents of the production `.env` ([3.3](#33-production-env-example)) |
-| `DEV_ENV_FILE`             | Complete multiline contents of the development stack's `.env`                            |
-| `HETZNER_HOST`             | Server IP address or SSH hostname                                                        |
-| `HETZNER_USERNAME`         | `korekto`                                                                                |
-| `HETZNER_SSH_KEY`          | Private SSH key for `korekto`, including header and footer                               |
-| `HETZNER_SSH_PORT`         | SSH port; optional, defaults to `22`                                                     |
-| `HETZNER_HOST_FINGERPRINT` | SHA256 fingerprint of the server's Ed25519 host key                                      |
-| `GHCR_USERNAME`            | GitHub user or organization used to read GHCR                                            |
-| `GHCR_READ_TOKEN`          | GitHub token with `read:packages` for the GHCR image                                     |
+| Secret                     | Value                                                                                                                                                                                 |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ENV_FILE`                 | Complete multiline contents of the production `.env` ([3.3](#33-production-env-example))                                                                                              |
+| `DEV_ENV_FILE`             | Complete multiline contents of the development stack's `.env`                                                                                                                         |
+| `HETZNER_HOST`             | Server IP address or SSH hostname                                                                                                                                                     |
+| `HETZNER_USERNAME`         | `korekto`                                                                                                                                                                             |
+| `HETZNER_SSH_KEY`          | Private SSH key for `korekto`, including header and footer                                                                                                                            |
+| `HETZNER_SSH_PORT`         | SSH port; optional, defaults to `22`                                                                                                                                                  |
+| `HETZNER_HOST_FINGERPRINT` | SHA256 fingerprint of the server's Ed25519 host key                                                                                                                                   |
+| `GHCR_USERNAME`            | GitHub user or organization used to read GHCR                                                                                                                                         |
+| `GHCR_READ_TOKEN`          | Optional; token with `read:packages` for manual pulls between deployments. When unset, the workflow logs the server in with its own run token (`packages: write`, valid for the run). |
 
 Without `DEV_ENV_FILE`, the **Deploy development** run fails before building. Fingerprint and
 token details are in [deployment.md](deployment.md) step 2.
@@ -469,6 +469,8 @@ restore a backup taken before it instead ([database.md](database.md#production))
   secret and deploy (Postgres keeps the password it was created with).
 - **`GHCR_READ_TOKEN` / `HETZNER_SSH_KEY` / `HETZNER_HOST_FINGERPRINT`:** replace, deploy,
   verify, then revoke the old credential. Verify a changed host fingerprint out of band.
+  `GHCR_READ_TOKEN` is optional: with it unset, deployments authenticate the server pull with
+  the workflow's own run token; set it only for manual pulls between deployments.
 
 Full commands for each rotation are in [deployment.md](deployment.md) "Rotate secrets".
 
@@ -525,7 +527,7 @@ rule). Examples from the current code:
 | `password authentication failed`                                              | The volume was created with a different password. Locally: `docker compose down -v` (deletes local data). Production: `ALTER USER` first, then update `ENV_FILE` and deploy.                                    |
 | Port already in use                                                           | Identify the owner with `sudo ss -ltnp '( sport = :3000 )'` and `docker ps --filter publish=3000`. Change `APP_PORT` (app) or `DB_PORT` (local database).                                                       |
 | Compose error `Set APP_IMAGE in .env` / `Set POSTGRES_PASSWORD in .env`       | The production override requires both values. Add them to `.env` (local) or the `ENV_FILE` secret.                                                                                                              |
-| Image pull denied                                                             | Check GHCR package permissions, `GHCR_USERNAME`, and that `GHCR_READ_TOKEN` has the `read:packages` scope.                                                                                                      |
+| Image pull denied                                                             | Check GHCR package permissions, `GHCR_USERNAME`, and that `GHCR_READ_TOKEN` has the `read:packages` scope (an unset `GHCR_READ_TOKEN` falls back to the workflow's own run token).                              |
 | Deploy health-check timeout                                                   | The run prints the last 100 lines of `app` and `db` logs. Look for migration errors; confirm `APP_PORT` in `.env` matches the port the script probes.                                                           |
 | Login works over `http://<ip>` but the cookie is not kept                     | The session cookie is `Secure`; browsers keep it on `localhost` or HTTPS only. Use an SSH tunnel or HTTPS.                                                                                                      |
 | First file operation fails with a storage error                               | One of the five `NUXT_OBJECT_STORAGE_*` variables is missing, blank, or invalid. Startup succeeds (lazy config); the error appears on first use.                                                                |
