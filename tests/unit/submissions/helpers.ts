@@ -208,6 +208,7 @@ export interface SubmissionFixture {
   student: User
   classmate: User
   outsider: User
+  removedStudent: User
   classRow: Class
   archivedClassRow: Class
   assignment: Assignment
@@ -267,6 +268,15 @@ export async function seedSubmissionFixture(): Promise<SubmissionFixture> {
       role: 'student',
     })
     .returning()
+  const [removedStudent] = await db
+    .insert(users)
+    .values({
+      email: `removed-${stamp}@korekto.test`,
+      passwordHash: '$scrypt$stored',
+      name: 'Pavel Vysoký',
+      role: 'student',
+    })
+    .returning()
 
   const [classRow] = await db
     .insert(classes)
@@ -290,6 +300,7 @@ export async function seedSubmissionFixture(): Promise<SubmissionFixture> {
 
   await db.insert(classMembers).values([
     { classId: classRow.id, studentId: student.id },
+    { classId: classRow.id, studentId: removedStudent.id, status: 'removed' },
     { classId: archivedClassRow.id, studentId: classmate.id },
   ])
 
@@ -318,6 +329,7 @@ export async function seedSubmissionFixture(): Promise<SubmissionFixture> {
     student,
     classmate,
     outsider,
+    removedStudent,
     classRow,
     archivedClassRow,
     assignment,

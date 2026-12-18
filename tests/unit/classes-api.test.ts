@@ -18,6 +18,7 @@ const { mocks, logger, getUserSession, clearUserSession } = vi.hoisted(() => {
   const updateSet = vi.fn(() => ({ where: updateWhere }))
   const deleteWhere = vi.fn(async () => undefined)
   const countGroupBy = vi.fn(async () => [] as { classId: string; studentCount: number }[])
+  const limitSelect = vi.fn(async () => [] as { id: string }[])
   const db = {
     query: {
       users: { findFirst: vi.fn(), findMany: vi.fn() },
@@ -28,7 +29,10 @@ const { mocks, logger, getUserSession, clearUserSession } = vi.hoisted(() => {
     update: vi.fn(() => ({ set: updateSet })),
     delete: vi.fn(() => ({ where: deleteWhere })),
     select: vi.fn(() => ({
-      from: vi.fn(() => ({ where: vi.fn(() => ({ groupBy: countGroupBy })) })),
+      from: vi.fn(() => ({
+        where: vi.fn(() => ({ groupBy: countGroupBy })),
+        innerJoin: vi.fn(() => ({ where: vi.fn(() => ({ limit: limitSelect })) })),
+      })),
     })),
   }
   return {
@@ -40,6 +44,7 @@ const { mocks, logger, getUserSession, clearUserSession } = vi.hoisted(() => {
       updateSet,
       deleteWhere,
       countGroupBy,
+      limitSelect,
     },
     logger: { info: vi.fn(), warn: vi.fn() },
     getUserSession: vi.fn(),
@@ -52,7 +57,8 @@ vi.mock('../../../server/utils/logger', () => ({ useLogger: () => logger }))
 vi.stubGlobal('getUserSession', getUserSession)
 vi.stubGlobal('clearUserSession', clearUserSession)
 
-const { db, insertReturning, insertValues, updateReturning, updateSet, countGroupBy } = mocks
+const { db, insertReturning, insertValues, updateReturning, updateSet, countGroupBy, limitSelect } =
+  mocks
 const { query } = db
 
 const TEACHER = {
@@ -132,6 +138,7 @@ beforeEach(() => {
   insertReturning.mockResolvedValue([])
   updateReturning.mockResolvedValue([])
   countGroupBy.mockResolvedValue([])
+  limitSelect.mockResolvedValue([])
 })
 
 describe('POST /api/classes', () => {

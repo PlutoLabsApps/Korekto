@@ -232,6 +232,41 @@ describe('PATCH /api/submissions/:submissionId/assign', () => {
     expect(unknown.status).toBe(400)
   })
 
+  it('400s for a removed member', async () => {
+    asTeacher()
+    const submission = await insertSubmission()
+
+    const response = await callJson(
+      assignPatch,
+      { studentId: fixture.removedStudent.id },
+      params(submission.id),
+    )
+
+    expect(response.status).toBe(400)
+    expect(response.body.data.fieldErrors).toEqual({
+      studentId: ['validation.submissionStudentInvalid'],
+    })
+  })
+
+  it('assigns once the conflicting submission is soft-deleted', async () => {
+    asTeacher()
+    const conflicting = await insertSubmission({ studentId: fixture.student.id })
+    await useDb()
+      .update(submissions)
+      .set({ deletedAt: new Date() })
+      .where(eq(submissions.id, conflicting.id))
+    const unassigned = await insertSubmission()
+
+    const response = await callJson(
+      assignPatch,
+      { studentId: fixture.student.id },
+      params(unassigned.id),
+    )
+
+    expect(response.status).toBe(200)
+    expect(response.body.submission.studentId).toBe(fixture.student.id)
+  })
+
   it('hides the submission from other teachers and forbids students and guests', async () => {
     const submission = await insertSubmission()
 
