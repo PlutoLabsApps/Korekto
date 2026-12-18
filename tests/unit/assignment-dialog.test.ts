@@ -176,6 +176,12 @@ describe('assignment dialog save flows', () => {
     expect(api.posts[0]).toMatchObject({ title: 'Kvadratické rovnice', maxPoints: 10 })
   })
 
+  it('exposes assignment creation on mobile', async () => {
+    const wrapper = await mountSuspended(TeacherDashboardPage)
+    await wrapper.get('[data-new-assignment-mobile]').trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('dialog[open]').exists()).toBe(true))
+  })
+
   it('skips the criteria PUT for a title-only edit', async () => {
     const wrapper = await mountDetail()
     await wrapper.get('[data-edit-assignment]').trigger('click')

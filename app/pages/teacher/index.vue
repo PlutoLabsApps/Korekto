@@ -109,6 +109,12 @@ useHead({ title: () => t('teacher.dashboard.title') })
             </template>
             {{ t('teacher.newAssignment') }}
           </KButton>
+          <KButton class="lg:hidden" data-new-assignment-mobile @click="createOpen = true">
+            <template #leading>
+              <Plus :size="16" :stroke-width="2" aria-hidden="true" />
+            </template>
+            {{ t('teacher.newAssignment') }}
+          </KButton>
         </AppSectionHeader>
         <div class="hidden grid-cols-3 gap-4 lg:grid" data-assignment-grid>
           <AssignmentCard
