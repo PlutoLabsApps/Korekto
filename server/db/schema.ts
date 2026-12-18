@@ -216,10 +216,7 @@ export const submissionFiles = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    index('submission_files_submission_id_page_order_idx').on(
-      table.submissionId,
-      table.pageOrder,
-    ),
+    index('submission_files_submission_id_page_order_idx').on(table.submissionId, table.pageOrder),
     check('submission_files_size_bytes_positive', sql`${table.sizeBytes} > 0`),
     check(
       'submission_files_confirmed_requires_sha256',
