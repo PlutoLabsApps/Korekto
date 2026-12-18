@@ -35,6 +35,7 @@ const { mocks, logger, getUserSession, clearUserSession } = vi.hoisted(() => {
       assignments: { findFirst: vi.fn(), findMany: vi.fn() },
       assignmentCriteria: { findMany: vi.fn() },
       classMembers: { findFirst: vi.fn() },
+      submissions: { findFirst: vi.fn() },
     },
     insert: vi.fn(() => ({ values: insertValues })),
     update: vi.fn(() => ({ set: updateSet })),
@@ -220,6 +221,7 @@ beforeEach(() => {
   query.assignments.findMany.mockResolvedValue([assignmentRow])
   query.assignmentCriteria.findMany.mockResolvedValue([criterionRow, criterionRow2])
   query.classMembers.findFirst.mockResolvedValue(null)
+  query.submissions.findFirst.mockResolvedValue(undefined)
 })
 
 describe('POST /api/classes/:classId/assignments', () => {

@@ -378,6 +378,27 @@ describe('POST /api/submissions/:submissionId/files/confirm', () => {
     })
   })
 
+  it('404s for a soft-deleted submission', async () => {
+    asTeacher()
+    const draft = await createDraft({
+      filename: 'p.png',
+      mimeType: 'image/png',
+      sizeBytes: 24,
+    })
+    await useDb()
+      .update(submissions)
+      .set({ deletedAt: new Date() })
+      .where(eq(submissions.id, draft.submissionId))
+
+    const response = await callJson(
+      confirmPost,
+      { fileId: draft.fileId },
+      confirmParams(draft.submissionId),
+    )
+
+    expect(response.status).toBe(404)
+  })
+
   it('hides the submission from other teachers and forbids students', async () => {
     asTeacher()
     const draft = await createDraft({

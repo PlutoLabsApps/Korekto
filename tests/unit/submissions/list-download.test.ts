@@ -454,6 +454,26 @@ describe('GET /api/submissions/:submissionId/files/:fileId/download-url', () => 
     expect(softDeleted.status).toBe(404)
   })
 
+  it('404s for a soft-deleted submission', async () => {
+    asTeacher()
+    const submission = await uploadConfirmed('prace.png')
+    const [file] = await useDb()
+      .select()
+      .from(submissionFiles)
+      .where(eq(submissionFiles.submissionId, submission.id))
+    await useDb()
+      .update(submissions)
+      .set({ deletedAt: new Date() })
+      .where(eq(submissions.id, submission.id))
+
+    const response = await callJson(downloadUrlGet, undefined, {
+      method: 'GET',
+      params: downloadParams(submission.id, file!.id),
+    })
+
+    expect(response.status).toBe(404)
+  })
+
   it('404s for malformed ids', async () => {
     asTeacher()
     const submission = await uploadConfirmed('prace.png')
