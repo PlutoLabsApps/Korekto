@@ -40,6 +40,8 @@ There are two paths: Docker Compose (identical to what production runs) and plai
    - `POSTGRES_PASSWORD` — `korekto` is fine locally; use `openssl rand -hex 32` in production.
    - Review `APP_PORT` (the example ships `3000`, the same as the Compose default) and the
      `NUXT_PUBLIC_*` values.
+   - Review `DB_PORT` — the local `db` container publishes `127.0.0.1:5432` by default; change
+     it when another PostgreSQL already listens on the host.
    - `NUXT_OBJECT_STORAGE_*` — only required before using file-backed features
      ([Object storage](#5-object-storage)).
 
@@ -55,6 +57,10 @@ There are two paths: Docker Compose (identical to what production runs) and plai
    This builds the app image (multi-stage `node:22-alpine`), starts `postgres:18-alpine`, waits
    for the database health check, applies pending migrations on app startup, and serves the app
    on `127.0.0.1:${APP_PORT}`.
+
+   Container names and the `db-data` volume are scoped to the Compose project name (`korekto`).
+   On a host that already runs another Korekto stack or checkout, give this installation its
+   own project so they stay apart: `docker compose -p korekto-local up --build`.
 
 4. Verify readiness:
 
