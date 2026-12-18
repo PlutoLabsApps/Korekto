@@ -47,13 +47,16 @@ export default defineEventHandler(async (event) => {
   }
 
   const db = useDb()
+  let updatedAssignment = context.assignment
   const criteria = await db.transaction(async (tx) => {
     await tx.delete(assignmentCriteria).where(eq(assignmentCriteria.assignmentId, assignmentId))
     if (input.maxPoints !== undefined) {
-      await tx
+      const [row] = await tx
         .update(assignments)
         .set({ maxPoints: input.maxPoints })
         .where(eq(assignments.id, assignmentId))
+        .returning()
+      if (row) updatedAssignment = row
     }
     if (input.criteria.length === 0) return []
     return tx
@@ -76,13 +79,10 @@ export default defineEventHandler(async (event) => {
     teacherId: user.id,
   })
   return {
-    assignment: toAssignmentDto(
-      { ...context.assignment, maxPoints: nextMaxPoints },
-      {
-        className: context.classRow.name,
-        criteria,
-        includeGradingNotes: true,
-      },
-    ),
+    assignment: toAssignmentDto(updatedAssignment, {
+      className: context.classRow.name,
+      criteria,
+      includeGradingNotes: true,
+    }),
   }
 })

@@ -15,6 +15,8 @@ const { mocks, logger, getUserSession, clearUserSession } = vi.hoisted(() => {
   const updateSet = vi.fn(() => ({ where: updateWhere }))
   const deleteWhere = vi.fn(async () => undefined)
   const txReturning = vi.fn()
+  const txUpdateReturning = vi.fn()
+  const txUpdateSet = vi.fn(() => ({ where: vi.fn(() => ({ returning: txUpdateReturning })) }))
   const txValuesPayloads: unknown[] = []
   const tx = {
     insert: vi.fn(() => ({
@@ -24,9 +26,7 @@ const { mocks, logger, getUserSession, clearUserSession } = vi.hoisted(() => {
       }),
     })),
     delete: vi.fn(() => ({ where: deleteWhere })),
-    update: vi.fn(() => ({
-      set: vi.fn(() => ({ where: vi.fn(async () => undefined) })),
-    })),
+    update: vi.fn(() => ({ set: txUpdateSet })),
   }
   const db = {
     query: {
@@ -50,6 +50,8 @@ const { mocks, logger, getUserSession, clearUserSession } = vi.hoisted(() => {
       deleteWhere,
       tx,
       txReturning,
+      txUpdateReturning,
+      txUpdateSet,
       txValuesPayloads,
     },
     logger: { info: vi.fn(), warn: vi.fn() },
@@ -63,7 +65,16 @@ vi.mock('../../../server/utils/logger', () => ({ useLogger: () => logger }))
 vi.stubGlobal('getUserSession', getUserSession)
 vi.stubGlobal('clearUserSession', clearUserSession)
 
-const { db, updateReturning, updateSet, tx, txReturning, txValuesPayloads } = mocks
+const {
+  db,
+  updateReturning,
+  updateSet,
+  tx,
+  txReturning,
+  txUpdateReturning,
+  txUpdateSet,
+  txValuesPayloads,
+} = mocks
 const { query } = db
 
 const TEACHER = {
@@ -201,6 +212,9 @@ const assignmentParams = { params: { assignmentId: ASSIGNMENT_ID } }
 beforeEach(() => {
   txValuesPayloads.length = 0
   txReturning.mockReset()
+  txUpdateReturning.mockReset()
+  txUpdateReturning.mockResolvedValue([])
+  txUpdateSet.mockClear()
   query.classes.findFirst.mockResolvedValue(classRow)
   query.assignments.findFirst.mockResolvedValue(assignmentRow)
   query.assignments.findMany.mockResolvedValue([assignmentRow])
@@ -575,6 +589,18 @@ describe('PATCH /api/assignments/:assignmentId', () => {
     expect(updateSet).toHaveBeenCalledWith({ maxPoints: 10 })
   })
 
+  it('allows a maxPoints change when the rubric is empty', async () => {
+    asTeacher()
+    query.assignmentCriteria.findMany.mockResolvedValue([])
+    updateReturning.mockResolvedValueOnce([{ ...assignmentRow, maxPoints: 15 }])
+
+    const response = await callHandler(assignmentsPatch, { maxPoints: 15 }, assignmentParams)
+
+    expect(response.status).toBe(200)
+    expect(updateSet).toHaveBeenCalledWith({ maxPoints: 15 })
+    expect(response.body.assignment.maxPoints).toBe(15)
+  })
+
   it('returns the assignment unchanged for an empty body', async () => {
     asTeacher()
 
@@ -727,6 +753,7 @@ describe('PUT /api/assignments/:assignmentId/criteria', () => {
       },
     ]
     txReturning.mockResolvedValueOnce(replaced)
+    txUpdateReturning.mockResolvedValueOnce([{ ...assignmentRow, maxPoints: 12 }])
 
     const response = await callHandler(
       criteriaPut,
@@ -736,8 +763,26 @@ describe('PUT /api/assignments/:assignmentId/criteria', () => {
 
     expect(response.status).toBe(200)
     expect(tx.update).toHaveBeenCalledOnce()
+    expect(txUpdateSet).toHaveBeenCalledWith({ maxPoints: 12 })
     expect(response.body.assignment.maxPoints).toBe(12)
     expect(response.body.assignment.criteria[0]).toMatchObject({ name: 'Nová A', maxPoints: 12 })
+  })
+
+  it('persists maxPoints when the rubric is replaced with an empty list', async () => {
+    asTeacher()
+    txUpdateReturning.mockResolvedValueOnce([{ ...assignmentRow, maxPoints: 15 }])
+
+    const response = await callHandler(
+      criteriaPut,
+      { criteria: [], maxPoints: 15 },
+      assignmentParams,
+    )
+
+    expect(response.status).toBe(200)
+    expect(tx.update).toHaveBeenCalledOnce()
+    expect(tx.insert).not.toHaveBeenCalled()
+    expect(response.body.assignment.maxPoints).toBe(15)
+    expect(response.body.assignment.criteria).toEqual([])
   })
 
   it('validates the rubric sum against the supplied maxPoints', async () => {

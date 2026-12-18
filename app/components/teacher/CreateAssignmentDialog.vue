@@ -102,7 +102,7 @@ watch(
       classesLoading.value = true
       try {
         const { classes: fetched } = await $fetch<{ classes: ClassDto[] }>('/api/classes')
-        classes.value = fetched
+        classes.value = fetched.filter((classItem) => !classItem.archivedAt)
       } finally {
         classesLoading.value = false
       }
