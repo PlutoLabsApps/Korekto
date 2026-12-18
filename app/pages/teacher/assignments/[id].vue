@@ -87,7 +87,9 @@ const stats = computed(() => {
   return [
     {
       label: t('teacher.submissions.stats.total'),
-      value: assignment.value?.submittedCount ?? submissions.value.length,
+      // assignment.submittedCount stays 0 until T26 wires the count; the list
+      // is the only real source for now.
+      value: submissions.value.length,
     },
     {
       label: t('teacher.submissions.stats.inProgress'),
