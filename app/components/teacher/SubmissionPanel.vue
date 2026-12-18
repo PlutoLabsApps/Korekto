@@ -103,7 +103,7 @@ function onAssigned() {
     </div>
     <div
       v-else
-      class="overflow-x-auto rounded-lg border border-border-default bg-surface-primary"
+      class="relative overflow-x-auto rounded-lg border border-border-default bg-surface-primary"
       data-submissions-list
     >
       <table class="w-full min-w-[760px] border-collapse">
