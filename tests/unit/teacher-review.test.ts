@@ -1,8 +1,9 @@
-import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import TeacherAssignmentPage from '../../app/pages/teacher/assignments/[id].vue'
 import TeacherReviewPage from '../../app/pages/teacher/assignments/[id]/review/[submissionId].vue'
-import { assignmentStats, reviewFixture, submissions } from '../../app/fixtures/teacher'
+import { reviewFixture } from '../../app/fixtures/teacher'
 
 const route = vi.hoisted(() => ({
   path: '/teacher/assignments/pythagorova-veta',
@@ -24,121 +25,143 @@ mockNuxtImport('useUserSession', () => () => ({
 const assignmentPath = '/teacher/assignments/pythagorova-veta'
 const reviewPath = `${assignmentPath}/review/eliska-prochazkova`
 
+const DETAIL_ASSIGNMENT_ID = 'pythagorova-veta'
+const DETAIL_CLASS_ID = 'class-8a'
+const DETAIL_STATUSES = [
+  'uploaded',
+  'queued',
+  'processing',
+  'failed',
+  'needs_review',
+  'approved',
+  'rejected',
+  'published',
+] as const
+const DETAIL_STATUS_LABELS = [
+  'Nahráno',
+  'Ve frontě',
+  'Zpracovává se',
+  'Selhalo',
+  'Ke kontrole',
+  'Schváleno',
+  'Zamítnuto',
+  'Zveřejněno',
+]
+const DETAIL_STUDENT_NAMES = [
+  'Eliška Procházková',
+  'Tomáš Dvořák',
+  'Anna Malá',
+  'Petr Svoboda',
+  'Lucie Králová',
+  'Jan Horák',
+  'Marie Černá',
+  'Filip Novotný',
+]
+
+const detailAssignment = {
+  id: DETAIL_ASSIGNMENT_ID,
+  classId: DETAIL_CLASS_ID,
+  className: '8. A',
+  title: 'Pythagorova věta – opakování',
+  description: '',
+  gradingNotes: '',
+  dueAt: '2025-03-14T12:00:00.000Z',
+  maxPoints: 20,
+  criteria: [],
+  submittedCount: DETAIL_STATUSES.length,
+  createdAt: '2025-03-01T00:00:00.000Z',
+  updatedAt: '2025-03-01T00:00:00.000Z',
+}
+
+registerEndpoint(`/api/assignments/${DETAIL_ASSIGNMENT_ID}`, () => ({
+  assignment: detailAssignment,
+}))
+
+registerEndpoint(`/api/assignments/${DETAIL_ASSIGNMENT_ID}/submissions`, () => ({
+  items: DETAIL_STATUSES.map((status, index) => ({
+    id: `detail-submission-${index}`,
+    assignmentId: DETAIL_ASSIGNMENT_ID,
+    studentId: index === 0 ? null : `detail-student-${index}`,
+    studentName: index === 0 ? null : DETAIL_STUDENT_NAMES[index],
+    status,
+    createdAt: '2025-03-12T14:02:00.000Z',
+    updatedAt: '2025-03-12T14:02:00.000Z',
+    files: [
+      {
+        id: `detail-file-${index}`,
+        originalFilename: `prace-${index}.png`,
+        mimeType: 'image/png',
+        sizeBytes: 24,
+        pageOrder: 1,
+        confirmedAt: '2025-03-12T14:03:00.000Z',
+      },
+    ],
+  })),
+  nextCursor: null,
+}))
+
+async function mountDetail() {
+  const wrapper = await mountSuspended(TeacherAssignmentPage)
+  for (let index = 0; index < 4; index += 1) await flushPromises()
+  return wrapper
+}
+
 describe('teacher assignment detail', () => {
   beforeEach(() => {
     route.path = assignmentPath
   })
 
-  it('renders exact assignment metadata, statistics, and all eight submission states', async () => {
-    const wrapper = await mountSuspended(TeacherAssignmentPage)
+  it('renders assignment metadata and all eight submission states from the API', async () => {
+    const wrapper = await mountDetail()
 
-    expect(wrapper.get('h1').text()).toBe('Pythagorova věta – opakování')
-    expect(wrapper.text()).toContain('8. A, max. 20 bodů, termín do 14. 3. 2025')
-    expect(assignmentStats).toEqual([
-      { label: 'Odevzdáno', value: '24 z 28', hint: '4 práce chybí' },
-      { label: 'Vyhodnoceno AI', value: 22, hint: '2 se zpracovávají' },
-      { label: 'Schváleno', value: 18, hint: 'z 22 návrhů' },
-      { label: 'Zveřejněno', value: 12, hint: 'viditelné žákům' },
-    ])
+    expect(wrapper.get('[data-assignment-title]').text()).toBe('Pythagorova věta – opakování')
+    expect(wrapper.get('[data-assignment-meta]').text()).toContain(
+      '8. A, max. 20 bodů, termín do 14. 3. 2025',
+    )
 
-    const table = wrapper.get('[data-submission-table]')
-    const rows = table.findAll('tbody tr')
+    const rows = wrapper.findAll('[data-submission-row]')
     expect(rows).toHaveLength(8)
+    expect(rows.map((row) => row.get('[data-status-chip]').text())).toEqual(DETAIL_STATUS_LABELS)
     expect(rows.map((row) => row.get('[data-student-name]').text())).toEqual([
-      'Eliška Procházková',
-      'Tomáš Dvořák',
-      'Anna Malá',
-      'Petr Svoboda',
-      'Lucie Králová',
-      'Jan Horák',
-      'Marie Černá',
-      'Filip Novotný',
+      'Bez přiřazení',
+      ...DETAIL_STUDENT_NAMES.slice(1),
     ])
-    expect(rows.map((row) => row.get('[data-submitted-at]').text())).toEqual([
-      '12. 3. 14:02',
-      '12. 3. 13:47',
-      '11. 3. 20:15',
-      '11. 3. 18:33',
-      '12. 3. 09:12',
-      '10. 3. 16:40',
-      '10. 3. 15:02',
-      '—',
-    ])
-    expect(rows.map((row) => row.get('[data-status]').text())).toEqual([
-      'Ke kontrole',
-      'Ke kontrole',
-      'Schváleno',
-      'Schváleno',
-      'Zpracovává se',
-      'Zveřejněno',
-      'Zveřejněno',
-      'Neodevzdal',
-    ])
-    expect(rows.map((row) => row.get('[data-points]').text())).toEqual([
-      '16 / 20',
-      '12 / 20',
-      '18 / 20',
-      '15 / 20',
-      '—',
-      '14 / 20',
-      '19 / 20',
-      '—',
-    ])
-    expect(rows.map((row) => row.get('[data-action]').text())).toEqual([
-      'Kontrolovat',
-      'Kontrolovat',
-      'Zobrazit',
-      'Zobrazit',
-      '',
-      'Zobrazit',
-      'Zobrazit',
-      'Připomenout',
-    ])
-    expect(submissions).toHaveLength(8)
+    expect(wrapper.findAll('[data-submission-file]')).toHaveLength(8)
+
+    const stats = wrapper.findAll('[data-assignment-stats] article').map((stat) => stat.text())
+    expect(stats).toHaveLength(4)
+    expect(stats[0]).toContain('Odevzdáno celkem')
+    expect(stats[0]).toContain('8')
+    expect(stats[1]).toContain('Probíhá')
+    expect(stats[1]).toContain('3')
+    expect(stats[2]).toContain('Ke kontrole')
+    expect(stats[2]).toContain('4')
+    expect(stats[3]).toContain('Zveřejněno')
+    expect(stats[3]).toContain('1')
   })
 
-  it('activates the first two desktop rows while retaining their accessible action links', async () => {
-    const wrapper = await mountSuspended(TeacherAssignmentPage)
-    const rows = wrapper.get('[data-submission-table]').findAll('tbody tr')
-
-    expect(rows.slice(0, 2).map((row) => row.get('a').attributes('href'))).toEqual([
-      reviewPath,
-      reviewPath,
-    ])
-    await rows[0]!.get('[data-student-name]').trigger('click')
-    await rows[1]!.get('[data-student-name]').trigger('click')
-    expect(navigateTo).toHaveBeenCalledTimes(2)
-    expect(navigateTo).toHaveBeenNthCalledWith(1, reviewPath)
-    expect(navigateTo).toHaveBeenNthCalledWith(2, reviewPath)
-
-    navigateTo.mockClear()
-    for (const row of rows.slice(2)) {
-      await row.get('[data-student-name]').trigger('click')
-    }
-    expect(navigateTo).not.toHaveBeenCalled()
-  })
-
-  it('links only designed review actions and leaves other controls enabled and non-navigating', async () => {
-    const wrapper = await mountSuspended(TeacherAssignmentPage)
+  it('keeps the review link, back link and the upload/assign controls usable', async () => {
+    const wrapper = await mountDetail()
     const main = wrapper.get('main')
 
-    expect(main.findAll('a').map((link) => link.attributes('href'))).toEqual([
-      reviewPath,
-      reviewPath,
-      reviewPath,
-    ])
+    expect(main.findAll(`a[href="${reviewPath}"]`)).toHaveLength(1)
     expect(wrapper.get('a[aria-label="Zpět"]').attributes('href')).toBe('/teacher')
-    const upload = wrapper.findAll('button').find((button) => button.text() === 'Hromadné nahrání')
-    expect(upload?.attributes('disabled')).toBeUndefined()
-    expect(upload?.classes()).not.toContain('opacity-50')
-    for (const label of ['Zobrazit', 'Připomenout']) {
-      const controls = wrapper.findAll('button').filter((button) => button.text() === label)
-      expect(controls.length).toBeGreaterThan(0)
-      for (const control of controls) {
-        expect(control.attributes('disabled')).toBeUndefined()
-        expect(control.classes()).not.toContain('opacity-50')
-      }
-    }
+
+    const upload = wrapper.findAll('button').find((button) => button.text() === 'Nahrát práci')
+    expect(upload).toBeDefined()
+    expect(upload!.attributes('disabled')).toBeUndefined()
+    expect(upload!.classes()).not.toContain('opacity-50')
+
+    const assign = wrapper.findAll('button').filter((button) => button.text() === 'Přiřadit')
+    expect(assign).toHaveLength(1)
+    expect(assign[0]!.attributes('disabled')).toBeUndefined()
+    expect(assign[0]!.classes()).not.toContain('opacity-50')
+
+    navigateTo.mockClear()
+    await upload!.trigger('click')
+    for (let index = 0; index < 4; index += 1) await flushPromises()
+    expect(wrapper.get('[data-upload-form]').exists()).toBe(true)
+    expect(navigateTo).not.toHaveBeenCalled()
   })
 
   it('delegates a nested review URL instead of rendering the assignment parent', async () => {
@@ -148,15 +171,14 @@ describe('teacher assignment detail', () => {
     })
 
     expect(wrapper.find('[data-nested-review]').exists()).toBe(true)
-    expect(wrapper.find('[data-submission-table]').exists()).toBe(false)
+    expect(wrapper.find('[data-submissions-panel]').exists()).toBe(false)
   })
 
-  it('contains the wide table and its absolute accessible labels in a horizontal scroll region', async () => {
-    const wrapper = await mountSuspended(TeacherAssignmentPage)
-    const region = wrapper.get('[data-submission-table]').element.parentElement!
+  it('contains the submissions table in a horizontal scroll region', async () => {
+    const wrapper = await mountDetail()
+    const region = wrapper.get('[data-submissions-list]')
 
-    expect(region.classList).toContain('overflow-x-auto')
-    expect(region.classList).toContain('relative')
+    expect(region.classes()).toContain('overflow-x-auto')
   })
 })
 

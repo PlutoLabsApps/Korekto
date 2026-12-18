@@ -94,6 +94,16 @@
     "invalidStateTransition": "Neplatná změna stavu.",
     "fileTooLarge": "Soubor překračuje maximální velikost {maxFileSizeBytes} bajtů."
   },
+  "submissionStatus": {
+    "uploaded": "Nahráno",
+    "queued": "Ve frontě",
+    "processing": "Zpracovává se",
+    "failed": "Selhalo",
+    "needs_review": "Ke kontrole",
+    "approved": "Schváleno",
+    "rejected": "Zamítnuto",
+    "published": "Zveřejněno"
+  },
   "nav": {
     "login": "Přihlásit se",
     "register": "Registrovat",
@@ -177,6 +187,7 @@
   },
   "common": {
     "cancel": "Zrušit",
+    "loading": "Načítání…",
     "progress": "{current} z {total}",
     "submitted": "odevzdáno {submitted} z {total}"
   },
@@ -258,7 +269,31 @@
     "kindTest": "Test",
     "kindHomework": "Domácí úkol",
     "instructions": "Zadání pro žáky",
-    "createAssignment": "Vytvořit zadání"
+    "createAssignment": "Vytvořit zadání",
+    "submissions": {
+      "title": "Odevzdané práce",
+      "empty": "Zatím nebyly nahrány žádné práce.",
+      "upload": "Nahrát práci",
+      "uploadDialog": "Nahrát práci",
+      "uploadFiles": "Soubory práce",
+      "uploadHint": "Fotografie, sken nebo PDF — JPEG, PNG, WebP nebo PDF, nejvýše {maxFileSizeBytes} bajtů.",
+      "uploadSubmit": "Nahrát",
+      "assign": "Přiřadit",
+      "assignDialog": "Přiřadit práci žákovi",
+      "assignStudent": "Žák",
+      "assignPick": "Vyberte žáka",
+      "assignSubmit": "Přiřadit",
+      "assignNone": "Bez přiřazení",
+      "download": "Stáhnout {name}",
+      "loadMore": "Načíst další",
+      "files": "Soubory",
+      "stats": {
+        "total": "Odevzdáno celkem",
+        "inProgress": "Probíhá",
+        "needsReview": "Ke kontrole",
+        "published": "Zveřejněno"
+      }
+    }
   },
   "student": {
     "results": "Moje výsledky",
