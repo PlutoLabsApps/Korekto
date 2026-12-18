@@ -66,7 +66,9 @@ async function submit() {
 
   uploading.value = true
   let allUploaded = true
-  for (const file of selected.value) {
+  // One buffered POST per file; T21 adds a grouped /bulk batch. Successful
+  // files leave `selected`, so a retry only re-sends the failed ones.
+  for (const file of [...selected.value]) {
     const body = new FormData()
     body.append('file', file, file.name)
     try {
@@ -74,6 +76,7 @@ async function submit() {
         method: 'POST',
         body,
       })
+      selected.value = selected.value.filter((candidate) => candidate !== file)
     } catch (error) {
       allUploaded = false
       failures.value.push(file.name)
