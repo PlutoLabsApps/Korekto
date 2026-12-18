@@ -46,6 +46,7 @@ const { state } = vi.hoisted(() => ({
     patchError: null as string | null,
     deleteError: null as string | null,
     rotateError: null as string | null,
+    membersError: null as string | null,
     patches: [] as unknown[],
     deletes: [] as string[],
     rotates: [] as string[],
@@ -92,7 +93,13 @@ registerEndpoint('/api/classes/class-1', {
 })
 registerEndpoint('/api/classes/class-1/members', {
   method: 'GET',
-  handler: () => ({ members: state.members }),
+  handler: (event) => {
+    if (state.membersError) {
+      setResponseStatus(event, 500)
+      return { statusCode: 500, message: state.membersError }
+    }
+    return { members: state.members }
+  },
 })
 registerEndpoint('/api/classes/class-1/members/member-1', {
   method: 'DELETE',
@@ -139,7 +146,7 @@ async function mountLoadedDetailPage() {
 
 beforeEach(() => {
   // useFetch caches asyncData per nuxt app; drop it so each test fetches fresh.
-  clearNuxtData(['class-detail', 'class-detail-members'])
+  clearNuxtData(['class-detail-class-1', 'class-detail-members-class-1'])
   state.classRow = {
     id: 'class-1',
     name: '8. A',
@@ -176,6 +183,7 @@ beforeEach(() => {
   state.patchError = null
   state.deleteError = null
   state.rotateError = null
+  state.membersError = null
   state.patches = []
   state.deletes = []
   state.rotates = []
@@ -332,5 +340,70 @@ describe('class detail page', () => {
 
     expect(wrapper.get('[role="alert"]').text()).toBe('Nenalezeno.')
     expect(wrapper.find('[data-invite-card]').exists()).toBe(false)
+  })
+
+  it('announces edit failures and keeps the edit dialog open', async () => {
+    state.patchError = 'errors.unexpected'
+    const wrapper = await mountLoadedDetailPage()
+    await wrapper.get('[data-edit-class]').trigger('click')
+    await nextTick()
+
+    const dialog = wrapper.get('dialog[open]')
+    await dialog.get('form').trigger('submit')
+    await vi.waitFor(() => expect(dialog.get('[role="alert"]').exists()).toBe(true))
+    expect(dialog.text()).toContain('Něco se pokazilo')
+  })
+
+  it('announces rotate failures inside the confirm dialog', async () => {
+    state.rotateError = 'errors.unexpected'
+    const wrapper = await mountLoadedDetailPage()
+    await wrapper.get('[data-rotate-code]').trigger('click')
+    await nextTick()
+
+    const dialog = wrapper.get('dialog[open]')
+    await wrapper.get('[data-rotate-confirm-submit]').trigger('click')
+    await vi.waitFor(() =>
+      expect(dialog.get('[role="alert"]').text()).toBe('Něco se pokazilo. Zkuste to prosím znovu.'),
+    )
+  })
+
+  it('reverts the join-code switch when the PATCH fails', async () => {
+    state.patchError = 'errors.unexpected'
+    const wrapper = await mountLoadedDetailPage()
+    await wrapper.get('[data-invite-card] [data-toggle-join-code]').trigger('click')
+    await vi.waitFor(() => expect(state.patches).toEqual([{ joinCodeEnabled: false }]))
+    await vi.waitFor(() =>
+      expect(
+        wrapper.get('[data-invite-card] [data-toggle-join-code]').attributes('aria-checked'),
+      ).toBe('true'),
+    )
+    expect(wrapper.get('[data-invite-card] [role="alert"]').text()).toBe(
+      'Něco se pokazilo. Zkuste to prosím znovu.',
+    )
+  })
+
+  it('confirms clipboard copies with a status message', async () => {
+    const writeText = vi.fn(async () => undefined)
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    })
+    const wrapper = await mountLoadedDetailPage()
+    await wrapper.get('[data-invite-card] [data-copy-code]').trigger('click')
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-invite-card] [role="status"]').text()).toContain('Zkopírováno'),
+    )
+    expect(writeText).toHaveBeenCalledWith('KOR-8A24')
+  })
+
+  it('announces member list failures instead of the empty state', async () => {
+    state.membersError = 'errors.unexpected'
+    const wrapper = await mountDetailPage()
+    await vi.waitFor(() => expect(wrapper.find('[data-members-error]').exists()).toBe(true))
+
+    expect(wrapper.get('[data-members-error]').text()).toBe(
+      'Něco se pokazilo. Zkuste to prosím znovu.',
+    )
+    expect(wrapper.find('[data-members-empty]').exists()).toBe(false)
   })
 })

@@ -23,15 +23,43 @@ const rotatePending = ref(false)
 const rotateError = ref<string | null>(null)
 const togglePending = ref(false)
 const toggleError = ref<string | null>(null)
+const copied = ref(false)
+let copiedTimer: ReturnType<typeof setTimeout> | undefined
 
-async function copyText(text: string) {
-  if (typeof navigator !== 'undefined' && navigator.clipboard)
+async function writeClipboard(text: string): Promise<boolean> {
+  if (typeof navigator === 'undefined' || !navigator.clipboard) {
+    return false
+  }
+  try {
     await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    return false
+  }
+}
+
+function flashCopied() {
+  copied.value = true
+  clearTimeout(copiedTimer)
+  copiedTimer = setTimeout(() => {
+    copied.value = false
+  }, 2_000)
+}
+
+async function copyCode() {
+  if (await writeClipboard(props.code)) {
+    flashCopied()
+  }
 }
 
 async function copyInviteLink() {
-  if (typeof window === 'undefined') return
-  await copyText(`${window.location.origin}/join?code=${encodeURIComponent(props.code)}`)
+  if (typeof window === 'undefined') {
+    return
+  }
+  const link = `${window.location.origin}/join?code=${encodeURIComponent(props.code)}`
+  if (await writeClipboard(link)) {
+    flashCopied()
+  }
 }
 
 async function rotate() {
@@ -81,12 +109,15 @@ async function toggleEnabled(enabled: boolean) {
       >
         {{ code }}
       </strong>
-      <KIconButton :label="t('classes.copyCode')" outline @click="copyText(code)">
+      <KIconButton :label="t('classes.copyCode')" outline data-copy-code @click="copyCode">
         <Copy :size="18" :stroke-width="2" aria-hidden="true" />
       </KIconButton>
     </div>
+    <p v-if="copied" role="status" class="text-tiny text-status-success">
+      {{ t('classes.copied') }}
+    </p>
     <p class="text-tiny">{{ t('classes.inviteNote') }}</p>
-    <KButton kind="secondary" size="sm" block @click="copyInviteLink">
+    <KButton kind="secondary" size="sm" block data-copy-link @click="copyInviteLink">
       <template #leading>
         <Link :size="14" :stroke-width="2" aria-hidden="true" />
       </template>

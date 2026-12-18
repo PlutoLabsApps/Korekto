@@ -29,12 +29,16 @@ const {
   pending: classPending,
   refresh: refreshClass,
 } = useFetch<{ class: ApiClassDetail & { studentCount: number } }>(classUrl, {
-  key: 'class-detail',
+  key: `class-detail-${classId.value}`,
 })
 
-const { data: membersData, refresh: refreshMembers } = useFetch<{ members: ApiClassMember[] }>(
+const {
+  data: membersData,
+  error: membersError,
+  refresh: refreshMembers,
+} = useFetch<{ members: ApiClassMember[] }>(
   computed(() => `/api/classes/${classId.value}/members`),
-  { key: 'class-detail-members' },
+  { key: `class-detail-members-${classId.value}` },
 )
 
 const classInfo = computed(() => classData.value?.class ?? null)
@@ -42,6 +46,15 @@ const members = computed(() => membersData.value?.members ?? [])
 const classErrorMessage = computed(() =>
   classError.value ? fromFetchError(classError.value).formError : null,
 )
+const membersErrorMessage = computed(() =>
+  membersError.value ? fromFetchError(membersError.value).formError : null,
+)
+
+function focusInviteCard() {
+  const card = document.querySelector<HTMLElement>('[data-invite-card]')
+  card?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  card?.querySelector<HTMLElement>('button')?.focus()
+}
 
 const metaLabel = computed(() => {
   const current = classInfo.value
@@ -170,9 +183,23 @@ async function confirmRemove() {
       <div class="flex min-w-0 flex-1 flex-col gap-4 lg:gap-6">
         <section class="flex flex-col gap-3" aria-labelledby="class-students-title">
           <AppSectionHeader id="class-students-title" :title="t('classes.students')">
-            <KButton kind="secondary" size="sm">{{ t('classes.inviteStudent') }}</KButton>
+            <KButton kind="secondary" size="sm" data-invite-jump @click="focusInviteCard">
+              {{ t('classes.inviteStudent') }}
+            </KButton>
           </AppSectionHeader>
-          <p v-if="members.length === 0" data-members-empty class="text-small text-text-secondary">
+          <p
+            v-if="membersErrorMessage"
+            role="alert"
+            data-members-error
+            class="text-small text-status-danger"
+          >
+            {{ membersErrorMessage }}
+          </p>
+          <p
+            v-else-if="members.length === 0"
+            data-members-empty
+            class="text-small text-text-secondary"
+          >
             {{ t('classes.membersEmpty') }}
           </p>
           <StudentTable v-else :members="members" @remove="openRemove" />

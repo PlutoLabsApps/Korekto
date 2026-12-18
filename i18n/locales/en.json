@@ -141,6 +141,7 @@
     "inviteNote": "Students enter the code in the app or use the invitation link.",
     "copyCode": "Copy access code",
     "copyLink": "Copy link",
+    "copied": "Copied to clipboard",
     "accessCode": "Access code",
     "codeToggleLabel": "Accept new students with the code",
     "rotateCode": "New code",
