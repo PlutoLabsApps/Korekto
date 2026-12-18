@@ -103,6 +103,7 @@ export const updateAssignmentSchema = z.object({
 export const criteriaReplaceSchema = z
   .object({
     criteria: z.array(assignmentCriterionSchema),
+    maxPoints: assignmentMaxPointsSchema.optional(),
   })
   .superRefine((value, ctx) => {
     const positionsRun = value.criteria.every(

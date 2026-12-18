@@ -24,6 +24,9 @@ const { mocks, logger, getUserSession, clearUserSession } = vi.hoisted(() => {
       }),
     })),
     delete: vi.fn(() => ({ where: deleteWhere })),
+    update: vi.fn(() => ({
+      set: vi.fn(() => ({ where: vi.fn(async () => undefined) })),
+    })),
   }
   const db = {
     query: {
@@ -701,6 +704,48 @@ describe('PUT /api/assignments/:assignmentId/criteria', () => {
           { name: 'Nové B', maxPoints: 2, position: 2 },
         ],
       },
+      assignmentParams,
+    )
+
+    expect(response.status).toBe(400)
+    expect(response.body.data.fieldErrors).toEqual({
+      criteria: ['validation.assignmentCriteriaSum'],
+    })
+    expect(db.transaction).not.toHaveBeenCalled()
+  })
+
+  it('updates maxPoints atomically with the replaced rubric', async () => {
+    asTeacher()
+    const replaced = [
+      {
+        ...criterionRow2,
+        id: 'ffffffff-ffff-4fff-8fff-ffffffffffff',
+        name: 'Nová A',
+        description: '',
+        maxPoints: 12,
+        position: 1,
+      },
+    ]
+    txReturning.mockResolvedValueOnce(replaced)
+
+    const response = await callHandler(
+      criteriaPut,
+      { criteria: [{ name: 'Nová A', maxPoints: 12, position: 1 }], maxPoints: 12 },
+      assignmentParams,
+    )
+
+    expect(response.status).toBe(200)
+    expect(tx.update).toHaveBeenCalledOnce()
+    expect(response.body.assignment.maxPoints).toBe(12)
+    expect(response.body.assignment.criteria[0]).toMatchObject({ name: 'Nová A', maxPoints: 12 })
+  })
+
+  it('validates the rubric sum against the supplied maxPoints', async () => {
+    asTeacher()
+
+    const response = await callHandler(
+      criteriaPut,
+      { criteria: [{ name: 'Nová A', maxPoints: 12, position: 1 }], maxPoints: 13 },
       assignmentParams,
     )
 
