@@ -1,4 +1,5 @@
 <script setup lang="ts">
+<<<<<<< HEAD
 import { CloudUpload, PencilLine, Sparkles, Trash2 } from '@lucide/vue'
 import type { UserRole } from '#shared/utils/auth'
 import { useAssignmentPresentation, type AssignmentDto } from '../../../composables/useAssignments'
@@ -9,19 +10,35 @@ import SubmissionTable from '../../../components/teacher/SubmissionTable.vue'
 import KButton from '../../../components/ui/KButton.vue'
 import KChip from '../../../components/ui/KChip.vue'
 import KIconButton from '../../../components/ui/KIconButton.vue'
+=======
+import { Sparkles } from '@lucide/vue'
+import type { UserRole } from '#shared/utils/auth'
+import { toSubmissionDisplayGroup } from '#shared/utils/submission-states'
+import type {
+  AssignmentDetailDto,
+  SubmissionDto,
+  SubmissionListResponse,
+} from '~/types/submissions'
+import AppShell from '../../../components/app/AppShell.vue'
+import SubmissionPanel from '../../../components/teacher/SubmissionPanel.vue'
+import KButton from '../../../components/ui/KButton.vue'
+>>>>>>> 34a508e (feat(submissions-ui): add upload, assign and download to the assignment detail page)
 import KStat from '../../../components/ui/KStat.vue'
 import { teacherFixture } from '../../../fixtures/teacher'
 
 definePageMeta({ middleware: ['auth', 'role'], role: 'teacher' })
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { user } = useUserSession()
 const { fromFetchError } = useApiError()
 const shellRole = computed(() => (user.value?.role as UserRole | undefined) ?? 'teacher')
+const { fromFetchError } = useApiError()
 
 const route = useRoute()
 const isReview = computed(() => route.path.includes('/review/'))
+const assignmentId = computed(() => String(route.params.id ?? ''))
 
+<<<<<<< HEAD
 const assignmentId = computed(() => String(route.params.id ?? ''))
 // TODO(T13): submissions arrive with the upload wave; until then this link and
 // the submission-gated blocks below stay hidden instead of showing fixture data.
@@ -84,6 +101,95 @@ async function onAssignmentSaved() {
 }
 
 useHead({ title: () => assignment.value?.title ?? t('nav.app.assignments') })
+=======
+const assignment = ref<AssignmentDetailDto | null>(null)
+const submissions = ref<SubmissionDto[]>([])
+const nextCursor = ref<string | null>(null)
+const loading = ref(true)
+const loadError = ref<string | null>(null)
+
+useHead({ title: () => assignment.value?.title ?? teacherFixture.assignment.title })
+
+async function loadInitial() {
+  loading.value = true
+  loadError.value = null
+  try {
+    const [assignmentResponse, listResponse] = await Promise.all([
+      $fetch<{ assignment: AssignmentDetailDto }>(`/api/assignments/${assignmentId.value}`),
+      $fetch<SubmissionListResponse>(`/api/assignments/${assignmentId.value}/submissions`),
+    ])
+    assignment.value = assignmentResponse.assignment
+    submissions.value = listResponse.items
+    nextCursor.value = listResponse.nextCursor
+  } catch (error) {
+    loadError.value = fromFetchError(error).formError
+  } finally {
+    loading.value = false
+  }
+}
+
+async function loadMore() {
+  const cursor = nextCursor.value
+  if (!cursor) return
+  try {
+    const list = await $fetch<SubmissionListResponse>(
+      `/api/assignments/${assignmentId.value}/submissions?cursor=${encodeURIComponent(cursor)}`,
+    )
+    submissions.value = [...submissions.value, ...list.items]
+    nextCursor.value = list.nextCursor
+  } catch (error) {
+    loadError.value = fromFetchError(error).formError
+  }
+}
+
+onMounted(loadInitial)
+
+const headerTitle = computed(() => assignment.value?.title ?? teacherFixture.assignment.title)
+const headerMeta = computed(() =>
+  assignment.value
+    ? t('teacher.assignmentMeta', {
+        className: assignment.value.className,
+        maxPoints: assignment.value.maxPoints,
+        dueDate: formatDueDate(assignment.value.dueAt),
+      })
+    : t('teacher.assignmentMeta', {
+        className: teacherFixture.assignment.className,
+        maxPoints: teacherFixture.assignment.maxPoints,
+        dueDate: teacherFixture.assignment.dueDate,
+      }),
+)
+
+const stats = computed(() => {
+  const groups = submissions.value.map((submission) => toSubmissionDisplayGroup(submission.status))
+  return [
+    {
+      label: t('teacher.submissions.stats.total'),
+      value: assignment.value?.submittedCount ?? submissions.value.length,
+    },
+    {
+      label: t('teacher.submissions.stats.inProgress'),
+      value: groups.filter((group) => group === 'in_progress').length,
+    },
+    {
+      label: t('teacher.submissions.stats.needsReview'),
+      value: groups.filter((group) => group === 'needs_review').length,
+    },
+    {
+      label: t('teacher.submissions.stats.published'),
+      value: groups.filter((group) => group === 'published').length,
+    },
+  ]
+})
+
+function formatDueDate(value: string | null): string {
+  if (!value) return '—'
+  return new Date(value).toLocaleDateString(locale.value === 'en' ? 'en-US' : 'cs-CZ', {
+    day: 'numeric',
+    month: 'numeric',
+    year: 'numeric',
+  })
+}
+>>>>>>> 34a508e (feat(submissions-ui): add upload, assign and download to the assignment detail page)
 </script>
 
 <template>
@@ -98,6 +204,7 @@ useHead({ title: () => assignment.value?.title ?? t('nav.app.assignments') })
     <div class="flex flex-col gap-6 p-4 lg:px-8 lg:py-6">
       <header class="flex flex-col gap-4 lg:flex-row lg:items-start">
         <div class="flex min-w-0 flex-1 flex-col gap-2">
+<<<<<<< HEAD
           <div class="flex flex-wrap items-center gap-2.5">
             <h1 class="text-h1 text-text-primary">
               {{ assignment?.title ?? t('nav.app.assignments') }}
@@ -150,6 +257,13 @@ useHead({ title: () => assignment.value?.title ?? t('nav.app.assignments') })
             {{ t('teacher.bulkUpload') }}
           </KButton>
           <KButton v-if="hasSubmissions" :to="reviewPathForAssignment">
+=======
+          <h1 class="text-h1 text-text-primary" data-assignment-title>{{ headerTitle }}</h1>
+          <p class="text-small" data-assignment-meta>{{ headerMeta }}</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <KButton :to="reviewPath">
+>>>>>>> 34a508e (feat(submissions-ui): add upload, assign and download to the assignment detail page)
             <template #leading>
               <Sparkles :size="16" :stroke-width="2" aria-hidden="true" />
             </template>
@@ -158,6 +272,7 @@ useHead({ title: () => assignment.value?.title ?? t('nav.app.assignments') })
         </div>
       </header>
 
+<<<<<<< HEAD
       <div
         v-if="hasSubmissions"
         class="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4"
@@ -205,6 +320,25 @@ useHead({ title: () => assignment.value?.title ?? t('nav.app.assignments') })
       </section>
 
       <SubmissionTable v-if="hasSubmissions" :submissions="teacherFixture.assignment.submissions" />
+=======
+      <div class="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4" data-assignment-stats>
+        <KStat v-for="stat in stats" :key="stat.label" :label="stat.label" :value="stat.value" />
+      </div>
+
+      <p v-if="loadError && !loading" class="text-small text-status-danger" data-page-error>
+        {{ loadError }}
+      </p>
+      <SubmissionPanel
+        v-else
+        :assignment-id="assignmentId"
+        :class-id="assignment?.classId ?? ''"
+        :submissions="submissions"
+        :next-cursor="nextCursor"
+        :loading="loading"
+        @changed="loadInitial"
+        @load-more="loadMore"
+      />
+>>>>>>> 34a508e (feat(submissions-ui): add upload, assign and download to the assignment detail page)
     </div>
     <CreateAssignmentDialog
       :open="editOpen"

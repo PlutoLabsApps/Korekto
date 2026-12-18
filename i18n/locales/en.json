@@ -14,8 +14,6 @@
     "passwordRequired": "Enter your password.",
     "passwordMin": "Password must be at least {passwordMin} characters.",
     "passwordMax": "Password can be at most {passwordMax} characters.",
-    "currentPasswordRequired": "Enter your current password.",
-    "currentPasswordInvalid": "Current password is incorrect.",
     "roleRequired": "Choose a role.",
     "classNameRequired": "Enter the class name.",
     "classNameMax": "Class name can be at most {classNameMax} characters.",
@@ -68,6 +66,16 @@
     "invalidStateTransition": "Invalid state transition.",
     "fileTooLarge": "The file exceeds the maximum size of {maxFileSizeBytes} bytes."
   },
+  "submissionStatus": {
+    "uploaded": "Uploaded",
+    "queued": "Queued",
+    "processing": "Processing",
+    "failed": "Failed",
+    "needs_review": "Needs review",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "published": "Published"
+  },
   "nav": {
     "login": "Log in",
     "register": "Sign up",
@@ -92,8 +100,6 @@
     "mobileNav": "Mobile navigation",
     "notifications": "Notifications",
     "search": "Search",
-    "showPassword": "Show password",
-    "hidePassword": "Hide password",
     "skipToContent": "Skip to main content",
     "scannedWork": "Scanned student work",
     "previewWork": "Preview of submitted work",
@@ -142,21 +148,6 @@
       "loginLink": "Log in"
     }
   },
-  "profile": {
-    "title": "Profile",
-    "subtitle": "Manage your details and password",
-    "loading": "Loading profile…",
-    "detailsTitle": "Personal details",
-    "save": "Save changes",
-    "nameSaved": "Changes saved.",
-    "retry": "Try again",
-    "passwordTitle": "Change password",
-    "currentPassword": "Current password",
-    "newPassword": "New password",
-    "newPasswordHint": "At least {passwordMin} characters.",
-    "changePassword": "Change password",
-    "passwordSaved": "Password changed."
-  },
   "join": {
     "title": "Join a class",
     "subtitle": "Enter the code your teacher gave you",
@@ -164,20 +155,17 @@
     "submit": "Join",
     "or": "or",
     "inviteNote": "Have an invitation link? Open it in your browser.",
-    "backToLogin": "Back to login",
-    "codeNotFound": "Class code not found. Please check it.",
-    "codeUnavailable": "Could not join – the code is disabled, the class is archived, or you are already a member."
+    "backToLogin": "Back to login"
   },
   "common": {
     "cancel": "Cancel",
+    "loading": "Loading…",
     "progress": "{current} of {total}",
     "submitted": "{submitted} of {total} submitted"
   },
   "classes": {
     "title": "My classes",
     "subtitle": "Manage classes, students and access codes",
-    "loading": "Loading…",
-    "empty": "You don't have any classes yet. Create the first one and invite students with a code.",
     "summary": "{classes} classes · {students} students",
     "newClass": "New class",
     "create": "Create a new class",
@@ -188,32 +176,14 @@
     "inviteNote": "Students enter the code in the app or use the invitation link.",
     "copyCode": "Copy access code",
     "copyLink": "Copy link",
-    "copied": "Copied to clipboard",
     "accessCode": "Access code",
-    "codeToggleLabel": "Accept new students with the code",
-    "rotateCode": "New code",
-    "rotateConfirm": "Generate a new access code?",
-    "rotateConfirmHint": "The old code will stop working.",
-    "rotateConfirmSubmit": "Generate",
     "codeLabel": "Class code",
     "cardMeta": "{students} students · {assignments} active assignments",
     "studentsCount": "{count} students",
     "backToClasses": "Back to classes",
     "edit": "Edit class",
     "archive": "Archive",
-    "cancel": "Cancel class",
-    "cancelConfirm": "Cancel class {name}?",
-    "cancelConfirmHint": "Students will lose access to the class.",
-    "cancelConfirmSubmit": "Yes, cancel",
-    "editSave": "Save changes",
     "students": "Students",
-    "membersEmpty": "This class has no students yet. Invite them with the access code.",
-    "memberActive": "Active",
-    "memberRemoved": "Removed",
-    "removeMember": "Remove",
-    "removeMemberConfirm": "Remove {name} from the class?",
-    "allStudents": "Show all {count} students",
-    "showLess": "Show fewer",
     "assignmentsInSection": "Assignments in this class",
     "name": "Class name",
     "subject": "Subject",
@@ -221,12 +191,8 @@
     "subjectCzech": "Czech language",
     "schoolYear": "School year",
     "schoolYearMeta": "school year {year}",
-    "schoolYearNone": "No school year",
     "columnSubmitted": "Submitted work",
-    "columnAverage": "Average",
-    "columnStatus": "Status",
-    "columnJoined": "Joined",
-    "columnActions": "Actions"
+    "columnAverage": "Average"
   },
   "assignments": {
     "statusActive": "Active",
@@ -252,9 +218,6 @@
     "criteriaImmutable": "Once AI or teacher grading uses the criteria, the rubric locks. Create a new assignment for changes."
   },
   "teacher": {
-    "greeting": "Hello, {name}",
-    "greetingAnon": "Hello",
-    "manageClasses": "Manage classes",
     "dashboard": {
       "title": "Teacher overview"
     },
@@ -299,12 +262,37 @@
     "dueDate": "Submission deadline",
     "instructions": "Instructions for students",
     "createAssignment": "Create assignment",
+<<<<<<< HEAD
     "assignmentMetaNoDue": "{className}, max. {maxPoints} points",
     "gradingNotes": "Grading notes"
+=======
+    "submissions": {
+      "title": "Submissions",
+      "empty": "No submissions uploaded yet.",
+      "upload": "Upload work",
+      "uploadDialog": "Upload work",
+      "uploadFiles": "Work files",
+      "uploadHint": "Photo, scan or PDF — JPEG, PNG, WebP or PDF, at most {maxFileSizeBytes} bytes.",
+      "uploadSubmit": "Upload",
+      "assign": "Assign",
+      "assignDialog": "Assign work to a student",
+      "assignStudent": "Student",
+      "assignPick": "Select a student",
+      "assignSubmit": "Assign",
+      "assignNone": "Unassigned",
+      "download": "Download {name}",
+      "loadMore": "Load more",
+      "files": "Files",
+      "stats": {
+        "total": "Submitted",
+        "inProgress": "In progress",
+        "needsReview": "Needs review",
+        "published": "Published"
+      }
+    }
+>>>>>>> 34a508e (feat(submissions-ui): add upload, assign and download to the assignment detail page)
   },
   "student": {
-    "greeting": "Hello, {name}",
-    "greetingAnon": "Hello",
     "results": "My results",
     "newResultsCount": "You have {count} new results",
     "newResults": "New results",
