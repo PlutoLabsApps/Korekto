@@ -157,6 +157,24 @@ describe('form primitives', () => {
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['Vypočítejte délky stran.'])
   })
 
+  it('toggles password visibility when passwordToggle is set', async () => {
+    const wrapper = await mountSuspended(KField, {
+      props: {
+        id: 'profile-new-password',
+        label: 'Heslo',
+        type: 'password',
+        passwordToggle: true,
+        modelValue: '',
+      },
+    })
+
+    expect(wrapper.get('input').attributes('type')).toBe('password')
+    await wrapper.get('[data-toggle-password]').trigger('click')
+    expect(wrapper.get('input').attributes('type')).toBe('text')
+    await wrapper.get('[data-toggle-password]').trigger('click')
+    expect(wrapper.get('input').attributes('type')).toBe('password')
+  })
+
   it('associates a select label and updates v-model from native options', async () => {
     const wrapper = await mountSuspended(KSelect, {
       props: { id: 'class', label: 'Třída', modelValue: '8A' },

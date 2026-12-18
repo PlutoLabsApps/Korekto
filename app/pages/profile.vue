@@ -6,6 +6,7 @@ import {
   type UserRole,
 } from '#shared/utils/auth'
 import { updateProfileSchema, type UpdateProfileInput } from '#shared/utils/profile'
+import type { User } from '#auth-utils'
 import AppShell from '~/components/app/AppShell.vue'
 import KButton from '~/components/ui/KButton.vue'
 import KCard from '~/components/ui/KCard.vue'
@@ -22,14 +23,7 @@ useHead({ title: () => t('profile.title') })
 
 const shellRole = computed<UserRole>(() => sessionUser.value?.role ?? 'student')
 
-interface ProfileUser {
-  id: string
-  name: string
-  email: string
-  role: UserRole
-}
-
-const profile = ref<ProfileUser | null>(null)
+const profile = ref<User | null>(null)
 const loading = ref(true)
 const loadError = ref<string | null>(null)
 
@@ -38,6 +32,7 @@ const nameErrors = ref<FieldErrors>({})
 const nameFormError = ref<string | null>(null)
 const nameSaving = ref(false)
 const nameSaved = ref(false)
+const nameDirty = computed(() => profile.value !== null && name.value.trim() !== profile.value.name)
 
 const currentPassword = ref('')
 const newPassword = ref('')
@@ -47,8 +42,14 @@ const passwordSaving = ref(false)
 const passwordSaved = ref(false)
 
 onMounted(async () => {
+  await loadProfile()
+})
+
+async function loadProfile() {
+  loading.value = true
+  loadError.value = null
   try {
-    const { user } = await $fetch<{ user: ProfileUser }>('/api/profile')
+    const { user } = await $fetch<{ user: User }>('/api/profile')
     profile.value = user
     name.value = user.name
   } catch (error) {
@@ -56,10 +57,10 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
-})
+}
 
 async function patchProfile(input: UpdateProfileInput) {
-  const { user } = await $fetch<{ user: ProfileUser }>('/api/profile', {
+  const { user } = await $fetch<{ user: User }>('/api/profile', {
     method: 'PATCH',
     body: input,
   })
@@ -80,6 +81,7 @@ async function submitName() {
   nameSaving.value = true
   try {
     await patchProfile(result.data)
+    name.value = profile.value?.name ?? result.data.name ?? ''
     nameSaved.value = true
   } catch (error) {
     const parsed = fromFetchError(error)
@@ -137,13 +139,17 @@ async function submitPassword() {
         <p class="text-small">{{ t('profile.subtitle') }}</p>
       </header>
 
-      <p
-        v-if="loadError"
-        role="alert"
-        class="rounded-md bg-status-danger-bg px-3 py-2 text-small text-status-danger"
-      >
-        {{ loadError }}
-      </p>
+      <div v-if="loadError" class="flex flex-col gap-2">
+        <p
+          role="alert"
+          class="rounded-md bg-status-danger-bg px-3 py-2 text-small text-status-danger"
+        >
+          {{ loadError }}
+        </p>
+        <KButton kind="secondary" size="sm" data-profile-retry @click="loadProfile">
+          {{ t('profile.retry') }}
+        </KButton>
+      </div>
       <p v-else-if="loading" role="status" class="text-small">{{ t('profile.loading') }}</p>
 
       <template v-else-if="profile">
@@ -199,7 +205,7 @@ async function submitPassword() {
             </p>
 
             <div class="flex justify-end">
-              <KButton type="submit" :disabled="nameSaving">
+              <KButton type="submit" :disabled="nameSaving || !nameDirty">
                 {{ t('profile.save') }}
               </KButton>
             </div>
@@ -232,6 +238,7 @@ async function submitPassword() {
               :label="t('profile.currentPassword')"
               :error="passwordErrors.currentPassword"
               type="password"
+              password-toggle
               name="current-password"
               autocomplete="current-password"
               enterkeyhint="next"
@@ -245,6 +252,7 @@ async function submitPassword() {
               :error="passwordErrors.newPassword"
               :hint="t('profile.newPasswordHint', AUTH_MESSAGE_PARAMS)"
               type="password"
+              password-toggle
               name="new-password"
               autocomplete="new-password"
               enterkeyhint="done"

@@ -116,7 +116,7 @@ function itemClasses(item: NavigationItem) {
       <div class="flex h-12 items-center gap-2.5">
         <NuxtLink
           to="/profile"
-          class="flex min-w-0 flex-1 items-center gap-2.5 rounded-sm transition-colors hover:bg-[#ececec]"
+          class="flex min-w-0 flex-1 items-center gap-2.5 rounded-sm transition-colors hover:bg-surface-tertiary"
         >
           <KAvatar :initials="initials" />
           <div class="flex min-w-0 flex-1 flex-col">

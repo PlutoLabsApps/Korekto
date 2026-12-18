@@ -16,6 +16,7 @@ const { sessionUser, fetchSessionMock, api } = vi.hoisted(() => ({
       data?: { fieldErrors?: Record<string, string[]> }
     },
     pending: Promise.resolve() as Promise<void>,
+    getFail: false,
     user: { id: 'u1', name: 'Jana Nováková', email: 'jana@skola.cz', role: 'teacher' as const },
   },
 }))
@@ -29,7 +30,13 @@ mockNuxtImport('useUserSession', () => () => ({
 
 registerEndpoint('/api/profile', {
   method: 'GET',
-  handler: () => ({ user: api.user }),
+  handler: (event) => {
+    if (api.getFail) {
+      setResponseStatus(event, 500)
+      return { statusCode: 500, message: 'errors.unexpected' }
+    }
+    return { user: api.user }
+  },
 })
 registerEndpoint('/api/profile', {
   method: 'PATCH',
@@ -62,6 +69,7 @@ describe('profile page', () => {
     api.requests = []
     api.patchError = null
     api.pending = Promise.resolve()
+    api.getFail = false
     api.user = { id: 'u1', name: 'Jana Nováková', email: 'jana@skola.cz', role: 'teacher' }
     sessionUser.value = { ...api.user }
     fetchSessionMock.mockReset()
@@ -102,6 +110,12 @@ describe('profile page', () => {
 
     resolvePending?.()
     await vi.waitFor(() => expect(fetchSessionMock).toHaveBeenCalledTimes(1))
+    // The saved value re-syncs the field, so the unchanged form stays disabled again.
+    await vi.waitFor(() =>
+      expect(submitButton(wrapper, 'data-profile-name-form').attributes('disabled')).toBeDefined(),
+    )
+
+    await wrapper.get('#profile-name').setValue('Jana Nováková Nová')
     await vi.waitFor(() =>
       expect(
         submitButton(wrapper, 'data-profile-name-form').attributes('disabled'),
@@ -188,5 +202,43 @@ describe('profile page', () => {
     expect(wrapper.get('[data-profile-password-saved]').text()).toBe('Heslo bylo změněno.')
     expect((wrapper.get('#profile-current-password').element as HTMLInputElement).value).toBe('')
     expect((wrapper.get('#profile-new-password').element as HTMLInputElement).value).toBe('')
+  })
+
+  it('disables name save until the name actually changes', async () => {
+    const wrapper = await mountedProfilePage()
+
+    expect(submitButton(wrapper, 'data-profile-name-form').attributes('disabled')).toBeDefined()
+    await wrapper.get('#profile-name').setValue('Jana Nováková Nová')
+    expect(submitButton(wrapper, 'data-profile-name-form').attributes('disabled')).toBeUndefined()
+  })
+
+  it('re-syncs the name field with the trimmed server value after saving', async () => {
+    const wrapper = await mountedProfilePage()
+    await wrapper.get('#profile-name').setValue('  Jana Nováková Nová  ')
+    await wrapper.get('form[data-profile-name-form]').trigger('submit')
+    await vi.waitFor(() => expect(wrapper.find('[data-profile-name-saved]').exists()).toBe(true))
+
+    expect((wrapper.get('#profile-name').element as HTMLInputElement).value).toBe(
+      'Jana Nováková Nová',
+    )
+  })
+
+  it('offers a retry after a load failure', async () => {
+    api.getFail = true
+    const wrapper = await mountSuspended(ProfilePage)
+    await vi.waitFor(() => expect(wrapper.find('[data-profile-retry]').exists()).toBe(true))
+    expect(wrapper.get('[role="alert"]').text()).toContain('Něco se pokazilo')
+
+    api.getFail = false
+    await wrapper.get('[data-profile-retry]').trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('#profile-name').exists()).toBe(true))
+  })
+
+  it('toggles password visibility on the profile password fields', async () => {
+    const wrapper = await mountedProfilePage()
+
+    expect(wrapper.get('#profile-new-password').attributes('type')).toBe('password')
+    await wrapper.get('[data-toggle-password="profile-new-password"]').trigger('click')
+    expect(wrapper.get('#profile-new-password').attributes('type')).toBe('text')
   })
 })
