@@ -36,17 +36,17 @@ Configure SSH key authentication for `korekto`. Disable password authentication 
 
 Open **Settings → Secrets and variables → Actions → New repository secret**. Add these secrets:
 
-| Secret                     | Value                                                             |
-| -------------------------- | ----------------------------------------------------------------- |
-| `ENV_FILE`                 | The complete multiline contents of the production `.env` file     |
-| `DEV_ENV_FILE`             | The complete multiline contents of the development stack's `.env` |
-| `HETZNER_HOST`             | Server IP address or SSH hostname                                 |
-| `HETZNER_USERNAME`         | `korekto`                                                         |
-| `HETZNER_SSH_KEY`          | Private SSH key for `korekto`, including its header and footer    |
-| `HETZNER_SSH_PORT`         | SSH port; optional, defaults to `22`                              |
-| `HETZNER_HOST_FINGERPRINT` | SHA256 fingerprint of the server's Ed25519 host key               |
-| `GHCR_USERNAME`            | GitHub user or organization used to read GHCR                     |
-| `GHCR_READ_TOKEN`          | GitHub token with `read:packages` for the GHCR image              |
+| Secret                     | Value                                                                                                                                                                                       |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ENV_FILE`                 | The complete multiline contents of the production `.env` file                                                                                                                               |
+| `DEV_ENV_FILE`             | The complete multiline contents of the development stack's `.env`                                                                                                                           |
+| `HETZNER_HOST`             | Server IP address or SSH hostname                                                                                                                                                           |
+| `HETZNER_USERNAME`         | `korekto`                                                                                                                                                                                   |
+| `HETZNER_SSH_KEY`          | Private SSH key for `korekto`, including its header and footer                                                                                                                              |
+| `HETZNER_SSH_PORT`         | SSH port; optional, defaults to `22`                                                                                                                                                        |
+| `HETZNER_HOST_FINGERPRINT` | SHA256 fingerprint of the server's Ed25519 host key                                                                                                                                         |
+| `GHCR_USERNAME`            | GitHub user or organization used to read GHCR                                                                                                                                               |
+| `GHCR_READ_TOKEN`          | Optional; token with `read:packages` for manual pulls outside a deploy run. When unset, the deploy logs the server in with the workflow's own token (`packages: write`, valid for the run). |
 
 Both stacks SSH to the same server with the same `HETZNER_*` and `GHCR_*` secrets, so `DEV_ENV_FILE` is the only extra secret. Without it, the **Deploy development** run fails before building.
 
@@ -179,7 +179,7 @@ Rolling back the image does not roll back database migrations. It is safe when t
 
   The development stack has its own database: run the same command from `/opt/korekto-dev` with `-f compose.dev.yaml` added, and update `DEV_ENV_FILE`.
 
-- **GHCR pull token:** create a replacement token, update `GHCR_READ_TOKEN`, deploy, verify the pull, then revoke the old token.
+- **GHCR pull token:** optional. With `GHCR_READ_TOKEN` unset, every deployment logs the server in with the workflow's own token (valid for the run), so pulls never depend on a rotated secret. Set a classic PAT with `read:packages` only when you need to pull on the server manually between deployments, and rotate it then.
 - **SSH key:** add the new public key to `korekto`'s `authorized_keys`, update `HETZNER_SSH_KEY`, run a manual deployment, then remove the old public key.
 - **Host key changed:** verify the new fingerprint out of band before updating `HETZNER_HOST_FINGERPRINT`. Never bypass host verification to make a deployment pass.
 
@@ -187,6 +187,6 @@ Rolling back the image does not roll back database migrations. It is safe when t
 
 - **A deploy workflow never starts, with no run and no error:** GitHub only registers and triggers workflows whose file exists on the **default branch** (`main`), for both `workflow_run` and `workflow_dispatch`. A workflow that lives only on `development` is invisible to both triggers. `gh workflow list` or the Actions sidebar shows which workflows are registered; if yours is missing, merge its file into `main`.
 - **Application port already in use:** identify the owner with `sudo ss -ltnp '( sport = :3000 )'` and `docker ps --filter publish=3000`. Stop or reconfigure only a service you have confirmed is no longer needed, or set a different `APP_PORT`.
-- **Image pull denied:** check GHCR package permissions, `GHCR_USERNAME`, and the token's `read:packages` scope.
+- **Image pull denied:** check GHCR package permissions, `GHCR_USERNAME`, and the token's `read:packages` scope (an unset `GHCR_READ_TOKEN` falls back to the workflow's own run token).
 - **Health check timeout:** inspect `docker compose -f compose.yaml -f compose.prod.yaml logs app db`. `Migrations failed` or a 503 from `/api/health` points to the database. Confirm that `APP_PORT` in `.env` matches the port used by the health check.
 - **SSH fingerprint mismatch:** investigate the host identity first; update the secret only after confirming an intentional host-key change.
