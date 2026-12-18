@@ -6,6 +6,7 @@ import {
   criteriaReplaceSchema,
   updateAssignmentSchema,
   type AssignmentCriterionInput,
+  type UpdateAssignmentInput,
 } from '#shared/utils/assignments'
 import type { AssignmentDto, ClassDto, CriteriaRow } from '~/composables/useAssignments'
 import type { FieldErrors } from '~/composables/useApiError'
@@ -36,10 +37,12 @@ const gradingNotes = ref('')
 const dueAt = ref('')
 const maxPoints = ref('')
 const criteriaRows = ref<CriteriaRow[]>([])
+const criteriaInitial = ref('')
 const classes = ref<ClassDto[]>([])
 const formError = ref<string | null>(null)
 const fieldErrors = ref<FieldErrors>({})
 const pending = ref(false)
+const classesLoading = ref(false)
 
 const isEdit = computed(() => Boolean(props.assignment))
 const assignmentId = computed(() => props.assignment?.id ?? '')
@@ -81,6 +84,7 @@ function fillFromAssignment(assignment: AssignmentDto) {
   dueAt.value = toDatetimeLocal(assignment.dueAt)
   maxPoints.value = String(assignment.maxPoints)
   criteriaRows.value = toCriteriaRows(assignment.criteria)
+  criteriaInitial.value = JSON.stringify(criterionPayload())
   formError.value = null
   fieldErrors.value = {}
 }
@@ -95,8 +99,13 @@ watch(
     }
     resetForm()
     if (classes.value.length === 0) {
-      const { classes: fetched } = await $fetch<{ classes: ClassDto[] }>('/api/classes')
-      classes.value = fetched
+      classesLoading.value = true
+      try {
+        const { classes: fetched } = await $fetch<{ classes: ClassDto[] }>('/api/classes')
+        classes.value = fetched
+      } finally {
+        classesLoading.value = false
+      }
     }
     classId.value = classes.value[0]?.id ?? ''
   },
@@ -153,11 +162,32 @@ async function submit() {
   pending.value = true
   try {
     if (isEdit.value) {
-      await $fetch(`/api/assignments/${assignmentId.value}`, { method: 'PATCH', body: scalars })
-      await $fetch(`/api/assignments/${assignmentId.value}/criteria`, {
-        method: 'PUT',
-        body: { criteria },
-      })
+      // The rubric becomes immutable once referenced (T24+), so an edit must not
+      // replace an unchanged rubric; maxPoints then travels with the replaced one
+      // so the sum invariant is validated against the new value in one transaction.
+      const criteriaChanged = JSON.stringify(criterionPayload()) !== criteriaInitial.value
+      const patchBody: UpdateAssignmentInput = {
+        title: scalars.title,
+        description: scalars.description,
+        gradingNotes: scalars.gradingNotes,
+        dueAt: scalars.dueAt,
+      }
+      // A non-empty rubric already fails the client-side sum check when maxPoints
+      // changes, so a PATCH-carried maxPoints only ever applies to an empty rubric.
+      if (
+        !criteriaChanged &&
+        props.assignment &&
+        scalars.maxPoints !== props.assignment.maxPoints
+      ) {
+        patchBody.maxPoints = scalars.maxPoints
+      }
+      await $fetch(`/api/assignments/${assignmentId.value}`, { method: 'PATCH', body: patchBody })
+      if (criteriaChanged) {
+        await $fetch(`/api/assignments/${assignmentId.value}/criteria`, {
+          method: 'PUT',
+          body: { criteria, maxPoints: scalars.maxPoints },
+        })
+      }
       emit('close')
       emit('saved')
       return
@@ -168,7 +198,10 @@ async function submit() {
       {
         method: 'POST',
         body: {
-          ...scalars,
+          title: scalars.title,
+          description: scalars.description,
+          gradingNotes: scalars.gradingNotes,
+          maxPoints: scalars.maxPoints,
           ...(scalars.dueAt ? { dueAt: scalars.dueAt } : {}),
           ...(criteria.length > 0 ? { criteria } : {}),
         },
@@ -264,7 +297,11 @@ async function submit() {
     </form>
     <template #footer>
       <KButton kind="ghost" @click="emit('close')">{{ t('common.cancel') }}</KButton>
-      <KButton type="submit" form="create-assignment-form" :disabled="pending">
+      <KButton
+        type="submit"
+        form="create-assignment-form"
+        :disabled="pending || (!isEdit && classesLoading)"
+      >
         {{ isEdit ? t('assignments.saveChanges') : t('teacher.createAssignment') }}
       </KButton>
     </template>

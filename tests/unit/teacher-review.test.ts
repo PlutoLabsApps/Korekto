@@ -218,7 +218,7 @@ describe('teacher assignment detail', () => {
     }
   })
 
-  it('opens the edit dialog prefilled from the API and saves via PATCH + PUT criteria', async () => {
+  it('opens the edit dialog prefilled from the API and saves a title-only edit via PATCH', async () => {
     const wrapper = await mountSuspended(TeacherAssignmentPage, { attachTo: document.body })
 
     await wrapper.get('[data-edit-assignment]').trigger('click')
@@ -245,16 +245,8 @@ describe('teacher assignment detail', () => {
       description: 'Vypočítejte strany.',
       gradingNotes: 'Boduj postup.',
       dueAt: '2027-03-14T12:00:00.000Z',
-      maxPoints: 20,
     })
-    expect(api.criteriaReplaces).toEqual([
-      {
-        criteria: [
-          { name: 'Úloha 1', description: 'Jednoduchá rovnice', maxPoints: 10, position: 1 },
-          { name: 'Úloha 2', description: '', maxPoints: 10, position: 2 },
-        ],
-      },
-    ])
+    expect(api.criteriaReplaces).toEqual([])
     await vi.waitFor(() => expect(wrapper.find('dialog').attributes('open')).toBeUndefined())
   })
 

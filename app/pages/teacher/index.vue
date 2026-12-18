@@ -103,7 +103,7 @@ useHead({ title: () => t('teacher.dashboard.title') })
           {{ t('errors.unexpected') }}
         </p>
         <AppSectionHeader :title="t('teacher.activeAssignments')">
-          <KButton class="hidden lg:inline-flex" @click="createOpen = true">
+          <KButton class="hidden lg:inline-flex" data-new-assignment @click="createOpen = true">
             <template #leading>
               <Plus :size="16" :stroke-width="2" aria-hidden="true" />
             </template>

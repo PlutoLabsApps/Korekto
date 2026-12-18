@@ -224,6 +224,7 @@
     "deleteAssignment": "Smazat zadání",
     "deleteConfirm": "Opravdu smazat zadání?",
     "noCriteria": "Zadání nemá žádná kritéria.",
+    "loading": "Načítání zadání…",
     "criteriaTitle": "Kritéria",
     "criteriaAdd": "Přidat kritérium",
     "criteriaName": "Název kritéria",

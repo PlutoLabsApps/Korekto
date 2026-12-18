@@ -224,6 +224,7 @@
     "deleteAssignment": "Delete assignment",
     "deleteConfirm": "Delete this assignment?",
     "noCriteria": "This assignment has no criteria.",
+    "loading": "Loading assignment…",
     "criteriaTitle": "Criteria",
     "criteriaAdd": "Add criterion",
     "criteriaName": "Criterion name",

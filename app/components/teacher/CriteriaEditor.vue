@@ -7,7 +7,7 @@ import KHint from '../ui/KHint.vue'
 import KIconButton from '../ui/KIconButton.vue'
 
 const props = defineProps<{
-  maxPoints: string
+  maxPoints: string | number
 }>()
 
 const rows = defineModel<CriteriaRow[]>({ required: true })
