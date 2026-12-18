@@ -105,7 +105,7 @@ export async function loadSubmissionContext(
 ): Promise<SubmissionContext | null> {
   const db = useDb()
   const submission = await db.query.submissions.findFirst({
-    where: eq(submissions.id, submissionId),
+    where: and(eq(submissions.id, submissionId), isNull(submissions.deletedAt)),
   })
   if (!submission) return null
 
