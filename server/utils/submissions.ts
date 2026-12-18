@@ -150,7 +150,13 @@ export function decodeSubmissionCursor(value: string): SubmissionCursor | null {
 }
 
 export function isUniqueViolation(error: unknown): boolean {
-  return (
-    typeof error === 'object' && error !== null && (error as { code?: unknown }).code === '23505'
-  )
+  // Drizzle wraps driver errors in DrizzleQueryError; the SQLSTATE lives on the cause.
+  const seen = new Set<unknown>()
+  let current: unknown = error
+  while (typeof current === 'object' && current !== null && !seen.has(current)) {
+    seen.add(current)
+    if ((current as { code?: unknown }).code === '23505') return true
+    current = (current as { cause?: unknown }).cause
+  }
+  return false
 }
