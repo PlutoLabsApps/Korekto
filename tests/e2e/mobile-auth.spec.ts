@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test'
-import { primeLocale, registerUser, trackErrors } from './helpers'
+import { primeLocale, registerUser, trackErrors, waitServerReady } from './helpers'
+
+test.beforeAll(async () => {
+  await waitServerReady()
+})
 
 test.describe('mobile auth shell', () => {
   test('teacher registers and reaches the dashboard through the mobile shell', async ({

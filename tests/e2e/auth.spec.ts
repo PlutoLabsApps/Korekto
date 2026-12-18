@@ -1,5 +1,17 @@
 import { expect, test } from '@playwright/test'
-import { login, logout, primeLocale, registerUser, trackErrors, waitForApp } from './helpers'
+import {
+  login,
+  logout,
+  primeLocale,
+  registerUser,
+  trackErrors,
+  waitServerReady,
+  waitForApp,
+} from './helpers'
+
+test.beforeAll(async () => {
+  await waitServerReady()
+})
 
 test.describe('auth', () => {
   test('teacher registers, reaches the dashboard, logs out and logs back in', async ({

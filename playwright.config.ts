@@ -3,6 +3,18 @@ import { defineConfig, devices } from '@playwright/test'
 const PORT = 3020
 const BASE_URL = `http://127.0.0.1:${PORT}`
 
+// Worktrees and clean clones have no `.env`; mirror the compose.yaml defaults instead of
+// baking one machine's password into Git.
+try {
+  process.loadEnvFile('.env')
+} catch {
+  // Optional: the compose defaults below cover a fresh setup.
+}
+
+const databaseUrl =
+  process.env.NUXT_DATABASE_URL ??
+  `postgres://${process.env.POSTGRES_USER ?? 'korekto'}:${process.env.POSTGRES_PASSWORD ?? 'korekto'}@localhost:${process.env.DB_PORT ?? '5432'}/${process.env.POSTGRES_DB ?? 'korekto'}`
+
 export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 60_000,
@@ -14,7 +26,7 @@ export default defineConfig({
   use: {
     baseURL: BASE_URL,
     screenshot: 'only-on-failure',
-    trace: 'on-first-retry',
+    trace: 'retain-on-failure',
   },
   projects: [
     {
@@ -40,8 +52,7 @@ export default defineConfig({
     env: {
       // `nuxt dev` reads NUXT_PORT; APP_PORT only configures the Docker compose stacks.
       NUXT_PORT: String(PORT),
-      NUXT_DATABASE_URL:
-        'postgres://korekto:EvBKg1FJ8CX0ZRErwxRaH8BnJmB7s6kt@localhost:5432/korekto',
+      NUXT_DATABASE_URL: databaseUrl,
     },
   },
 })

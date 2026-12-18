@@ -11,6 +11,8 @@ export interface TestUser {
 
 const PASSWORD = 'e2e-passw0rd'
 const RUN_STAMP = Date.now()
+// Per-worker index: two workers starting in the same millisecond must not collide.
+const WORKER_INDEX = process.env.TEST_WORKER_INDEX ?? '0'
 let sequence = 0
 
 function nextId(): number {
@@ -19,15 +21,15 @@ function nextId(): number {
 }
 
 export function uniqueEmail(role: Role): string {
-  return `e2e-${RUN_STAMP}-${nextId()}-${role}@example.com`
+  return `e2e-${RUN_STAMP}-${WORKER_INDEX}-${nextId()}-${role}@example.com`
 }
 
 // Playwright browsers send Accept-Language: en-US, which would win locale detection
 // over the app default; the cookie pins SSR and browser to the same locale.
+const BASE_URL = process.env.E2E_BASE_URL ?? 'http://127.0.0.1:3020'
+
 export async function primeLocale(page: Page, locale: 'cs' | 'en' = 'cs'): Promise<void> {
-  await page
-    .context()
-    .addCookies([{ name: 'korekto_locale', value: locale, domain: '127.0.0.1', path: '/' }])
+  await page.context().addCookies([{ name: 'korekto_locale', value: locale, url: BASE_URL }])
 }
 
 // Dev mode SSRs the page before hydrating it; Vue tags hydrated roots with
@@ -79,8 +81,10 @@ const KNOWN_NOISE = [
   /devtools/i,
   /__vite_ping/,
   /WebSocket/i,
-  // Nuxt dev error-overlay channel aborts when the route changes.
-  /__nuxt_dev__\/error/,
+  // Nuxt dev channels (error overlay, progress) and route-change navigation aborts
+  // fire on every transition; they are dev-server artifacts, not app errors.
+  /__nuxt_dev__\/(error|progress)/,
+  /net::ERR_ABORTED/,
 ]
 
 export function trackErrors(
@@ -109,5 +113,25 @@ export function trackErrors(
       const real = errors.filter((entry) => !noise.some((pattern) => pattern.test(entry)))
       expect(real, `Unexpected browser errors:\n${real.join('\n')}`).toEqual([])
     },
+  }
+}
+
+// Nuxt dev binds its port before the first compile finishes (503s until ready);
+// specs gate on this so first-attempt runs see a warm server.
+export async function waitServerReady(): Promise<void> {
+  const deadline = Date.now() + 180_000
+  for (;;) {
+    try {
+      const response = await fetch(`${BASE_URL}/api/health`)
+      if (response.ok) {
+        return
+      }
+    } catch {
+      // Server not listening yet.
+    }
+    if (Date.now() > deadline) {
+      throw new Error('E2E dev server did not become ready in time')
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500))
   }
 }

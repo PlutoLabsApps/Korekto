@@ -51,6 +51,7 @@
     "@nuxt/test-utils": "^4.4.0",
     "@playwright/test": "^1.66.0",
     "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.6",
     "@vue/test-utils": "^2.6.0",
     "drizzle-kit": "^0.31.11",
     "eslint": "^10.15.0",

@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test'
-import { primeLocale, registerUser, trackErrors, waitForApp } from './helpers'
+import { primeLocale, registerUser, trackErrors, waitServerReady, waitForApp } from './helpers'
+
+test.beforeAll(async () => {
+  await waitServerReady()
+})
 
 test.describe('locale', () => {
   test('language switcher changes the chrome and survives a reload', async ({ page }, testInfo) => {
