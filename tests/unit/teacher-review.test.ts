@@ -1,4 +1,6 @@
-import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { readBody } from 'h3'
+import { nextTick } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import TeacherAssignmentPage from '../../app/pages/teacher/assignments/[id].vue'
 import TeacherReviewPage from '../../app/pages/teacher/assignments/[id]/review/[submissionId].vue'
@@ -21,19 +23,90 @@ mockNuxtImport('useUserSession', () => () => ({
   clear: vi.fn(),
 }))
 
+const ASSIGNMENT_DTO = {
+  id: 'pythagorova-veta',
+  classId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  className: '8. A',
+  title: 'Pythagorova věta – opakování',
+  description: 'Vypočítejte strany.',
+  gradingNotes: 'Boduj postup.',
+  dueAt: '2027-03-14T12:00:00Z',
+  maxPoints: 20,
+  criteria: [
+    {
+      id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+      name: 'Úloha 1',
+      description: 'Jednoduchá rovnice',
+      maxPoints: 10,
+      position: 1,
+    },
+    {
+      id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+      name: 'Úloha 2',
+      description: '',
+      maxPoints: 10,
+      position: 2,
+    },
+  ],
+  submittedCount: 24,
+  createdAt: '2026-03-01T00:00:00Z',
+  updatedAt: '2026-03-01T00:00:00Z',
+}
+
+const api = vi.hoisted(() => ({
+  assignment: null as null | (typeof ASSIGNMENT_DTO & { title?: string }),
+  patches: [] as Record<string, unknown>[],
+  criteriaReplaces: [] as Record<string, unknown>[],
+  deleted: false,
+}))
+
+registerEndpoint('/api/assignments/pythagorova-veta', {
+  handler: async (event) => {
+    if (event.method === 'DELETE') {
+      api.deleted = true
+      return { deleted: true }
+    }
+    if (event.method === 'PATCH') {
+      const body = (await readBody(event)) as Record<string, unknown>
+      api.patches.push(body)
+      return { assignment: { ...ASSIGNMENT_DTO, ...body } }
+    }
+    return { assignment: api.assignment ?? ASSIGNMENT_DTO }
+  },
+})
+registerEndpoint('/api/assignments/pythagorova-veta/criteria', {
+  method: 'PUT',
+  handler: async (event) => {
+    api.criteriaReplaces.push((await readBody(event)) as Record<string, unknown>)
+    return { assignment: { ...ASSIGNMENT_DTO, criteria: [] } }
+  },
+})
+
 const assignmentPath = '/teacher/assignments/pythagorova-veta'
 const reviewPath = `${assignmentPath}/review/eliska-prochazkova`
 
 describe('teacher assignment detail', () => {
   beforeEach(() => {
     route.path = assignmentPath
+    api.assignment = null
+    api.patches = []
+    api.criteriaReplaces = []
+    api.deleted = false
   })
 
   it('renders exact assignment metadata, statistics, and all eight submission states', async () => {
     const wrapper = await mountSuspended(TeacherAssignmentPage)
 
     expect(wrapper.get('h1').text()).toBe('Pythagorova věta – opakování')
-    expect(wrapper.text()).toContain('8. A, max. 20 bodů, termín do 14. 3. 2025')
+    expect(wrapper.get('[data-assignment-status]').text()).toBe('Aktivní')
+    expect(wrapper.text()).toContain('8. A, max. 20 bodů, termín do 14. 3. 2027')
+
+    const criteria = wrapper.get('[data-assignment-criteria]').findAll('li')
+    expect(criteria).toHaveLength(2)
+    expect(criteria.map((item) => item.get('h3').text())).toEqual(['Úloha 1', 'Úloha 2'])
+    expect(criteria[0]!.text()).toContain('Max. bodů: 10')
+    expect(criteria[0]!.text()).toContain('Jednoduchá rovnice')
+    expect(criteria[1]!.text()).toContain('Max. bodů: 10')
     expect(assignmentStats).toEqual([
       { label: 'Odevzdáno', value: '24 z 28', hint: '4 práce chybí' },
       { label: 'Vyhodnoceno AI', value: 22, hint: '2 se zpracovávají' },
@@ -131,6 +204,10 @@ describe('teacher assignment detail', () => {
     const upload = wrapper.findAll('button').find((button) => button.text() === 'Hromadné nahrání')
     expect(upload?.attributes('disabled')).toBeUndefined()
     expect(upload?.classes()).not.toContain('opacity-50')
+    const edit = wrapper.get('[data-edit-assignment]')
+    expect(edit.text()).toBe('Upravit')
+    expect(edit.attributes('disabled')).toBeUndefined()
+    expect(wrapper.get('[data-delete-assignment]').attributes('aria-label')).toBe('Smazat zadání')
     for (const label of ['Zobrazit', 'Připomenout']) {
       const controls = wrapper.findAll('button').filter((button) => button.text() === label)
       expect(controls.length).toBeGreaterThan(0)
@@ -139,6 +216,51 @@ describe('teacher assignment detail', () => {
         expect(control.classes()).not.toContain('opacity-50')
       }
     }
+  })
+
+  it('opens the edit dialog prefilled from the API and saves a title-only edit via PATCH', async () => {
+    const wrapper = await mountSuspended(TeacherAssignmentPage, { attachTo: document.body })
+
+    await wrapper.get('[data-edit-assignment]').trigger('click')
+    await nextTick()
+
+    const dialog = wrapper.get('dialog')
+    expect(dialog.get('h2').text()).toBe('Upravit zadání')
+    expect(wrapper.get<HTMLInputElement>('#assignment-name').element.value).toBe(
+      'Pythagorova věta – opakování',
+    )
+    expect(wrapper.get<HTMLInputElement>('#assignment-points').element.value).toBe('20')
+    expect(wrapper.get<HTMLSelectElement>('#assignment-class').element.disabled).toBe(true)
+    const names = wrapper
+      .get('[data-criteria-editor]')
+      .findAll<HTMLInputElement>('ol input[type="text"]')
+    expect(names.map((input) => input.element.value)).toEqual(['Úloha 1', 'Úloha 2'])
+
+    await wrapper.get('#assignment-name').setValue('Pythagorova věta – finální')
+    await wrapper.get('form').trigger('submit')
+    await vi.waitFor(() => expect(api.patches).toHaveLength(1))
+
+    expect(api.patches[0]).toEqual({
+      title: 'Pythagorova věta – finální',
+      description: 'Vypočítejte strany.',
+      gradingNotes: 'Boduj postup.',
+      dueAt: '2027-03-14T12:00:00.000Z',
+    })
+    expect(api.criteriaReplaces).toEqual([])
+    await vi.waitFor(() => expect(wrapper.find('dialog').attributes('open')).toBeUndefined())
+  })
+
+  it('deletes the assignment after confirmation and returns to the dashboard', async () => {
+    vi.stubGlobal(
+      'confirm',
+      vi.fn(() => true),
+    )
+    const wrapper = await mountSuspended(TeacherAssignmentPage, { attachTo: document.body })
+
+    await wrapper.get('[data-delete-assignment]').trigger('click')
+    await vi.waitFor(() => expect(api.deleted).toBe(true))
+    await vi.waitFor(() => expect(navigateTo).toHaveBeenCalledWith('/teacher'))
+    vi.unstubAllGlobals()
   })
 
   it('delegates a nested review URL instead of rendering the assignment parent', async () => {

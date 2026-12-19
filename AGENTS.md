@@ -17,6 +17,8 @@ npm run format:check && npm run lint && npm run db:check && npm run typecheck &&
 
 Database: `npm run db:generate` (create a migration from the schema), `npm run db:migrate`, `npm run db:studio`.
 
+Real-browser E2E (not part of the gates): `npm run test:e2e` — Playwright against a dev server on port 3020, see `docs/e2e.md`.
+
 ## Structure
 
 - `app/`: pages, components, middleware (frontend; everything here ships to the browser)
@@ -25,7 +27,8 @@ Database: `npm run db:generate` (create a migration from the schema), `npm run d
 - `server/db/schema.ts`: all tables; `server/db/migrations/`: generated migrations
 - `shared/`: code used by both `app/` and `server/` (constants, Zod schemas, types)
 - `i18n/locales/`: `cs.json` and `en.json`
-- `docs/`: architecture, data model, API contracts, auth, database, deployment and object storage guides
+- `tests/unit/`: Vitest unit tests; `tests/e2e/`: Playwright real-browser specs
+- `docs/`: architecture, data model, API contracts, auth, database, deployment, object storage, E2E and administrator guides
 
 ## Rules
 

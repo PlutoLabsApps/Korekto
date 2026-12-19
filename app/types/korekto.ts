@@ -60,7 +60,8 @@ export interface AssignmentSummary {
   id: string
   title: string
   className: string
-  kind: 'Test' | 'Domácí úkol'
+  // Design-only concept; the data model has no kind column (see docs/data-model.md §3.3).
+  kind?: 'Test' | 'Domácí úkol'
   dueLabel: string
   dueDate: string
   submitted: number
@@ -169,4 +170,35 @@ export interface ClassAssignment {
   statusLabel: string
   tone: ChipTone
   to?: string
+}
+
+// Classes API payloads (server DTOs); dates arrive as ISO strings.
+export interface ApiClassSummary {
+  id: string
+  name: string
+  subject: string
+  schoolYear: string | null
+  archivedAt: string | null
+  studentCount: number
+}
+
+export interface ApiClassDetail {
+  id: string
+  name: string
+  subject: string
+  schoolYear: string | null
+  joinCode: string
+  joinCodeEnabled: boolean
+  archivedAt: string | null
+}
+
+export interface ApiClassMember {
+  id: string
+  studentId: string
+  name: string
+  email: string
+  role: UserRole
+  status: 'active' | 'removed'
+  joinedAt: string
+  removedAt: string | null
 }

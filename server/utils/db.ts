@@ -47,3 +47,7 @@ export async function closeDb(): Promise<void> {
   database = undefined
   await current?.end()
 }
+
+export function isUniqueViolation(error: unknown): boolean {
+  return (error as { code?: string } | undefined)?.code === '23505'
+}
