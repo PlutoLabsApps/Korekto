@@ -25,28 +25,7 @@ export interface SubmissionListResponse {
   nextCursor: string | null
 }
 
-export interface AssignmentCriterionDto {
-  id: string
-  name: string
-  description: string
-  maxPoints: number
-  position: number
-}
-
-export interface AssignmentDetailDto {
-  id: string
-  classId: string
-  className: string
-  title: string
-  description: string
-  gradingNotes?: string
-  dueAt: string | null
-  maxPoints: number
-  criteria: AssignmentCriterionDto[]
-  submittedCount: number
-  createdAt: string
-  updatedAt: string
-}
+export type { AssignmentCriterionDto, AssignmentDto } from '../composables/useAssignments'
 
 export interface ClassMemberDto {
   id: string

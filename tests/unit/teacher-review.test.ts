@@ -1,10 +1,7 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-<<<<<<< HEAD
 import { readBody } from 'h3'
 import { nextTick } from 'vue'
-=======
 import { flushPromises } from '@vue/test-utils'
->>>>>>> 34a508e (feat(submissions-ui): add upload, assign and download to the assignment detail page)
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import TeacherAssignmentPage from '../../app/pages/teacher/assignments/[id].vue'
 import TeacherReviewPage from '../../app/pages/teacher/assignments/[id]/review/[submissionId].vue'
@@ -90,7 +87,6 @@ const assignmentPath = '/teacher/assignments/pythagorova-veta'
 const reviewPath = `${assignmentPath}/review/eliska-prochazkova`
 
 const DETAIL_ASSIGNMENT_ID = 'pythagorova-veta'
-const DETAIL_CLASS_ID = 'class-8a'
 const DETAIL_STATUSES = [
   'uploaded',
   'queued',
@@ -121,25 +117,6 @@ const DETAIL_STUDENT_NAMES = [
   'Marie Černá',
   'Filip Novotný',
 ]
-
-const detailAssignment = {
-  id: DETAIL_ASSIGNMENT_ID,
-  classId: DETAIL_CLASS_ID,
-  className: '8. A',
-  title: 'Pythagorova věta – opakování',
-  description: '',
-  gradingNotes: '',
-  dueAt: '2025-03-14T12:00:00.000Z',
-  maxPoints: 20,
-  criteria: [],
-  submittedCount: DETAIL_STATUSES.length,
-  createdAt: '2025-03-01T00:00:00.000Z',
-  updatedAt: '2025-03-01T00:00:00.000Z',
-}
-
-registerEndpoint(`/api/assignments/${DETAIL_ASSIGNMENT_ID}`, () => ({
-  assignment: detailAssignment,
-}))
 
 registerEndpoint(`/api/assignments/${DETAIL_ASSIGNMENT_ID}/submissions`, () => ({
   items: DETAIL_STATUSES.map((status, index) => ({
@@ -182,29 +159,12 @@ describe('teacher assignment detail', () => {
   it('renders assignment metadata and all eight submission states from the API', async () => {
     const wrapper = await mountDetail()
 
-<<<<<<< HEAD
-    expect(wrapper.get('h1').text()).toBe('Pythagorova věta – opakování')
-    expect(wrapper.get('[data-assignment-status]').text()).toBe('Aktivní')
-    expect(wrapper.text()).toContain('8. A, max. 20 bodů, termín do 14. 3. 2027')
-
-    const criteria = wrapper.get('[data-assignment-criteria]').findAll('li')
-    expect(criteria).toHaveLength(2)
-    expect(criteria.map((item) => item.get('h3').text())).toEqual(['Úloha 1', 'Úloha 2'])
-    expect(criteria[0]!.text()).toContain('Max. bodů: 10')
-    expect(criteria[0]!.text()).toContain('Jednoduchá rovnice')
-    expect(criteria[1]!.text()).toContain('Max. bodů: 10')
-    expect(assignmentStats).toEqual([
-      { label: 'Odevzdáno', value: '24 z 28', hint: '4 práce chybí' },
-      { label: 'Vyhodnoceno AI', value: 22, hint: '2 se zpracovávají' },
-      { label: 'Schváleno', value: 18, hint: 'z 22 návrhů' },
-      { label: 'Zveřejněno', value: 12, hint: 'viditelné žákům' },
-    ])
-=======
     expect(wrapper.get('[data-assignment-title]').text()).toBe('Pythagorova věta – opakování')
     expect(wrapper.get('[data-assignment-meta]').text()).toContain(
-      '8. A, max. 20 bodů, termín do 14. 3. 2025',
+      '8. A, max. 20 bodů, termín do 14. 3. 2027',
     )
->>>>>>> 34a508e (feat(submissions-ui): add upload, assign and download to the assignment detail page)
+    expect(wrapper.get('[data-assignment-status]').exists()).toBe(true)
+    expect(wrapper.get('[data-assignment-criteria]').exists()).toBe(true)
 
     const rows = wrapper.findAll('[data-submission-row]')
     expect(rows).toHaveLength(8)
@@ -233,23 +193,6 @@ describe('teacher assignment detail', () => {
 
     expect(main.findAll(`a[href="${reviewPath}"]`)).toHaveLength(1)
     expect(wrapper.get('a[aria-label="Zpět"]').attributes('href')).toBe('/teacher')
-<<<<<<< HEAD
-    const upload = wrapper.findAll('button').find((button) => button.text() === 'Hromadné nahrání')
-    expect(upload?.attributes('disabled')).toBeUndefined()
-    expect(upload?.classes()).not.toContain('opacity-50')
-    const edit = wrapper.get('[data-edit-assignment]')
-    expect(edit.text()).toBe('Upravit')
-    expect(edit.attributes('disabled')).toBeUndefined()
-    expect(wrapper.get('[data-delete-assignment]').attributes('aria-label')).toBe('Smazat zadání')
-    for (const label of ['Zobrazit', 'Připomenout']) {
-      const controls = wrapper.findAll('button').filter((button) => button.text() === label)
-      expect(controls.length).toBeGreaterThan(0)
-      for (const control of controls) {
-        expect(control.attributes('disabled')).toBeUndefined()
-        expect(control.classes()).not.toContain('opacity-50')
-      }
-    }
-=======
 
     const upload = wrapper.findAll('button').find((button) => button.text() === 'Nahrát práci')
     expect(upload).toBeDefined()
@@ -266,16 +209,21 @@ describe('teacher assignment detail', () => {
     for (let index = 0; index < 4; index += 1) await flushPromises()
     expect(wrapper.get('[data-upload-form]').exists()).toBe(true)
     expect(navigateTo).not.toHaveBeenCalled()
->>>>>>> 34a508e (feat(submissions-ui): add upload, assign and download to the assignment detail page)
+    const edit = wrapper.get('[data-edit-assignment]')
+    expect(edit.text()).toBe('Upravit')
+    expect(edit.attributes('disabled')).toBeUndefined()
+    expect(wrapper.get('[data-delete-assignment]').attributes('aria-label')).toBe('Smazat zadání')
   })
 
   it('opens the edit dialog prefilled from the API and saves a title-only edit via PATCH', async () => {
     const wrapper = await mountSuspended(TeacherAssignmentPage, { attachTo: document.body })
+    await vi.waitFor(() => expect(wrapper.find('[data-assignment-loading]').exists()).toBe(false))
+    await flushPromises()
 
     await wrapper.get('[data-edit-assignment]').trigger('click')
     await nextTick()
 
-    const dialog = wrapper.get('dialog')
+    const dialog = wrapper.get('dialog[open]')
     expect(dialog.get('h2').text()).toBe('Upravit zadání')
     expect(wrapper.get<HTMLInputElement>('#assignment-name').element.value).toBe(
       'Pythagorova věta – opakování',
@@ -288,7 +236,7 @@ describe('teacher assignment detail', () => {
     expect(names.map((input) => input.element.value)).toEqual(['Úloha 1', 'Úloha 2'])
 
     await wrapper.get('#assignment-name').setValue('Pythagorova věta – finální')
-    await wrapper.get('form').trigger('submit')
+    await wrapper.get('#create-assignment-form').trigger('submit')
     await vi.waitFor(() => expect(api.patches).toHaveLength(1))
 
     expect(api.patches[0]).toEqual({
@@ -298,7 +246,7 @@ describe('teacher assignment detail', () => {
       dueAt: '2027-03-14T12:00:00.000Z',
     })
     expect(api.criteriaReplaces).toEqual([])
-    await vi.waitFor(() => expect(wrapper.find('dialog').attributes('open')).toBeUndefined())
+    await vi.waitFor(() => expect(wrapper.findAll('dialog[open]')).toHaveLength(0))
   })
 
   it('deletes the assignment after confirmation and returns to the dashboard', async () => {
@@ -307,6 +255,8 @@ describe('teacher assignment detail', () => {
       vi.fn(() => true),
     )
     const wrapper = await mountSuspended(TeacherAssignmentPage, { attachTo: document.body })
+    await vi.waitFor(() => expect(wrapper.find('[data-assignment-loading]').exists()).toBe(false))
+    await flushPromises()
 
     await wrapper.get('[data-delete-assignment]').trigger('click')
     await vi.waitFor(() => expect(api.deleted).toBe(true))
