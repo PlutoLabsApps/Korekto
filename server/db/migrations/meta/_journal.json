@@ -43,6 +43,13 @@
       "when": 1797621179939,
       "tag": "0005_add_ocr_extractions",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797621336800,
+      "tag": "0006_add_ai_grading",
+      "breakpoints": true
     }
   ]
 }
