@@ -81,12 +81,18 @@ NUXT_OBJECT_STORAGE_BUCKET=replace-with-your-bucket-name
 NUXT_OBJECT_STORAGE_ACCESS_KEY_ID=replace-with-your-access-key
 NUXT_OBJECT_STORAGE_SECRET_ACCESS_KEY=replace-with-your-secret-key
 
+NUXT_AI_PROVIDER=google
+NUXT_AI_MODEL=gemini-2.5-flash
+NUXT_AI_API_KEY=replace-with-your-gemini-key
+
 # OCR (optional; defaults to ces+eng with lang data bundled in the repository)
 NUXT_OCR_LANGUAGES=ces+eng
 NUXT_OCR_LANG_PATH=
 ```
 
 `NUXT_APP_SECRET` signs session cookies; the app exits on startup if it is shorter than 32 characters. Changing it logs everyone out. `POSTGRES_PASSWORD` is required; Compose refuses to start without it. Generate it with `openssl rand -hex 32`. `POSTGRES_USER` and `POSTGRES_DB` default to `korekto`, and Compose builds the app's database URL from these values, so `NUXT_DATABASE_URL` and `DB_PORT` are not needed in production.
+
+AI grading reads `NUXT_AI_PROVIDER` (`mock` deterministic provider or `google` Gemini REST; the code default is `mock`, production ships `google`), `NUXT_AI_MODEL` (default `gemini-2.5-flash`) and `NUXT_AI_API_KEY` (required for `google`; an empty key makes the provider a failed run, never a crash).
 
 All five `NUXT_OBJECT_STORAGE_*` values are required before using file storage. See [the Object Storage guide](object-storage.md) for bucket setup, credential handling, and the complete environment contract. Add these private values to the same multiline `ENV_FILE` secret; never put real values in `.env.example` or Git. Each deployment replaces `APP_IMAGE` with the full commit SHA being released. Public Nuxt values and private Object Storage settings are read at runtime.
 

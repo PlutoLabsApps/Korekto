@@ -55,7 +55,24 @@
     "submissionListLimitMax": "Počet položek na stránku může být nejvýše {listLimitMax}.",
     "submissionBatchMax": "Počet nahraných souborů najednou může být nejvýše {maxBatchFiles}.",
     "submissionCursorInvalid": "Neplatný kurzor stránkování.",
-    "submissionFileSizeMax": "Soubor překračuje maximální velikost {maxFileSizeBytes} bajtů."
+    "submissionFileSizeMax": "Soubor překračuje maximální velikost {maxFileSizeBytes} bajtů.",
+    "aiCriterionIdInvalid": "Neplatné ID kritéria.",
+    "aiCriterionNameInvalid": "Neplatný název kritéria.",
+    "aiScoreInvalid": "Neplatný počet bodů.",
+    "aiFeedbackInvalid": "Neplatná zpětná vazba.",
+    "aiConfidenceInvalid": "Neplatná jistota hodnocení.",
+    "aiScoreExceedsCriterion": "Bod překračuje maximum kritéria.",
+    "aiTotalExceedsMax": "Součet bodů překračuje maximum zadání.",
+    "aiUnknownCriterion": "Kritérium nepatří k zadání odevzdání.",
+    "aiProviderInvalid": "Neplatný poskytovatel AI.",
+    "aiModelInvalid": "Neplatný model AI.",
+    "aiRecognizedTextInvalid": "Neplatný rozpoznaný text.",
+    "aiCreatedAtInvalid": "Neplatný čas vytvoření.",
+    "aiUsageInvalid": "Neplatný počet tokenů.",
+    "aiNoConfirmedFiles": "Prace nemá žádný potvrzený soubor.",
+    "aiRejectionCodeInvalid": "Neplatný důvod zamítnutí.",
+    "aiRejectionReasonRequired": "Zadejte důvod zamítnutí.",
+    "aiRejectionReasonMax": "Důvod zamítnutí je příliš dlouhý."
   },
   "errors": {
     "invalidInput": "Neplatné údaje.",
@@ -73,7 +90,12 @@
     "ocrUnreadable": "Obrázek se nepodařilo přečíst. Nahrajte prosím ostřejší fotku nebo sken.",
     "ocrFailed": "Rozpoznávání textu selhalo. Zkuste to prosím znovu.",
     "ocrPdfUnsupported": "PDF zatím rozpoznávat nelze — nahrajte stránky jako obrázky.",
-    "ocrNoFiles": "Prace neobsahuje potvrzené obrázky k rozpoznání."
+    "ocrNoFiles": "Prace neobsahuje potvrzené obrázky k rozpoznání.",
+    "aiProviderConfig": "Poskytovatel AI není nakonfigurován.",
+    "aiTimeout": "Vyhodnocení AI vypršelo.",
+    "aiQuotaExceeded": "Byla vyčerpána kvóta AI.",
+    "aiProviderFailed": "Požadavek na poskytovatele AI selhal.",
+    "aiInvalidOutput": "Poskytovatel AI vrátil nečitelný výsledek."
   },
   "nav": {
     "login": "Přihlásit se",
@@ -343,7 +365,17 @@
     },
     "type": "Typ",
     "kindTest": "Test",
-    "kindHomework": "Domácí úkol"
+    "kindHomework": "Domácí úkol",
+    "approve": "Schválit",
+    "approveConfirmTitle": "Schválit výsledek?",
+    "approveConfirmBody": "AI návrh i s navrženými body se schválí a práce přejde do stavu Schváleno.",
+    "approveConfirmSubmit": "Schválit výsledek",
+    "rejectDialogTitle": "Zamítnout práci",
+    "rejectCode": "Důvod zamítnutí",
+    "rejectReason": "Popis pro žáka",
+    "rejectSubmit": "Zamítnout",
+    "approvedBanner": "Výsledek byl schválen.",
+    "rejectedBanner": "Práce byla zamítnuta."
   },
   "student": {
     "greeting": "Ahoj, {name}",
@@ -413,5 +445,23 @@
     "title": "Přehled",
     "greeting": "Dobrý den, {name}.",
     "role": "Vaše role: {role}"
+  },
+  "ai": {
+    "uncertain": "Nejisto",
+    "confident": "Spolehlivé",
+    "lowConfidence": "Model označil tento návrh za nejistý.",
+    "recognizedText": "Rozpoznaný text",
+    "overallFeedback": "Souhrnná zpětná vazba AI",
+    "criteria": "Návrhy bodů podle kritérií",
+    "runVersion": "Pokus {version}",
+    "empty": "AI hodnocení zatím pro tuto práci neběhalo.",
+    "grade": "Spustit AI hodnocení",
+    "reGrade": "Znovu vyhodnotit AI",
+    "gradeSuccess": "AI hodnocení bylo dokončeno."
+  },
+  "rejectionCode": {
+    "file_quality": "Kvalita souboru",
+    "wrong_assignment": "Špatné zadání",
+    "evaluation": "Hodnocení"
   }
 }

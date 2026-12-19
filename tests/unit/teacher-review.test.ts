@@ -2,10 +2,10 @@ import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-uti
 import { readBody } from 'h3'
 import { nextTick } from 'vue'
 import { flushPromises } from '@vue/test-utils'
+import { readBody } from 'h3'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import TeacherAssignmentPage from '../../app/pages/teacher/assignments/[id].vue'
 import TeacherReviewPage from '../../app/pages/teacher/assignments/[id]/review/[submissionId].vue'
-import { reviewFixture } from '../../app/fixtures/teacher'
 
 const route = vi.hoisted(() => ({
   path: '/teacher/assignments/pythagorova-veta',
@@ -282,101 +282,257 @@ describe('teacher assignment detail', () => {
   })
 })
 
+const REVIEW_ASSIGNMENT_ID = 'review-assignment'
+const REVIEW_SUBMISSION_ID = 'review-submission'
+const reviewAssignmentPath = `/teacher/assignments/${REVIEW_ASSIGNMENT_ID}`
+const reviewSubmissionPath = `${reviewAssignmentPath}/review/${REVIEW_SUBMISSION_ID}`
+
+const reviewApi = vi.hoisted(() => ({
+  gradeCalls: 0,
+  approveBodies: [] as unknown[],
+  rejectBodies: [] as unknown[],
+  approveFails: false,
+  status: 'needs_review' as string,
+  runVersion: 2,
+}))
+
+const reviewRun = (version: number) => ({
+  id: `review-run-${version}`,
+  submissionId: REVIEW_SUBMISSION_ID,
+  version,
+  provider: 'mock',
+  model: 'mock-deterministic',
+  status: 'succeeded',
+  recognizedText: 'Synthetic text extraction (prototype; real OCR arrives with #22).',
+  overallFeedback: 'Deterministic mock grading: 9 of 20 points suggested across 2 criteria.',
+  promptTokens: 0,
+  completionTokens: 0,
+  estimatedCostCents: 0,
+  latencyMs: 3,
+  errorCode: null,
+  createdAt: '2026-12-18T10:00:00.000Z',
+  criteria: [
+    {
+      criterionId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+      name: 'Úloha 1',
+      maxPoints: 10,
+      score: 8.5,
+      feedback: 'Mock suggestion for "Úloha 1": 8.5 of 10 points.',
+      uncertain: false,
+      uncertaintyReason: null,
+    },
+    {
+      criterionId: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+      name: 'Úloha 2',
+      maxPoints: 10,
+      score: 0.5,
+      feedback: 'Mock suggestion for "Úloha 2": 0.5 of 10 points.',
+      uncertain: true,
+      uncertaintyReason: 'ai.lowConfidence',
+    },
+  ],
+})
+
+registerEndpoint(`/api/assignments/${REVIEW_ASSIGNMENT_ID}`, () => ({
+  assignment: {
+    id: REVIEW_ASSIGNMENT_ID,
+    classId: 'class-8a',
+    className: '8. A',
+    title: 'Pythagorova věta',
+    description: '',
+    gradingNotes: '',
+    dueAt: null,
+    maxPoints: 20,
+    criteria: [
+      {
+        id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+        name: 'Úloha 1',
+        description: '',
+        maxPoints: 10,
+        position: 1,
+      },
+      {
+        id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+        name: 'Úloha 2',
+        description: '',
+        maxPoints: 10,
+        position: 2,
+      },
+    ],
+    submittedCount: 1,
+    createdAt: '2026-03-01T00:00:00.000Z',
+    updatedAt: '2026-03-01T00:00:00.000Z',
+  },
+}))
+
+registerEndpoint(`/api/assignments/${REVIEW_ASSIGNMENT_ID}/submissions`, () => ({
+  items: [
+    {
+      id: REVIEW_SUBMISSION_ID,
+      assignmentId: REVIEW_ASSIGNMENT_ID,
+      studentId: 'student-1',
+      studentName: 'Eliška Procházková',
+      status: reviewApi.status,
+      createdAt: '2026-12-18T09:00:00.000Z',
+      updatedAt: '2026-12-18T09:00:00.000Z',
+      files: [
+        {
+          id: 'file-1',
+          originalFilename: 'prace.png',
+          mimeType: 'image/png',
+          sizeBytes: 32,
+          pageOrder: 1,
+          confirmedAt: '2026-12-18T09:01:00.000Z',
+        },
+      ],
+    },
+  ],
+  nextCursor: null,
+}))
+
+registerEndpoint(`/api/submissions/${REVIEW_SUBMISSION_ID}/ai-runs`, () => ({
+  items: [reviewRun(reviewApi.runVersion)],
+}))
+
+registerEndpoint(`/api/submissions/${REVIEW_SUBMISSION_ID}/grade`, async () => {
+  reviewApi.gradeCalls += 1
+  reviewApi.runVersion += 1
+  reviewApi.status = 'needs_review'
+  return { run: reviewRun(reviewApi.runVersion) }
+})
+
+registerEndpoint(`/api/submissions/${REVIEW_SUBMISSION_ID}/approve`, async (event) => {
+  reviewApi.approveBodies.push(await readBody(event))
+  if (reviewApi.approveFails) {
+    return new Response(
+      JSON.stringify({ statusCode: 409, message: 'errors.invalidStateTransition' }),
+      {
+        status: 409,
+        headers: { 'content-type': 'application/json' },
+      },
+    )
+  }
+  reviewApi.status = 'approved'
+  return {
+    submission: {
+      id: REVIEW_SUBMISSION_ID,
+      status: 'approved',
+      approvedAt: '2026-12-18T10:05:00.000Z',
+    },
+  }
+})
+
+registerEndpoint(`/api/submissions/${REVIEW_SUBMISSION_ID}/reject`, async (event) => {
+  reviewApi.rejectBodies.push(await readBody(event))
+  reviewApi.status = 'rejected'
+  return {
+    submission: {
+      id: REVIEW_SUBMISSION_ID,
+      status: 'rejected',
+      rejectionCode: 'wrong_assignment',
+      rejectionReason: 'Špatná úloha.',
+    },
+  }
+})
+
+async function flushReview(wrapper: Awaited<ReturnType<typeof mountSuspended>>) {
+  for (let index = 0; index < 6; index += 1) await flushPromises(wrapper)
+}
+
+async function mountReview() {
+  const wrapper = await mountSuspended(TeacherReviewPage, { attachTo: document.body })
+  await flushReview(wrapper)
+  return wrapper
+}
+
 describe('teacher AI review', () => {
   beforeEach(() => {
-    route.path = reviewPath
+    route.path = reviewSubmissionPath
+    route.params = { id: REVIEW_ASSIGNMENT_ID, submissionId: REVIEW_SUBMISSION_ID }
+    reviewApi.gradeCalls = 0
+    reviewApi.approveBodies = []
+    reviewApi.rejectBodies = []
+    reviewApi.approveFails = false
+    reviewApi.status = 'needs_review'
+    reviewApi.runVersion = 2
   })
 
-  it('renders exact review feedback, evaluation metadata, and both uncertainties', async () => {
-    const wrapper = await mountSuspended(TeacherReviewPage)
+  it('renders the latest AI run with criteria, confidence chips and the status chip', async () => {
+    const wrapper = await mountReview()
     const panel = wrapper.get('[data-review-panel]')
 
-    expect(reviewFixture.feedback).toBe(
-      'Správně jsi určila přeponu a odvěsny. V úloze 3 ti chybí odmocnění výsledku, proto je délka strany b nepřesná. Postup je ale správný a body za metodu přiznávám.',
-    )
-    expect(reviewFixture.mobileFeedback).toBe(
-      'Správně jsi určila přeponu a odvěsny. V úloze 3 chybí odmocnění, délka strany b je nepřesná.',
-    )
-    expect(panel.get('[data-desktop-feedback]').text()).toBe(reviewFixture.feedback)
-    expect(panel.get('[data-mobile-feedback]').text()).toBe(reviewFixture.mobileFeedback)
-    expect(panel.text()).toContain('Navrhované body')
-    expect(panel.text()).toContain('16')
-    expect(panel.text()).toContain('/ 20 bodů')
-    expect(panel.get('[data-desktop-evaluation]').text()).toBe(
-      'Vyhodnoceno 12. 3. 14:05, model GPT-5',
-    )
-    expect(panel.get('[data-mobile-evaluation]').text()).toBe('Vyhodnoceno 12. 3. 14:05 · GPT-5')
-    expect(panel.text()).toContain(
-      'Hodnocení vytvořené AI je pouze návrh. Před zveřejněním ho zkontrolujte a upravte.',
-    )
-    expect(panel.findAll('[data-uncertainty]')).toHaveLength(2)
-    expect(panel.findAll('[data-uncertainty]').map((item) => item.text())).toEqual([
-      'Úloha 3 – nejisté znaménko u odmocninyAI si není jistá přepisem, ověřte v originále.',
-      'Úloha 2 – přeškrtnutý výpočetZkontrolujte, zda hodnotit přeškrtnutou část.',
-    ])
-    expect(panel.classes()).toContain('lg:w-[400px]')
-    expect(panel.classes()).toContain('mt-3')
-    expect(panel.classes()).toContain('lg:mt-0')
-    expect(panel.classes()).toContain('bg-transparent')
-    expect(panel.classes()).toContain('lg:bg-surface-primary')
-    expect(panel.classes()).not.toContain('bg-surface-primary')
-    expect(wrapper.get('[data-review-actions]').classes()).not.toContain('mt-1')
-  })
-
-  it('renders the document asset and responsive approval and back destinations', async () => {
-    const wrapper = await mountSuspended(TeacherReviewPage)
-
-    const image = wrapper.get('img')
-    expect(image.attributes('alt')).toBe('Naskenovaná žákovská práce')
-    expect(image.attributes('src')).toContain('homework')
-    expect(wrapper.get('[data-file-name]').text()).toBe('prochazkova_test.jpg')
-    expect(wrapper.get('[data-desktop-approve]').attributes('href')).toBe(assignmentPath)
-    expect(wrapper.get('[data-mobile-approve]').attributes('href')).toBe('/teacher')
+    expect(panel.get('[data-run-badge]').text()).toContain('mock · mock-deterministic')
+    expect(panel.get('[data-run-version]').text()).toBe('Pokus 2')
+    expect(panel.get('[data-status-chip]').text()).toBe('Ke kontrole')
+    expect(panel.get('[data-recognized-text]').text()).toContain('Synthetic text extraction')
+    const criteria = panel.findAll('[data-criterion]')
+    expect(criteria).toHaveLength(2)
+    expect(criteria[0]!.get('[data-criterion-score]').text()).toBe('8.5 / 10')
+    expect(criteria[0]!.get('[data-confidence-chip]').text()).toBe('Spolehlivé')
+    expect(criteria[1]!.get('[data-confidence-chip]').text()).toBe('Nejisto')
+    expect(criteria[1]!.text()).toContain('Model označil tento návrh za nejistý.')
+    expect(panel.get('[data-overall-feedback]').text()).toContain('Deterministic mock grading')
+    expect(wrapper.get('[data-app-topbar]').text()).toContain('1 z 1')
     expect(wrapper.get('[data-app-topbar] a[aria-label="Zpět na zadání"]').attributes('href')).toBe(
-      assignmentPath,
+      reviewAssignmentPath,
     )
-    expect(wrapper.get('[data-mobile-nav] a[aria-label="Zpět"]').attributes('href')).toBe(
-      '/teacher',
-    )
-    expect(wrapper.get('[data-mobile-subtitle]').text()).toBe('Eliška Procházková · 3 z 24')
-    expect(wrapper.get('[data-app-topbar]').text()).toContain('3 z 24')
-    expect(wrapper.get('[data-app-topbar]').text()).toContain('AI návrh')
+    expect(wrapper.get('[data-file-name]').text()).toBe('prace.png')
   })
 
-  it('provides a visible-on-focus bypass to a programmatically focusable main', async () => {
-    const wrapper = await mountSuspended(TeacherReviewPage)
+  it('runs AI grading from the review screen and shows the new version', async () => {
+    const wrapper = await mountReview()
+    await wrapper.get('[data-grade-button]').trigger('click')
+    await flushReview(wrapper)
+
+    expect(reviewApi.gradeCalls).toBe(1)
+    expect(wrapper.get('[data-run-version]').text()).toBe('Pokus 3')
+    expect(wrapper.get('[data-action-success]').text()).toBe('AI hodnocení bylo dokončeno.')
+  })
+
+  it('approves after confirmation and flips the status chip', async () => {
+    const wrapper = await mountReview()
+    await wrapper.get('[data-approve-button]').trigger('click')
+    await flushReview(wrapper)
+    await wrapper.get('[data-approve-confirm]').trigger('click')
+    await flushReview(wrapper)
+
+    expect(reviewApi.approveBodies).toEqual([{}])
+    expect(wrapper.get('[data-status-chip]').text()).toBe('Schváleno')
+    expect(wrapper.get('[data-action-success]').text()).toBe('Výsledek byl schválen.')
+  })
+
+  it('shows an alert when approval fails', async () => {
+    reviewApi.approveFails = true
+    const wrapper = await mountReview()
+    await wrapper.get('[data-approve-button]').trigger('click')
+    await flushReview(wrapper)
+    await wrapper.get('[data-approve-confirm]').trigger('click')
+    await flushReview(wrapper)
+
+    const alert = wrapper.get('[data-action-error]')
+    expect(alert.attributes('role')).toBe('alert')
+    expect(alert.text()).toBe('Neplatná změna stavu.')
+    expect(wrapper.get('[data-status-chip]').text()).toBe('Ke kontrole')
+  })
+
+  it('rejects with a code and a reason', async () => {
+    const wrapper = await mountReview()
+    await wrapper.get('[data-reject-button]').trigger('click')
+    await flushReview(wrapper)
+    await wrapper.get('#reject-code').setValue('wrong_assignment')
+    await wrapper.get('#reject-reason').setValue('Špatná úloha.')
+    await wrapper.get('[data-reject-confirm]').trigger('click')
+    await flushReview(wrapper)
+
+    expect(reviewApi.rejectBodies).toEqual([{ code: 'wrong_assignment', reason: 'Špatná úloha.' }])
+    expect(wrapper.get('[data-status-chip]').text()).toBe('Zamítnuto')
+  })
+
+  it('keeps the skip link and a focusable main', async () => {
+    const wrapper = await mountReview()
 
     const skipLink = wrapper.get('a[href="#main-content"]')
     expect(skipLink.text()).toBe('Přeskočit na hlavní obsah')
     expect(wrapper.get('main#main-content').attributes('tabindex')).toBe('-1')
-  })
-
-  it('keeps undesigned controls enabled and all review utility controls non-navigating', async () => {
-    navigateTo.mockClear()
-    const wrapper = await mountSuspended(TeacherReviewPage)
-
-    for (const label of [
-      'Zamítnout',
-      'Znovu vyhodnotit',
-      'Upravit',
-      'Upravit navrhované body',
-      'Zmenšit',
-      'Zvětšit',
-      'Zobrazit na celé obrazovce',
-      'Předchozí práce',
-      'Další práce',
-    ]) {
-      const control = wrapper
-        .findAll('button')
-        .find((button) => button.text() === label || button.attributes('aria-label') === label)
-      expect(control, label).toBeDefined()
-      expect(control!.element.tagName).toBe('BUTTON')
-      expect(control!.attributes('href')).toBeUndefined()
-      expect(control!.attributes('disabled')).toBeUndefined()
-      expect(control!.classes()).not.toContain('opacity-50')
-      await control!.trigger('click')
-      expect(navigateTo).not.toHaveBeenCalled()
-    }
-    expect(wrapper.find('a[href="#"]').exists()).toBe(false)
   })
 })
