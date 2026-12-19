@@ -153,7 +153,11 @@ active student member receives the class summary without `joinCode` (`id`, `name
 
 Validation rule: when `criteria` is non-empty, `sum(criteria.maxPoints)` must equal `assignment.maxPoints`.
 
+`PATCH /api/assignments/:assignmentId` updates any subset of `title`, `description`, `gradingNotes`, `dueAt` (a `null` due date clears it) and `maxPoints`. A `maxPoints` sent with the PATCH must equal the sum of the assignment's existing non-empty rubric, else `400` with `fieldErrors.maxPoints: ["validation.assignmentCriteriaSum"]`.
+
 `PUT /api/assignments/:assignmentId/criteria` returns `409` once any assignment criterion is referenced by AI suggestions, teacher evaluations, or published snapshots. After that point criteria cannot be added, edited, removed, or reordered; create a new assignment for changed grading semantics. Evaluation writes also validate in their transaction that every `criterionId` belongs to the submission's assignment and that the submitted ID set exactly matches that assignment's criteria.
+
+The `PUT .../criteria` body may carry an optional `maxPoints`; the replaced rubric's sum is then validated against it and both are committed in one transaction, so an edited rubric and a new point total can never disagree. A changed `maxPoints` always travels with the request that persists it.
 
 ---
 

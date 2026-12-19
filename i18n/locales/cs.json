@@ -25,7 +25,20 @@
     "schoolYearMax": "Školní rok může mít nejvýše {schoolYearMax} znaků.",
     "joinCodeRequired": "Zadejte kód třídy.",
     "joinCodeLength": "Kód třídy musí mít {joinCodeLength} znaků.",
-    "joinCodeEnabledInvalid": "Neplatný stav přístupového kódu."
+    "joinCodeEnabledInvalid": "Neplatný stav přístupového kódu.",
+    "assignmentTitleRequired": "Zadejte název zadání.",
+    "assignmentTitleMax": "Název zadání může mít nejvýše {assignmentTitleMax} znaků.",
+    "assignmentDescriptionInvalid": "Neplatný text zadání.",
+    "assignmentMaxPointsRequired": "Zadejte maximální počet bodů.",
+    "assignmentMaxPointsPositive": "Maximální počet bodů musí být větší než 0.",
+    "assignmentMaxPointsMax": "Maximální počet bodů může být nejvýše {maxPointsMax}.",
+    "assignmentDueAtInvalid": "Neplatný termín odevzdání.",
+    "criterionNameRequired": "Zadejte název kritéria.",
+    "criterionNameMax": "Název kritéria může mít nejvýše {criterionNameMax} znaků.",
+    "criterionMaxPointsInvalid": "Neplatný počet bodů kritéria.",
+    "criterionPositionInvalid": "Neplatné pořadí kritéria.",
+    "assignmentCriteriaSum": "Součet bodů kritérií musí odpovídat maximálnímu počtu bodů zadání.",
+    "assignmentCriteriaPositions": "Pořadí kritérií musí navazovat: 1, 2, … bez mezer a duplicit."
   },
   "errors": {
     "invalidInput": "Neplatné údaje.",
@@ -200,6 +213,29 @@
     "columnJoined": "Ve třídě od",
     "columnActions": "Akce"
   },
+  "assignments": {
+    "statusActive": "Aktivní",
+    "statusClosed": "Uzavřeno",
+    "dueIn": "do {date}",
+    "dueClosed": "uzavřeno",
+    "dueOpen": "bez termínu",
+    "editAssignment": "Upravit zadání",
+    "saveChanges": "Uložit změny",
+    "deleteAssignment": "Smazat zadání",
+    "deleteConfirm": "Opravdu smazat zadání?",
+    "noCriteria": "Zadání nemá žádná kritéria.",
+    "loading": "Načítání zadání…",
+    "criteriaTitle": "Kritéria",
+    "criteriaAdd": "Přidat kritérium",
+    "criteriaName": "Název kritéria",
+    "criteriaDescription": "Popis kritéria",
+    "criteriaPoints": "Body",
+    "criteriaMoveUp": "Posunout kritérium nahoru",
+    "criteriaMoveDown": "Posunout kritérium dolů",
+    "criteriaRemove": "Odebrat kritérium",
+    "criteriaSum": "Součet {sum} z {max} bodů",
+    "criteriaImmutable": "Jakmile kritéria použijí AI nebo hodnocení učitele, rubrika se uzamkne. Pro změnu vytvořte nové zadání."
+  },
   "teacher": {
     "dashboard": {
       "title": "Přehled učitele"
@@ -243,11 +279,10 @@
     "classLabel": "Třída",
     "maxPoints": "Max. bodů",
     "dueDate": "Termín odevzdání",
-    "type": "Typ",
-    "kindTest": "Test",
-    "kindHomework": "Domácí úkol",
     "instructions": "Zadání pro žáky",
-    "createAssignment": "Vytvořit zadání"
+    "createAssignment": "Vytvořit zadání",
+    "assignmentMetaNoDue": "{className}, max. {maxPoints} bodů",
+    "gradingNotes": "Poznámky pro hodnocení"
   },
   "student": {
     "results": "Moje výsledky",

@@ -5,7 +5,9 @@ import type { AssignmentSummary } from '../../types/korekto'
 import KChip from '../ui/KChip.vue'
 import KProgress from '../ui/KProgress.vue'
 
-withDefaults(
+const { t } = useI18n()
+
+const props = withDefaults(
   defineProps<{
     assignment: AssignmentSummary
     mobile?: boolean
@@ -13,7 +15,13 @@ withDefaults(
   { mobile: false },
 )
 
-const { t } = useI18n()
+// The data model has no assignment kind (docs/data-model.md §3.3), so the chip
+// carries the derived open/closed state instead.
+const status = computed(() =>
+  props.assignment.closed
+    ? { label: t('assignments.statusClosed'), tone: 'default' as const }
+    : { label: t('assignments.statusActive'), tone: 'warning' as const },
+)
 
 const assignmentPath = '/teacher/assignments/pythagorova-veta'
 </script>
@@ -30,7 +38,7 @@ const assignmentPath = '/teacher/assignments/pythagorova-veta'
       class="hidden h-full flex-col gap-3 rounded-lg border border-border-default bg-surface-primary p-5 lg:flex"
     >
       <div class="flex items-center gap-3">
-        <KChip>{{ assignment.kind }}</KChip>
+        <KChip :tone="status.tone">{{ status.label }}</KChip>
         <span class="flex-1" />
         <span class="text-tiny">{{ assignment.dueLabel }}</span>
       </div>
