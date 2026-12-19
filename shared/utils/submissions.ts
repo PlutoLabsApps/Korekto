@@ -18,6 +18,7 @@ export const SUBMISSION_SHA256_LENGTH = 64
 export const SUBMISSION_SIGNED_URL_TTL_SECONDS = 15 * 60
 export const SUBMISSION_LIST_DEFAULT_LIMIT = 50
 export const SUBMISSION_LIST_MAX_LIMIT = 100
+export const OCR_ENGINE_MAX_LENGTH = 100
 
 export const SUBMISSION_MESSAGE_PARAMS = {
   maxFileSizeBytes: MAX_SUBMISSION_FILE_SIZE_BYTES,
@@ -50,6 +51,11 @@ export const confirmFileSchema = z.object({
   fileId: z.uuid('validation.submissionFileIdInvalid'),
 })
 
+// Optional filter for POST /api/submissions/:submissionId/ocr (#22).
+export const submissionOcrSchema = z.object({
+  fileIds: z.array(z.uuid('validation.submissionFileIdInvalid')).optional(),
+})
+
 // enqueueGrading is accepted from T21 onward; #15 wires it to grading_jobs.
 export const assignSubmissionSchema = z.object({
   studentId: z.uuid('validation.submissionStudentIdInvalid'),
@@ -69,5 +75,6 @@ export const submissionListQuerySchema = z.object({
 
 export type SubmissionUploadUrlInput = z.infer<typeof submissionUploadUrlSchema>
 export type ConfirmFileInput = z.infer<typeof confirmFileSchema>
+export type SubmissionOcrInput = z.infer<typeof submissionOcrSchema>
 export type AssignSubmissionInput = z.infer<typeof assignSubmissionSchema>
 export type SubmissionListQueryInput = z.infer<typeof submissionListQuerySchema>
