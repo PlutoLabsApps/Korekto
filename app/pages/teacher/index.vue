@@ -19,6 +19,11 @@ const { t } = useI18n()
 const { user } = useUserSession()
 const shellRole = computed(() => (user.value?.role as UserRole | undefined) ?? 'teacher')
 
+const greeting = computed(() => {
+  const name = user.value?.name?.trim()
+  return name ? t('teacher.greeting', { name: name.split(/\s+/)[0] }) : t('teacher.greetingAnon')
+})
+
 const createOpen = ref(false)
 const pendingReviewCount = computed(() => teacherFixture.dashboard.pendingReviews.length)
 
@@ -48,7 +53,7 @@ useHead({ title: () => t('teacher.dashboard.title') })
       <header class="flex items-center gap-3">
         <div class="min-w-0 flex-1">
           <h1 class="truncate text-[20px]/[26px] font-semibold text-text-primary lg:text-h1">
-            {{ teacherFixture.dashboard.greeting }}
+            {{ greeting }}
           </h1>
           <p class="mt-0.5 text-small lg:mt-1">{{ teacherFixture.dashboard.dateLabel }}</p>
         </div>
@@ -96,6 +101,13 @@ useHead({ title: () => t('teacher.dashboard.title') })
           </KButton>
         </AppSectionHeader>
         <ReviewList :reviews="teacherFixture.dashboard.pendingReviews" />
+      </section>
+
+      <section class="flex flex-col gap-3 lg:hidden" :aria-label="t('classes.title')">
+        <AppSectionHeader :title="t('classes.title')" />
+        <KButton kind="secondary" size="lg" block to="/teacher/classes" data-mobile-classes-link>
+          {{ t('teacher.manageClasses') }}
+        </KButton>
       </section>
 
       <section class="flex flex-col gap-3" :aria-label="t('teacher.activeAssignments')">
