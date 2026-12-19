@@ -92,7 +92,11 @@
     "unexpected": "Something went wrong. Please try again.",
     "notFound": "Not found.",
     "invalidStateTransition": "Invalid state transition.",
-    "fileTooLarge": "The file exceeds the maximum size of {maxFileSizeBytes} bytes."
+    "fileTooLarge": "The file exceeds the maximum size of {maxFileSizeBytes} bytes.",
+    "ocrUnreadable": "The image could not be read. Please upload a sharper photo or scan.",
+    "ocrFailed": "Text recognition failed. Please try again.",
+    "ocrPdfUnsupported": "PDF is not supported yet — upload the pages as images.",
+    "ocrNoFiles": "The submission has no confirmed images to extract text from."
   },
   "submissionStatus": {
     "uploaded": "Uploaded",
@@ -287,6 +291,14 @@
       "download": "Download {name}",
       "loadMore": "Load more",
       "files": "Files",
+      "ocr": "Extract text",
+      "ocrDialog": "Extracted text",
+      "ocrRun": "Run OCR",
+      "ocrRerun": "Run again",
+      "ocrEmpty": "No OCR run has been executed for this submission yet.",
+      "ocrConfidence": "Confidence",
+      "ocrEngine": "Engine",
+      "ocrPage": "Page {page}",
       "stats": {
         "total": "Submitted",
         "inProgress": "In progress",

@@ -92,7 +92,11 @@
     "unexpected": "Něco se pokazilo. Zkuste to prosím znovu.",
     "notFound": "Nenalezeno.",
     "invalidStateTransition": "Neplatná změna stavu.",
-    "fileTooLarge": "Soubor překračuje maximální velikost {maxFileSizeBytes} bajtů."
+    "fileTooLarge": "Soubor překračuje maximální velikost {maxFileSizeBytes} bajtů.",
+    "ocrUnreadable": "Obrázek se nepodařilo přečíst. Nahrajte prosím ostřejší fotku nebo sken.",
+    "ocrFailed": "Rozpoznávání textu selhalo. Zkuste to prosím znovu.",
+    "ocrPdfUnsupported": "PDF zatím rozpoznávat nelze — nahrajte stránky jako obrázky.",
+    "ocrNoFiles": "Prace neobsahuje potvrzené obrázky k rozpoznání."
   },
   "submissionStatus": {
     "uploaded": "Nahráno",
@@ -287,6 +291,14 @@
       "download": "Stáhnout {name}",
       "loadMore": "Načíst další",
       "files": "Soubory",
+      "ocr": "Rozpoznat text",
+      "ocrDialog": "Rozpoznaný text",
+      "ocrRun": "Spustit rozpoznávání",
+      "ocrRerun": "Spustit znovu",
+      "ocrEmpty": "Pro tuto práci zatím nebyl spuštěn žádný OCR.",
+      "ocrConfidence": "Spolehlivost",
+      "ocrEngine": "Motor",
+      "ocrPage": "Strana {page}",
       "stats": {
         "total": "Odevzdáno celkem",
         "inProgress": "Probíhá",
