@@ -80,11 +80,17 @@ NUXT_OBJECT_STORAGE_REGION=fsn1
 NUXT_OBJECT_STORAGE_BUCKET=replace-with-your-bucket-name
 NUXT_OBJECT_STORAGE_ACCESS_KEY_ID=replace-with-your-access-key
 NUXT_OBJECT_STORAGE_SECRET_ACCESS_KEY=replace-with-your-secret-key
+
+# OCR (optional; defaults to ces+eng with lang data bundled in the repository)
+NUXT_OCR_LANGUAGES=ces+eng
+NUXT_OCR_LANG_PATH=
 ```
 
 `NUXT_APP_SECRET` signs session cookies; the app exits on startup if it is shorter than 32 characters. Changing it logs everyone out. `POSTGRES_PASSWORD` is required; Compose refuses to start without it. Generate it with `openssl rand -hex 32`. `POSTGRES_USER` and `POSTGRES_DB` default to `korekto`, and Compose builds the app's database URL from these values, so `NUXT_DATABASE_URL` and `DB_PORT` are not needed in production.
 
 All five `NUXT_OBJECT_STORAGE_*` values are required before using file storage. See [the Object Storage guide](object-storage.md) for bucket setup, credential handling, and the complete environment contract. Add these private values to the same multiline `ENV_FILE` secret; never put real values in `.env.example` or Git. Each deployment replaces `APP_IMAGE` with the full commit SHA being released. Public Nuxt values and private Object Storage settings are read at runtime.
+
+OCR ships its traineddata with the repository (`server/utils/ocr/tessdata`, copied into the runtime image), so extraction stays offline by default. `NUXT_OCR_LANGUAGES` switches the Tesseract language list (default `ces+eng`) and `NUXT_OCR_LANG_PATH` points at an alternate traineddata folder; without bundled data tesseract.js falls back to its jsDelivr CDN.
 
 ## 4. Run the first deployment
 

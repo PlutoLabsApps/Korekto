@@ -110,7 +110,7 @@ Korekto interacts with external LLMs exclusively through a server-side `AiGradin
 
 ### OCR and multimodal pipeline (`T22`, `T24`)
 
-1. **Preprocessing & OCR extraction:** Validate file integrity/dimensions and extract recognized text (`OcrExtractor`), storing the text in `ai_grading_runs.recognized_text`. For handwritten/image submissions, the multimodal provider can perform OCR alongside criterion scoring or consume preprocessed image buffers.
+1. **Preprocessing & OCR extraction:** `server/utils/ocr/` normalizes each confirmed image (EXIF orientation, alpha strip, grayscale, autocontrast, long-edge cap) and recognizes text with tesseract.js behind an `OcrEngine` seam (`createTesseractEngine`; lang data bundled in `server/utils/ocr/tessdata`, `NUXT_OCR_LANGUAGES` selects the languages). Results persist per file in `ocr_extractions` (a re-run replaces the row) and the preprocessed PNG is stored in Object Storage under `<originalKey>-ocr.png` — the original object is never overwritten. The multimodal provider reads the newest extraction to fill `ai_grading_runs.recognized_text`; for handwritten/image submissions it can also perform OCR alongside criterion scoring or consume the preprocessed image buffers.
 2. **Structured rubric grading:** Send assignment instructions, structured criteria (`maxPoints` per criterion), and anonymized work content to `AiGradingProvider.grade()`. Validate the JSON response against a strict Zod schema (points bounded `0 <= points <= criterion.maxPoints`, per-criterion feedback, `uncertain` flag + reason, overall feedback).
 3. **Immutable AI snapshots vs. teacher evaluation (`T25`, `T27`):**
    - Each run inserts an immutable `ai_grading_runs` row (`version = 1, 2, ...`) and `ai_criterion_suggestions` rows.

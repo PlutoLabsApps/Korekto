@@ -190,6 +190,21 @@ A partial unique index `UNIQUE (assignment_id, student_id) WHERE student_id IS N
 
 Indexes: `(submission_id, page_order)`. A check requires `sha256 IS NOT NULL` whenever `confirmed_at IS NOT NULL`.
 
+#### `ocr_extractions`
+
+| Column          | Type            | Constraints / Default                                        | Notes                                                                |
+| --------------- | --------------- | ------------------------------------------------------------ | -------------------------------------------------------------------- |
+| `id`            | `uuid`          | PK, `defaultRandom()`                                        |                                                                      |
+| `submission_id` | `uuid`          | `NOT NULL`, FK → `submissions.id` (`CASCADE`)                |                                                                      |
+| `file_id`       | `uuid`          | `NOT NULL`, FK → `submission_files.id` (`CASCADE`), `UNIQUE` | One authoritative row per file; OCR re-runs replace it in place      |
+| `object_key`    | `varchar(1024)` | `NOT NULL`, `UNIQUE`                                         | Derived preprocessed PNG in Object Storage (`<originalKey>-ocr.png`) |
+| `text`          | `text`          | `NOT NULL`                                                   | Recognized text (`T22`)                                              |
+| `confidence`    | `numeric(5,2)`  | `NOT NULL`                                                   | Tesseract confidence, `0–100`                                        |
+| `engine`        | `varchar(100)`  | `NOT NULL`                                                   | e.g. `'tesseract.js (ces+eng)'`                                      |
+| `extracted_at`  | `timestamptz`   | `NOT NULL`, `DEFAULT now()`                                  |                                                                      |
+
+Indexes: unique `(file_id)`, `(submission_id)`. The AI provider (#15) reads the newest extraction per submission to fill `ai_grading_runs.recognized_text` instead of synthesizing extraction; until `ai_grading_runs` exists, this table is the source of truth for OCR text.
+
 ### 3.5 Async grading queue and AI snapshots (`T22`–`T25`, `T41`–`T43`)
 
 #### `grading_jobs`

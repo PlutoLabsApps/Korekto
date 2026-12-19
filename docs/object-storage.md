@@ -91,6 +91,8 @@ await storage.upload({
 
 `createObjectKey()` creates a UUID-based key and preserves only a safe lowercase extension. A prefix such as `submissions/2026` must be a safe relative path. The adapter rejects absolute paths, traversal, empty path segments, backslashes, control characters, and URL delimiters.
 
+Derived artifacts follow a separate deterministic key: the OCR pipeline (#22) stores its preprocessed PNG as `<originalKey>-ocr.png` next to the original object and never overwrites the uploaded file.
+
 After a successful upload, persist at least the object key, original display filename, media type, byte size, owner, and timestamps in application data. Do not persist a signed URL as though it were a permanent file location.
 
 For a small server-side download:
