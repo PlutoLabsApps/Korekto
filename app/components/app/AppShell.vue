@@ -18,6 +18,7 @@ const props = withDefaults(
     notification?: boolean
     variant?: 'default' | 'review' | 'class'
     pageLabel?: string
+    search?: boolean
   }>(),
   {
     subtitle: undefined,
@@ -28,6 +29,7 @@ const props = withDefaults(
     notification: false,
     variant: 'default',
     pageLabel: undefined,
+    search: false,
   },
 )
 
@@ -58,6 +60,7 @@ const mobileVariant = computed(() =>
         :notification="notification"
         :variant="variant"
         :page-label="pageLabel"
+        :search="search"
         @previous="emit('previous')"
         @next="emit('next')"
       />

@@ -14,7 +14,7 @@ describe('student results', () => {
   it('shows the exact new results, scores, statuses, and objection', async () => {
     const wrapper = await mountSuspended(StudentPage)
 
-    expect(wrapper.get('h1').text()).toBe('Ahoj, Eliško')
+    expect(wrapper.get('h1').text()).toBe('Ahoj')
     expect(wrapper.text()).toContain('Máte 2 nové výsledky')
 
     const newResults = wrapper.findAll('[data-new-result]')

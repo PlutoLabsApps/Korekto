@@ -64,7 +64,10 @@ async function syncOpen(open: boolean) {
     previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
     closing.value = false
     element.showModal()
-    element.querySelector<HTMLElement>('[autofocus]')?.focus()
+    const firstField = element.querySelector<HTMLElement>(
+      'input:not([type="hidden"]), textarea, select, a[href], button:not([data-dialog-close])',
+    )
+    ;(firstField ?? element.querySelector<HTMLElement>('[autofocus]'))?.focus()
   } else if (!open && element.open) {
     beginClose(false)
   }
@@ -88,7 +91,13 @@ onBeforeUnmount(() => clearTimeout(closeTimer))
     <div class="flex flex-col gap-4 p-6">
       <header class="flex items-center gap-4">
         <h2 :id="titleId" class="flex-1 text-h2 text-text-primary">{{ title }}</h2>
-        <KIconButton :label="t('a11y.close')" size="sm" autofocus @click="dismiss">
+        <KIconButton
+          :label="t('a11y.close')"
+          size="sm"
+          autofocus
+          data-dialog-close
+          @click="dismiss"
+        >
           <X :size="18" :stroke-width="2" aria-hidden="true" />
         </KIconButton>
       </header>

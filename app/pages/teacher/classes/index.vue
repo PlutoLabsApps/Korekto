@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { Plus } from '@lucide/vue'
 import type { UserRole } from '#shared/utils/auth'
+import type { ApiClassDetail, ApiClassSummary } from '../../../types/korekto'
 import AppShell from '../../../components/app/AppShell.vue'
 import ClassCard from '../../../components/classes/ClassCard.vue'
 import NewClassDialog from '../../../components/classes/NewClassDialog.vue'
 import KButton from '../../../components/ui/KButton.vue'
 import KIconButton from '../../../components/ui/KIconButton.vue'
-import { classes } from '../../../fixtures/classes'
 
 definePageMeta({ middleware: ['auth', 'role'], role: 'teacher' })
 
@@ -19,8 +19,19 @@ const props = withDefaults(defineProps<{ initialNewClassOpen?: boolean }>(), {
 })
 const newClassOpen = ref(props.initialNewClassOpen)
 
+const { fromFetchError } = useApiError()
+const {
+  data: classesData,
+  error: classesError,
+  pending: classesPending,
+} = useFetch<{ classes: ApiClassSummary[] }>('/api/classes', { key: 'classes-list' })
+
+const classItems = computed(() => classesData.value?.classes ?? [])
 const studentTotal = computed(() =>
-  classes.reduce((total, classItem) => total + classItem.studentCount, 0),
+  classItems.value.reduce((total, classItem) => total + classItem.studentCount, 0),
+)
+const listErrorMessage = computed(() =>
+  classesError.value ? fromFetchError(classesError.value).formError : null,
 )
 
 useHead({
@@ -32,9 +43,9 @@ async function closeNewClass() {
   if (props.initialNewClassOpen) await navigateTo('/teacher/classes')
 }
 
-async function createClass() {
+async function onClassCreated(classItem: ApiClassDetail) {
   newClassOpen.value = false
-  await navigateTo('/teacher/classes/8a')
+  await navigateTo(`/teacher/classes/${classItem.id}`)
 }
 </script>
 
@@ -45,7 +56,7 @@ async function createClass() {
         <div class="flex min-w-0 flex-1 flex-col gap-0.5 lg:gap-1">
           <h1 class="text-h1 text-text-primary">{{ t('classes.title') }}</h1>
           <p class="text-small lg:hidden">
-            {{ t('classes.summary', { classes: classes.length, students: studentTotal }) }}
+            {{ t('classes.summary', { classes: classItems.length, students: studentTotal }) }}
           </p>
           <p class="hidden text-small lg:block">{{ t('classes.subtitle') }}</p>
         </div>
@@ -68,7 +79,28 @@ async function createClass() {
       </header>
 
       <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <ClassCard v-for="classItem in classes" :key="classItem.id" :class-item="classItem" />
+        <p
+          v-if="classesPending"
+          data-classes-loading
+          class="text-small text-text-secondary lg:col-span-3"
+        >
+          {{ t('classes.loading') }}
+        </p>
+        <p
+          v-else-if="listErrorMessage"
+          role="alert"
+          class="text-small text-status-danger lg:col-span-3"
+        >
+          {{ listErrorMessage }}
+        </p>
+        <p
+          v-else-if="classItems.length === 0"
+          data-classes-empty
+          class="text-small text-text-secondary lg:col-span-3"
+        >
+          {{ t('classes.empty') }}
+        </p>
+        <ClassCard v-for="classItem in classItems" :key="classItem.id" :class-item="classItem" />
         <button
           type="button"
           data-new-class-card
@@ -98,6 +130,6 @@ async function createClass() {
         </KButton>
       </div>
     </div>
-    <NewClassDialog :open="newClassOpen" @close="closeNewClass" @create="createClass" />
+    <NewClassDialog :open="newClassOpen" @close="closeNewClass" @created="onClassCreated" />
   </AppShell>
 </template>

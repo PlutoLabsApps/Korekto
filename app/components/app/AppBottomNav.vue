@@ -21,7 +21,7 @@ const items = computed<NavigationItem[]>(() => [
   },
   { labelKey: 'nav.app.search', icon: 'search' },
   { labelKey: 'nav.app.notifications', icon: 'notifications' },
-  { labelKey: 'nav.app.profile', icon: 'profile' },
+  { labelKey: 'nav.app.profile', icon: 'profile', to: '/profile' },
 ])
 const icons = {
   dashboard: House,

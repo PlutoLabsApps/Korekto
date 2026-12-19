@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ApiClassDetail } from '../../types/korekto'
 import KDialog from '../ui/KDialog.vue'
 import NewClassForm from './NewClassForm.vue'
 
@@ -8,7 +9,7 @@ defineProps<{
 
 const emit = defineEmits<{
   close: []
-  create: [value: { name: string; subject: string; schoolYear: string }]
+  created: [value: ApiClassDetail]
 }>()
 
 const { t } = useI18n()
@@ -16,6 +17,6 @@ const { t } = useI18n()
 
 <template>
   <KDialog :open="open" :title="t('classes.newClass')" @close="emit('close')">
-    <NewClassForm @cancel="emit('close')" @create="emit('create', $event)" />
+    <NewClassForm @cancel="emit('close')" @created="emit('created', $event)" />
   </KDialog>
 </template>

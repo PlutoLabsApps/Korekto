@@ -2,6 +2,8 @@
 
 Korekto is a Nuxt application for AI-assisted assessment with mandatory teacher review. This repository currently contains the application foundation and deployment stack; the product workflow is being delivered according to the iteration roadmap.
 
+For installation, configuration, deployment, logs, and troubleshooting, see the [administrator guide](docs/administrator.md).
+
 ## Local development
 
 Requirements: Node.js 22.22.3+ (or another version allowed by `package.json`) and npm.

@@ -58,7 +58,10 @@ describe('AppShell', () => {
 
     const sidebar = wrapper.get('[data-app-sidebar]')
     expect(
-      sidebar.findAll('a').map((link) => ({ text: link.text(), href: link.attributes('href') })),
+      sidebar
+        .get('nav')
+        .findAll('a')
+        .map((link) => ({ text: link.text(), href: link.attributes('href') })),
     ).toEqual([
       { text: 'Přehled', href: '/teacher' },
       { text: 'Zadání', href: '/teacher/assignments/pythagorova-veta' },
@@ -67,6 +70,9 @@ describe('AppShell', () => {
     expect(sidebar.text()).toContain('Námitky')
     expect(sidebar.text()).toContain('Nastavení')
     expect(sidebar.findAll('button[disabled]')).toHaveLength(2)
+    const profileLink = sidebar.get('a[href="/profile"]')
+    expect(profileLink.text()).toContain('Jana Nováková')
+    expect(profileLink.text()).toContain('Učitel')
     expect(wrapper.get('main').text()).toContain('Obsah přehledu')
     expect(sidebar.classes()).toContain('w-[260px]')
     expect(sidebar.classes()).toContain('lg:flex')
@@ -83,12 +89,18 @@ describe('AppShell', () => {
 
     const sidebar = wrapper.get('[data-app-sidebar]')
     expect(
-      sidebar.findAll('a').map((link) => ({ text: link.text(), href: link.attributes('href') })),
+      sidebar
+        .get('nav')
+        .findAll('a')
+        .map((link) => ({ text: link.text(), href: link.attributes('href') })),
     ).toEqual([{ text: 'Výsledky', href: '/student' }])
     for (const label of ['Moje třídy', 'Odevzdat práci', 'Nastavení']) {
       expect(sidebar.text()).toContain(label)
     }
     expect(sidebar.findAll('button[disabled]')).toHaveLength(3)
+    const profileLink = sidebar.get('a[href="/profile"]')
+    expect(profileLink.text()).toContain('Eliška Procházková')
+    expect(profileLink.text()).toContain('Žák')
     expect(wrapper.text()).toContain('Eliška Procházková')
   })
 
@@ -148,7 +160,8 @@ describe('AppShell', () => {
       'Profil',
     ])
     expect(bottomNav.get('a').attributes('href')).toBe('/teacher')
-    expect(bottomNav.findAll('button[disabled]')).toHaveLength(3)
+    expect(bottomNav.get('a[href="/profile"]').text()).toContain('Profil')
+    expect(bottomNav.findAll('button[disabled]')).toHaveLength(2)
     expect(bottomNav.classes()).toContain('pb-[env(safe-area-inset-bottom)]')
     expect(wrapper.find('[data-mobile-nav]').exists()).toBe(false)
   })
@@ -279,6 +292,7 @@ describe('review regressions', () => {
 
     expect(resultsLink.attributes('href')).toBe('/student')
     expect(resultsLink.attributes('aria-current')).toBe('page')
+    expect(wrapper.get('a[href="/profile"]').text()).toContain('Profil')
   })
 
   it.each([

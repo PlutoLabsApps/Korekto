@@ -44,7 +44,8 @@ on:
       GHCR_USERNAME:
         required: true
       GHCR_READ_TOKEN:
-        required: true
+        description: Optional token with read:packages for manual pulls outside a deploy run; the run token is used when unset
+        required: false
 
 permissions:
   contents: read
@@ -132,7 +133,7 @@ jobs:
           APP_IMAGE: ${{ needs.build.outputs.image }}
           COMPOSE_FILES: ${{ inputs.compose_files }}
           ENV_FILE: ${{ secrets.ENV_FILE }}
-          GHCR_READ_TOKEN: ${{ secrets.GHCR_READ_TOKEN }}
+          GHCR_READ_TOKEN: ${{ secrets.GHCR_READ_TOKEN || secrets.GITHUB_TOKEN }}
           GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
           RUN_ID: ${{ github.run_id }}
         run: |

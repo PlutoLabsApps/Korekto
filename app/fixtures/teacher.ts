@@ -202,7 +202,6 @@ export const reviewFixture: ReviewFixture = {
 export const teacherFixture = {
   user: teacherUser,
   dashboard: {
-    greeting: 'Dobré odpoledne, Jano',
     dateLabel: 'Pátek 14. března',
     stats: teacherStats,
     pendingReviews,
