@@ -114,13 +114,18 @@ function itemClasses(item: NavigationItem) {
     <div class="flex-1" />
     <div class="flex flex-col gap-1.5 border-t border-border-default px-2.5 pt-2 pb-1">
       <div class="flex h-12 items-center gap-2.5">
-        <KAvatar :initials="initials" />
-        <div class="flex min-w-0 flex-1 flex-col">
-          <template v-if="user">
-            <span class="text-label text-text-primary">{{ user.name }}</span>
-            <span class="text-tiny">{{ t(`roles.${user.role}`) }}</span>
-          </template>
-        </div>
+        <NuxtLink
+          to="/profile"
+          class="flex min-w-0 flex-1 items-center gap-2.5 rounded-sm transition-colors hover:bg-surface-tertiary"
+        >
+          <KAvatar :initials="initials" />
+          <div class="flex min-w-0 flex-1 flex-col">
+            <template v-if="user">
+              <span class="text-label text-text-primary">{{ user.name }}</span>
+              <span class="text-tiny">{{ t(`roles.${user.role}`) }}</span>
+            </template>
+          </div>
+        </NuxtLink>
         <button
           type="button"
           class="shrink-0 rounded-sm p-1 text-text-tertiary transition-colors hover:text-text-primary disabled:opacity-60"

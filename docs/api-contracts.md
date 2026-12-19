@@ -37,6 +37,12 @@ All API endpoints live under `/api/` as Nitro route handlers in `server/api/`.
 | `GET`    | `/api/profile/export` | `requireUser` | T45   | Export personal data JSON (profile, memberships, own submissions/results, appeals) |
 | `DELETE` | `/api/profile`        | `requireUser` | T45   | Delete/anonymize account and revoke sessions (`session_version + 1`)               |
 
+`GET /api/profile` response 200:
+
+```json
+{ "user": { "id": "uuid", "name": "Jan Novák", "email": "jan@skola.cz", "role": "student" } }
+```
+
 `PATCH /api/profile` request / response:
 
 ```json

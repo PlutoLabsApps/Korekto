@@ -14,6 +14,8 @@
     "passwordRequired": "Enter your password.",
     "passwordMin": "Password must be at least {passwordMin} characters.",
     "passwordMax": "Password can be at most {passwordMax} characters.",
+    "currentPasswordRequired": "Enter your current password.",
+    "currentPasswordInvalid": "Current password is incorrect.",
     "roleRequired": "Choose a role.",
     "classNameRequired": "Enter the class name.",
     "classNameMax": "Class name can be at most {classNameMax} characters.",
@@ -62,6 +64,8 @@
     "mobileNav": "Mobile navigation",
     "notifications": "Notifications",
     "search": "Search",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
     "skipToContent": "Skip to main content",
     "scannedWork": "Scanned student work",
     "previewWork": "Preview of submitted work",
@@ -109,6 +113,21 @@
       "hasAccount": "Already have an account?",
       "loginLink": "Log in"
     }
+  },
+  "profile": {
+    "title": "Profile",
+    "subtitle": "Manage your details and password",
+    "loading": "Loading profile…",
+    "detailsTitle": "Personal details",
+    "save": "Save changes",
+    "nameSaved": "Changes saved.",
+    "retry": "Try again",
+    "passwordTitle": "Change password",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "newPasswordHint": "At least {passwordMin} characters.",
+    "changePassword": "Change password",
+    "passwordSaved": "Password changed."
   },
   "join": {
     "title": "Join a class",
