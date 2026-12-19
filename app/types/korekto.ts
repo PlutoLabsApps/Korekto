@@ -170,3 +170,34 @@ export interface ClassAssignment {
   tone: ChipTone
   to?: string
 }
+
+// Classes API payloads (server DTOs); dates arrive as ISO strings.
+export interface ApiClassSummary {
+  id: string
+  name: string
+  subject: string
+  schoolYear: string | null
+  archivedAt: string | null
+  studentCount: number
+}
+
+export interface ApiClassDetail {
+  id: string
+  name: string
+  subject: string
+  schoolYear: string | null
+  joinCode: string
+  joinCodeEnabled: boolean
+  archivedAt: string | null
+}
+
+export interface ApiClassMember {
+  id: string
+  studentId: string
+  name: string
+  email: string
+  role: UserRole
+  status: 'active' | 'removed'
+  joinedAt: string
+  removedAt: string | null
+}
