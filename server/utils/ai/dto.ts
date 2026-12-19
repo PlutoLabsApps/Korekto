@@ -1,4 +1,5 @@
 import { and, desc, eq, inArray } from 'drizzle-orm'
+import type { AiRunDto } from '../../../shared/utils/ai'
 import {
   aiCriterionSuggestions,
   aiGradingRuns,
@@ -7,34 +8,6 @@ import {
   type AiGradingRun,
 } from '../../db/schema'
 import { useDb } from '../db'
-
-export interface AiRunCriterionDto {
-  criterionId: string
-  name: string
-  maxPoints: number
-  score: number
-  feedback: string
-  uncertain: boolean
-  uncertaintyReason: string | null
-}
-
-export interface AiRunDto {
-  id: string
-  submissionId: string
-  version: number
-  provider: string
-  model: string
-  status: AiGradingRun['status']
-  recognizedText: string
-  overallFeedback: string
-  promptTokens: number
-  completionTokens: number
-  estimatedCostCents: number
-  latencyMs: number | null
-  errorCode: string | null
-  createdAt: string
-  criteria: AiRunCriterionDto[]
-}
 
 function toRunDto(
   run: AiGradingRun,

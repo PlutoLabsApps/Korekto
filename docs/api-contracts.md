@@ -216,6 +216,7 @@ For `GET .../files/:fileId/download-url`, teachers must own the assignment. Stud
 | Method | Path                                              | Access        | Issue     | Description                                                                 |
 | ------ | ------------------------------------------------- | ------------- | --------- | --------------------------------------------------------------------------- |
 | `POST` | `/api/submissions/:submissionId/grade`            | Owner teacher | T24/25/42 | Enqueue a `grading_job` (re-run creates a new `ai_grading_runs` version)    |
+| `GET`  | `/api/submissions/:submissionId/ai-runs`          | Owner teacher | T24/25    | List AI runs newest first with nested criterion suggestions                 |
 | `POST` | `/api/submissions/:submissionId/apply-ai-run`     | Owner teacher | T25/27    | Copy a specific `aiRunId` into `submission_evaluations`                     |
 | `PUT`  | `/api/submissions/:submissionId/evaluation`       | Owner teacher | T27       | Save teacher edits to `recognizedText`, `overallFeedback`, and `criteria[]` |
 | `POST` | `/api/submissions/:submissionId/approve`          | Owner teacher | T28       | Transition `needs_review -> approved` (validates point bounds)              |
@@ -224,6 +225,17 @@ For `GET .../files/:fileId/download-url`, teachers must own the assignment. Stud
 | `POST` | `/api/submissions/:submissionId/publish`          | Owner teacher | T29       | Transition `approved -> published` and emit `result_published` notification |
 | `POST` | `/api/assignments/:assignmentId/publish-approved` | Owner teacher | T29       | Bulk-publish all `approved` submissions in an assignment                    |
 | `GET`  | `/api/submissions/:submissionId/history`          | Owner teacher | T33       | Read immutable `evaluation_history` entries                                 |
+
+> **Prototype status (#15):** `POST .../grade` runs the configured `AiGradingProvider`
+> (`mock` or `google`, selected by `NUXT_AI_PROVIDER`) synchronously and persists one
+> `ai_grading_runs` version plus `ai_criterion_suggestions` rows; a successful run moves
+> `uploaded | failed | rejected | approved -> needs_review` and a failed provider leaves the
+> submission untouched with a `failed` run carrying an `errors.*` code. There is no
+> `grading_jobs` enqueue until T42. `POST .../approve` validates criterion scores (request
+> body, else the latest successful run) against the rubric bounds and compare-and-swaps
+> `needs_review -> approved`; `POST .../reject` stores `rejectionCode` plus `reason` from
+> `needs_review | approved`. Evaluation persistence, `apply-ai-run` and publication arrive
+> with T27–T29.
 
 `PUT /api/submissions/:submissionId/evaluation` request:
 

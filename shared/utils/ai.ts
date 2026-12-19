@@ -85,3 +85,33 @@ export type AiCriterionSuggestionOutput = z.infer<typeof aiCriterionSuggestionSc
 export type AiGradingResultOutput = z.infer<typeof aiGradingResultSchema>
 export type ApproveSubmissionInput = z.infer<typeof approveSubmissionSchema>
 export type RejectSubmissionInput = z.infer<typeof rejectSubmissionSchema>
+
+export interface AiRunCriterionDto {
+  criterionId: string
+  name: string
+  maxPoints: number
+  score: number
+  feedback: string
+  uncertain: boolean
+  uncertaintyReason: string | null
+}
+
+// Wire shape of ai_grading_runs with nested suggestions (data model §3.5);
+// shared by the server dto helpers and the review UI.
+export interface AiRunDto {
+  id: string
+  submissionId: string
+  version: number
+  provider: string
+  model: string
+  status: 'succeeded' | 'failed'
+  recognizedText: string
+  overallFeedback: string
+  promptTokens: number
+  completionTokens: number
+  estimatedCostCents: number
+  latencyMs: number | null
+  errorCode: string | null
+  createdAt: string
+  criteria: AiRunCriterionDto[]
+}
