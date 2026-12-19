@@ -16,6 +16,22 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: korekto
+          POSTGRES_PASSWORD: korekto
+          POSTGRES_DB: korekto
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U korekto -d korekto"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NUXT_DATABASE_URL: postgres://korekto:korekto@localhost:5432/korekto
     steps:
       - uses: actions/checkout@v4
 
@@ -29,6 +45,8 @@ jobs:
       - run: npm run lint
       - run: npm run db:check
       - run: npm run typecheck
+      - name: Migrate the CI database
+        run: npx drizzle-kit migrate
       - run: npm run test
       - run: npm run build
       - run: npm audit --audit-level=critical

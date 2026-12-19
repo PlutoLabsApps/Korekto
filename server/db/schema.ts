@@ -14,6 +14,11 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core'
 import {
+  AI_ERROR_CODE_MAX_LENGTH,
+  AI_MODEL_NAME_MAX_LENGTH,
+  AI_PROVIDER_NAME_MAX_LENGTH,
+} from '../../shared/utils/ai'
+import {
   ASSIGNMENT_TITLE_MAX_LENGTH,
   CRITERION_NAME_MAX_LENGTH,
 } from '../../shared/utils/assignments'
@@ -227,3 +232,59 @@ export const submissionFiles = pgTable(
 
 export type Submission = typeof submissions.$inferSelect
 export type SubmissionFile = typeof submissionFiles.$inferSelect
+
+export const aiGradingRunStatus = pgEnum('ai_grading_run_status', ['succeeded', 'failed'])
+
+// grading_job_id (data model §3.5) arrives with the grading_jobs queue in T42; migration
+// 0005 omits it until then.
+export const aiGradingRuns = pgTable(
+  'ai_grading_runs',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    submissionId: uuid()
+      .notNull()
+      .references(() => submissions.id, { onDelete: 'cascade' }),
+    version: integer().notNull(),
+    provider: varchar({ length: AI_PROVIDER_NAME_MAX_LENGTH }).notNull(),
+    model: varchar({ length: AI_MODEL_NAME_MAX_LENGTH }).notNull(),
+    status: aiGradingRunStatus().notNull(),
+    recognizedText: text().notNull().default(''),
+    overallFeedback: text().notNull().default(''),
+    promptTokens: integer().notNull().default(0),
+    completionTokens: integer().notNull().default(0),
+    estimatedCostCents: integer().notNull().default(0),
+    latencyMs: integer(),
+    errorCode: varchar({ length: AI_ERROR_CODE_MAX_LENGTH }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('ai_grading_runs_submission_id_version_idx').on(table.submissionId, table.version),
+    index('ai_grading_runs_created_at_idx').on(table.createdAt),
+  ],
+)
+
+export const aiCriterionSuggestions = pgTable(
+  'ai_criterion_suggestions',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    runId: uuid()
+      .notNull()
+      .references(() => aiGradingRuns.id, { onDelete: 'cascade' }),
+    criterionId: uuid()
+      .notNull()
+      .references(() => assignmentCriteria.id, { onDelete: 'restrict' }),
+    suggestedPoints: numeric({ precision: 6, scale: 2, mode: 'number' }).notNull(),
+    feedback: text().notNull().default(''),
+    uncertain: boolean().notNull().default(false),
+    uncertaintyReason: text(),
+  },
+  (table) => [
+    uniqueIndex('ai_criterion_suggestions_run_id_criterion_id_idx').on(
+      table.runId,
+      table.criterionId,
+    ),
+  ],
+)
+
+export type AiGradingRun = typeof aiGradingRuns.$inferSelect
+export type AiCriterionSuggestion = typeof aiCriterionSuggestions.$inferSelect
