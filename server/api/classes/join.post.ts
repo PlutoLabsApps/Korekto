@@ -23,10 +23,15 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 409, message: 'errors.invalidStateTransition' })
   }
 
+  // Only the active period blocks a re-join; filter it so findFirst order can't flip 409 into an insert collision.
   const existing = await db.query.classMembers.findFirst({
-    where: and(eq(classMembers.classId, classRow.id), eq(classMembers.studentId, user.id)),
+    where: and(
+      eq(classMembers.classId, classRow.id),
+      eq(classMembers.studentId, user.id),
+      eq(classMembers.status, 'active'),
+    ),
   })
-  if (existing?.status === 'active') {
+  if (existing) {
     throw createError({ statusCode: 409, message: 'errors.invalidStateTransition' })
   }
 
