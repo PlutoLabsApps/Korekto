@@ -78,8 +78,9 @@ describe('preprocess', () => {
     expect(Math.max(image.width, image.height)).toBe(OCR_MAX_IMAGE_DIMENSION)
     expect(Math.min(image.width, image.height)).toBeLessThan(OCR_MAX_IMAGE_DIMENSION)
 
+    const sourceInfo = await sharp(fixturePng()).metadata()
     const small = await preprocess(fixturePng(), 'image/png')
-    expect(small.width).toBe(image.width > 0 ? small.width : 0)
+    expect(small.width).toBe(sourceInfo.width)
   })
 
   it('rejects empty input', async () => {
