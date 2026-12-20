@@ -39,6 +39,8 @@ export interface AiGradingInput {
 export type AiGradingResult = z.infer<typeof aiGradingResultSchema>
 
 // The provider boundary (#15); #23 hardens it with capabilities and a closed registry.
+// The orchestrator reads `capabilities` before delegating: `vision` decides whether
+// page bytes are downloaded at all, and the registry rejects `grading: false`.
 export interface AiGradingProvider {
   readonly name: string
   readonly model: string

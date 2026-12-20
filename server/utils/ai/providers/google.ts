@@ -69,32 +69,35 @@ export function createGoogleAiGradingProvider(config: GoogleProviderConfig): AiG
     async grade(input: AiGradingInput): Promise<AiGradingResult> {
       let response: Response
       try {
-        response = await fetch(`${GOOGLE_API_BASE_URL}/models/${model}:generateContent`, {
-          method: 'POST',
-          headers: {
-            'content-type': 'application/json',
-            'x-goog-api-key': config.apiKey,
-          },
-          body: JSON.stringify({
-            contents: [
-              {
-                role: 'user',
-                parts: [
-                  { text: buildPrompt(input) },
-                  ...input.files.map((file) => ({
-                    inline_data: { mime_type: file.mimeType, data: toBase64(file.bytes) },
-                  })),
-                ],
-              },
-            ],
-            generationConfig: {
-              responseMimeType: 'application/json',
-              responseSchema: responseSchema(),
-              temperature: 0,
+        response = await fetch(
+          `${GOOGLE_API_BASE_URL}/models/${encodeURIComponent(model)}:generateContent`,
+          {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              'x-goog-api-key': config.apiKey,
             },
-          }),
-          signal: AbortSignal.timeout(GOOGLE_REQUEST_TIMEOUT_MS),
-        })
+            body: JSON.stringify({
+              contents: [
+                {
+                  role: 'user',
+                  parts: [
+                    { text: buildPrompt(input) },
+                    ...input.files.map((file) => ({
+                      inline_data: { mime_type: file.mimeType, data: toBase64(file.bytes) },
+                    })),
+                  ],
+                },
+              ],
+              generationConfig: {
+                responseMimeType: 'application/json',
+                responseSchema: responseSchema(),
+                temperature: 0,
+              },
+            }),
+            signal: AbortSignal.timeout(GOOGLE_REQUEST_TIMEOUT_MS),
+          },
+        )
       } catch (error) {
         const name = error instanceof Error ? error.name : ''
         if (name === 'TimeoutError' || name === 'AbortError') {
@@ -135,7 +138,7 @@ export function createGoogleAiGradingProvider(config: GoogleProviderConfig): AiG
           .map((part) => part.text ?? '')
           .join('') ?? ''
       if (!text) {
-        throw new AiOutputError('Gemini response carried no content.', { rawPayload: text })
+        throw new AiOutputError('Gemini response carried no content.', { rawPayload: text || null })
       }
 
       let parsed: unknown

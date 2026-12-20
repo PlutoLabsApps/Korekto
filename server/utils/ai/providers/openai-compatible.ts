@@ -100,7 +100,7 @@ export function createOpenAiCompatibleAiGradingProvider(
       const text = payload?.choices?.[0]?.message?.content ?? ''
       if (!text) {
         throw new AiOutputError('OpenAI-compatible response carried no content.', {
-          rawPayload: text,
+          rawPayload: text || null,
         })
       }
 

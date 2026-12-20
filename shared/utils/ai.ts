@@ -10,8 +10,12 @@ export const AI_PROVIDER_NAME_MAX_LENGTH = 40
 export const AI_MODEL_NAME_MAX_LENGTH = 80
 export const AI_ERROR_CODE_MAX_LENGTH = 64
 export const AI_REJECTION_REASON_MAX_LENGTH = 2000
-// Debug copies of provider payloads stored on failed runs are cut at this length.
+// Debug copies of the provider payload (stored on every run) are cut at this length.
 export const AI_RAW_PAYLOAD_MAX_LENGTH = 4096
+// Schema-level bounds: oversized provider text fails validation instead of
+// bloating ai_grading_runs rows.
+export const AI_RESULT_TEXT_MAX_LENGTH = 20_000
+export const AI_CRITERION_FEEDBACK_MAX_LENGTH = 4_000
 
 // Below this confidence a criterion suggestion is stored as uncertain (data model §3.5).
 export const AI_UNCERTAIN_CONFIDENCE_THRESHOLD = 0.7
@@ -25,7 +29,7 @@ export const aiCriterionSuggestionSchema = z.object({
   name: z.string('validation.aiCriterionNameInvalid'),
   maxPoints: z.number('validation.aiScoreInvalid').min(0, 'validation.aiScoreInvalid'),
   score: z.number('validation.aiScoreInvalid').min(0, 'validation.aiScoreInvalid'),
-  feedback: z.string('validation.aiFeedbackInvalid'),
+  feedback: z.string('validation.aiFeedbackInvalid').max(AI_CRITERION_FEEDBACK_MAX_LENGTH),
   confidence: z
     .number('validation.aiConfidenceInvalid')
     .min(0, 'validation.aiConfidenceInvalid')
@@ -36,8 +40,11 @@ export const aiGradingResultSchema = z
   .object({
     provider: z.string('validation.aiProviderInvalid').min(1, 'validation.aiProviderInvalid'),
     model: z.string('validation.aiModelInvalid').min(1, 'validation.aiModelInvalid'),
-    recognizedText: z.string('validation.aiRecognizedTextInvalid').nullable(),
-    overallFeedback: z.string('validation.aiFeedbackInvalid'),
+    recognizedText: z
+      .string('validation.aiRecognizedTextInvalid')
+      .max(AI_RESULT_TEXT_MAX_LENGTH)
+      .nullable(),
+    overallFeedback: z.string('validation.aiFeedbackInvalid').max(AI_RESULT_TEXT_MAX_LENGTH),
     criteria: z.array(aiCriterionSuggestionSchema),
     createdAt: z.iso.datetime('validation.aiCreatedAtInvalid'),
     usage: z

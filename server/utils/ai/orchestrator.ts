@@ -25,7 +25,7 @@ import { useLogger } from '../logger'
 import { useObjectStorage } from '../object-storage'
 import { loadSubmissionOcr } from '../ocr/service'
 import { loadSubmissionContext } from '../submissions'
-import type { AiRuntimeConfig } from './config'
+import { readAiRuntimeConfig, type AiRuntimeConfig } from './config'
 import { AiError, AiOutputError, AiProviderError } from './errors'
 import { getAiProvider } from './registry'
 import type {
@@ -59,7 +59,14 @@ function capRawPayload(value: string | null): string | null {
 
 function assertResultMatchesRubric(result: AiGradingResult, criteria: AssignmentCriterion[]): void {
   const maxById = new Map(criteria.map((criterion) => [criterion.id, criterion.maxPoints]))
+  const seen = new Set<string>()
   for (const suggestion of result.criteria) {
+    if (seen.has(suggestion.criterionId)) {
+      throw new AiOutputError(`AI result repeats criterion ${suggestion.criterionId}.`, {
+        rawPayload: JSON.stringify(result),
+      })
+    }
+    seen.add(suggestion.criterionId)
     const maxPoints = maxById.get(suggestion.criterionId)
     if (maxPoints === undefined || suggestion.score > maxPoints) {
       throw new AiOutputError(
@@ -68,12 +75,21 @@ function assertResultMatchesRubric(result: AiGradingResult, criteria: Assignment
       )
     }
   }
+  // A partial rubric would persist fewer suggestions than the rubric silently.
+  for (const criterion of criteria) {
+    if (!seen.has(criterion.id)) {
+      throw new AiOutputError(`AI result omits rubric criterion ${criterion.id}.`, {
+        rawPayload: JSON.stringify(result),
+      })
+    }
+  }
 }
 
 // Single entry point for grading (#23): loads submission, rubric and OCR text,
 // calls the configured provider, validates its output, persists the run and
-// suggestions and transitions uploaded → needs_review. A failing provider still
-// persists a failed run (with a size-capped raw payload) and leaves the status alone.
+// suggestions and transitions uploaded → needs_review. A failing provider — or
+// a broken provider config — still persists a failed run (with a size-capped raw
+// payload) and leaves the status alone.
 export async function gradeSubmission(
   submissionId: string,
   options: GradeSubmissionOptions = {},
@@ -107,39 +123,51 @@ export async function gradeSubmission(
   const ocrFiles = await loadSubmissionOcr(submissionId)
   const ocrText = ocrFiles.length > 0 ? ocrFiles.map((file) => file.text).join('\n\n') : null
 
-  const storage = useObjectStorage()
-  const files: AiGradingFileInput[] = []
-  for (const file of confirmedFiles) {
-    files.push({
-      fileId: file.id,
-      originalFilename: file.originalFilename,
-      mimeType: file.mimeType,
-      sizeBytes: file.sizeBytes,
-      sha256: file.sha256,
-      bytes: await storage.download(file.objectKey),
-    })
-  }
-  const input: AiGradingInput = {
-    assignmentTitle: context.assignment.title,
-    assignmentDescription: context.assignment.description,
-    gradingNotes: context.assignment.gradingNotes,
-    maxPoints: context.assignment.maxPoints,
-    criteria: criteria.map((criterion) => ({
-      criterionId: criterion.id,
-      name: criterion.name,
-      description: criterion.description,
-      maxPoints: criterion.maxPoints,
-    })),
-    files,
-    ocrText,
-  }
+  const runtime = readAiRuntimeConfig()
+  const overrides = options.configOverrides ?? {}
+  // Fallback identity for the failed row when provider resolution itself fails
+  // (#15 e450b7f: a broken env still records a failed run).
+  const fallbackProvider = (overrides.provider ?? runtime.provider).trim() || 'unknown'
+  const fallbackModel = (overrides.model ?? runtime.model).trim() || 'unknown'
 
-  const provider = options.provider ?? getAiProvider(options.configOverrides)
   const startedAt = Date.now()
   let result: AiGradingResult | null = null
   let failure: AiError | null = null
   let rawPayload: string | null
+  let resolvedProvider = fallbackProvider
+  let resolvedModel = fallbackModel
   try {
+    const provider = options.provider ?? getAiProvider(options.configOverrides)
+    resolvedProvider = provider.name
+    resolvedModel = provider.model
+    // Providers without a vision path grade from the stored OCR text alone (#22);
+    // downloading every page for them would be a wasted round-trip per file.
+    const needsImageBytes = ocrText === null || provider.capabilities.vision
+    const storage = useObjectStorage()
+    const files: AiGradingFileInput[] = await Promise.all(
+      confirmedFiles.map(async (file) => ({
+        fileId: file.id,
+        originalFilename: file.originalFilename,
+        mimeType: file.mimeType,
+        sizeBytes: file.sizeBytes,
+        sha256: file.sha256,
+        bytes: needsImageBytes ? await storage.download(file.objectKey) : new Uint8Array(0),
+      })),
+    )
+    const input: AiGradingInput = {
+      assignmentTitle: context.assignment.title,
+      assignmentDescription: context.assignment.description,
+      gradingNotes: context.assignment.gradingNotes,
+      maxPoints: context.assignment.maxPoints,
+      criteria: criteria.map((criterion) => ({
+        criterionId: criterion.id,
+        name: criterion.name,
+        description: criterion.description,
+        maxPoints: criterion.maxPoints,
+      })),
+      files,
+      ocrText,
+    }
     const raw = await provider.grade(input)
     const parsed = aiGradingResultSchema.safeParse(raw)
     if (!parsed.success) {
@@ -192,8 +220,8 @@ export async function gradeSubmission(
         .values({
           submissionId,
           version,
-          provider: result?.provider ?? provider.name,
-          model: result?.model ?? provider.model,
+          provider: result?.provider ?? resolvedProvider,
+          model: result?.model ?? resolvedModel,
           status: failure ? 'failed' : 'succeeded',
           recognizedText: result?.recognizedText ?? '',
           overallFeedback: result?.overallFeedback ?? '',
