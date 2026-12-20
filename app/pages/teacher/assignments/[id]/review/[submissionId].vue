@@ -1,11 +1,8 @@
 <script setup lang="ts">
 import type { UserRole } from '#shared/utils/auth'
 import type { AiRunDto } from '#shared/utils/ai'
-import type {
-  AssignmentDetailDto,
-  SubmissionDto,
-  SubmissionListResponse,
-} from '~/types/submissions'
+import type { AssignmentDto } from '~/composables/useAssignments'
+import type { SubmissionDto, SubmissionListResponse } from '~/types/submissions'
 import AppDocumentPreview from '../../../../../components/app/AppDocumentPreview.vue'
 import AppMobileNav from '../../../../../components/app/AppMobileNav.vue'
 import AppSidebar from '../../../../../components/app/AppSidebar.vue'
@@ -25,7 +22,7 @@ const assignmentId = computed(() => String(route.params.id ?? ''))
 const submissionId = computed(() => String(route.params.submissionId ?? ''))
 const assignmentPath = computed(() => `/teacher/assignments/${assignmentId.value}`)
 
-const assignment = ref<AssignmentDetailDto | null>(null)
+const assignment = ref<AssignmentDto | null>(null)
 const submission = ref<SubmissionDto | null>(null)
 const position = ref<number | null>(null)
 const total = ref<number | null>(null)
@@ -82,7 +79,7 @@ async function loadAll(): Promise<void> {
   loadError.value = null
   try {
     const [assignmentResponse, runsResponse] = await Promise.all([
-      $fetch<{ assignment: AssignmentDetailDto }>(`/api/assignments/${assignmentId.value}`),
+      $fetch<{ assignment: AssignmentDto }>(`/api/assignments/${assignmentId.value}`),
       $fetch<{ items: AiRunDto[] }>(`/api/submissions/${submissionId.value}/ai-runs`),
     ])
     assignment.value = assignmentResponse.assignment
