@@ -55,7 +55,9 @@ test.beforeAll(async () => {
   await waitServerReady()
 })
 
-test.describe.configure({ mode: 'serial' })
+// Serial: steps share module state. Retries stay at 0 for this file — a retried
+// step would re-run without the state its predecessors set up.
+test.describe.configure({ mode: 'serial', retries: 0 })
 
 test.describe('main scenario (issue #18)', () => {
   test('teacher registers, creates a class and manages the invite code', async ({
@@ -86,7 +88,8 @@ test.describe('main scenario (issue #18)', () => {
     await expect(page.locator('aside h1')).toHaveText(className)
     const inviteCode = page.locator('[data-invite-code]')
     joinCode = (await inviteCode.textContent())?.trim() ?? ''
-    expect(joinCode).toMatch(/^[A-Z0-9]{6,12}$/)
+    // JOIN_CODE_LENGTH (shared/utils/classes.ts) is a fixed invariant, not a range.
+    expect(joinCode).toMatch(/^[A-Z0-9]{8}$/)
 
     // Persistence: the class and its code survive a reload.
     await page.reload()
@@ -186,7 +189,9 @@ test.describe('main scenario (issue #18)', () => {
     page,
   }, testInfo) => {
     test.skip(testInfo.project.name === 'mobile', 'the desktop layout is covered here')
-    const errors = trackErrors(page, [/status of 400/])
+    // No 400 noise entry: the create path validates the criteria sum client-side,
+    // so a sum mismatch never reaches the API.
+    const errors = trackErrors(page)
     await primeLocale(page)
     await login(page, teacher!.email, teacher!.password)
     await expect(page).toHaveURL(/\/teacher$/)
