@@ -32,7 +32,13 @@ export function getAiProvider(overrides: Partial<AiRuntimeConfig> = {}): AiGradi
       fieldErrors: { provider: ['validation.aiProviderInvalid'] },
     })
   }
-  return factory(config)
+  const provider = factory(config)
+  if (!provider.capabilities.grading) {
+    throw new AiConfigError(`AI provider "${config.provider}" declares no grading capability.`, {
+      fieldErrors: { provider: ['validation.aiProviderInvalid'] },
+    })
+  }
+  return provider
 }
 
 // #15 name kept for the prototype endpoints until the integration rebase.

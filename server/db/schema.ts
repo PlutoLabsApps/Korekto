@@ -267,8 +267,9 @@ export type OcrExtraction = typeof ocrExtractions.$inferSelect
 export const aiGradingRunStatus = pgEnum('ai_grading_run_status', ['succeeded', 'failed'])
 
 // grading_job_id (data model §3.5) arrives with the grading_jobs queue in T42;
-// migration 0007 omits it until then. raw_payload keeps a size-capped debug copy
-// of the provider output on every run (#23).
+// migration 0007 omits it until then, and estimated_cost_cents stays 0 until T42
+// computes costs. raw_payload keeps a size-capped debug copy of the provider
+// output on every run (#23); text fields are bounded in aiGradingResultSchema.
 export const aiGradingRuns = pgTable(
   'ai_grading_runs',
   {
