@@ -273,14 +273,19 @@ test.describe('main scenario (issue #18)', () => {
       'Nepodporovaný typ souboru. Povoleny jsou JPEG, PNG, WebP a PDF.',
     )
 
-    // Oversize → client-side rejection with the configured limit.
+    // Oversize → client-side rejection with the configured limit. #82 formats the
+    // byte count with cs grouping, so compare whitespace-insensitively.
     await page.locator('#upload-work-files').setInputFiles({
       name: 'velka.png',
       mimeType: 'image/png',
       buffer: Buffer.concat([PNG_MAGIC, Buffer.alloc(MAX_UPLOAD_BYTES)]),
     })
     await dialog.locator('[data-upload-submit]').click()
-    await expect(dialog.locator('[data-upload-error]')).toContainText(`${MAX_UPLOAD_BYTES} bajtů`)
+    await expect
+      .poll(async () =>
+        (await dialog.locator('[data-upload-error]').textContent())?.replace(/\s+/g, ''),
+      )
+      .toContain(`${MAX_UPLOAD_BYTES}bajtů`)
 
     // A valid PNG uploads and appears with the `uploaded` status.
     await page.locator('#upload-work-files').setInputFiles({
