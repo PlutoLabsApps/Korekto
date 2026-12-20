@@ -7,10 +7,9 @@ import { submissionFiles, submissions } from '../../../../db/schema'
 import { isActiveMember, loadAssignmentWithClass } from '../../../../utils/assignments'
 import { requireRole } from '../../../../utils/auth'
 import { isUuid } from '../../../../utils/classes'
-import { useDb } from '../../../../utils/db'
+import { isUniqueViolation, useDb } from '../../../../utils/db'
 import { useLogger } from '../../../../utils/logger'
 import { createObjectKey, useObjectStorage } from '../../../../utils/object-storage'
-import { isUniqueViolation } from '../../../../utils/submissions'
 import { readValidatedJson } from '../../../../utils/validation'
 
 export default defineEventHandler(async (event) => {

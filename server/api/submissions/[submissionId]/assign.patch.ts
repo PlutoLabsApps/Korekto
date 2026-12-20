@@ -5,9 +5,9 @@ import { submissions, users } from '../../../db/schema'
 import { isActiveMember } from '../../../utils/assignments'
 import { requireRole } from '../../../utils/auth'
 import { isUuid } from '../../../utils/classes'
-import { useDb } from '../../../utils/db'
+import { isUniqueViolation, useDb } from '../../../utils/db'
 import { useLogger } from '../../../utils/logger'
-import { isUniqueViolation, loadSubmissionContext } from '../../../utils/submissions'
+import { loadSubmissionContext } from '../../../utils/submissions'
 import { readValidatedJson } from '../../../utils/validation'
 
 export default defineEventHandler(async (event) => {

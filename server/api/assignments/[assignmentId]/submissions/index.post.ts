@@ -19,12 +19,11 @@ import {
 import { isActiveMember, loadAssignmentWithClass } from '../../../../utils/assignments'
 import { requireRole } from '../../../../utils/auth'
 import { isUuid } from '../../../../utils/classes'
-import { useDb } from '../../../../utils/db'
+import { isUniqueViolation, useDb } from '../../../../utils/db'
 import { useLogger } from '../../../../utils/logger'
 import { createObjectKey, useObjectStorage } from '../../../../utils/object-storage'
 import { detectSubmissionFileMime, submissionFileSha256 } from '../../../../utils/submission-files'
 import {
-  isUniqueViolation,
   loadStudentNames,
   toSubmissionDto,
   toSubmissionFileDto,
