@@ -41,9 +41,12 @@ export async function loadSubmissionOcr(submissionId: string): Promise<OcrExtrac
   if (extractions.length === 0) return []
 
   const files = await db.query.submissionFiles.findMany({
-    where: inArray(
-      submissionFiles.id,
-      extractions.map((extraction) => extraction.fileId),
+    where: and(
+      inArray(
+        submissionFiles.id,
+        extractions.map((extraction) => extraction.fileId),
+      ),
+      isNull(submissionFiles.deletedAt),
     ),
   })
   const byId = new Map(files.map((file) => [file.id, file]))

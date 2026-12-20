@@ -245,6 +245,30 @@ describe('POST /api/submissions/:submissionId/ocr', () => {
     expect(rows).toHaveLength(1)
   })
 
+  it('skips soft-deleted files in the run scope', async () => {
+    asTeacher()
+    const seeded = await seedSubmission([
+      { mimeType: 'image/png', bytes: realPngBytes() },
+      { mimeType: 'image/png', bytes: realPngBytes() },
+    ])
+    await useDb()
+      .update(submissionFiles)
+      .set({ deletedAt: new Date() })
+      .where(eq(submissionFiles.id, seeded.files[1]!.fileId))
+
+    const response = await callJson(ocrPost, {}, paramsFor(seeded.submissionId))
+
+    expect(response.status).toBe(200)
+    expect(response.body.files).toHaveLength(1)
+    expect(response.body.files[0].fileId).toBe(seeded.files[0].fileId)
+
+    const rows = await useDb()
+      .select()
+      .from(ocrExtractions)
+      .where(eq(ocrExtractions.submissionId, seeded.submissionId))
+    expect(rows).toHaveLength(1)
+  })
+
   it('returns 400 errors.ocrUnreadable for corrupt bytes under a valid signature', async () => {
     asTeacher()
     const seeded = await seedSubmission([{ mimeType: 'image/png', bytes: corruptPngBytes() }])
@@ -322,6 +346,25 @@ describe('POST /api/submissions/:submissionId/ocr', () => {
     expect((await callJson(ocrPost, {}, paramsFor(seeded.submissionId))).status).toBe(401)
   })
 
+  it('404s for a soft-deleted submission', async () => {
+    asTeacher()
+    const seeded = await seedSubmission([{ mimeType: 'image/png', bytes: realPngBytes() }])
+    await useDb()
+      .update(submissions)
+      .set({ deletedAt: new Date() })
+      .where(eq(submissions.id, seeded.submissionId))
+
+    expect((await callJson(ocrPost, {}, paramsFor(seeded.submissionId))).status).toBe(404)
+    expect(
+      (
+        await callHandler(ocrGet, {
+          method: 'GET',
+          params: { submissionId: seeded.submissionId },
+        })
+      ).status,
+    ).toBe(404)
+  })
+
   it('404s for a malformed submission id and 415s without JSON', async () => {
     asTeacher()
     expect((await callJson(ocrPost, {}, paramsFor('not-a-uuid'))).status).toBe(404)
@@ -359,6 +402,28 @@ describe('GET /api/submissions/:submissionId/ocr', () => {
       fileId: seeded.files[0]!.fileId,
       text: 'stub text',
     })
+  })
+
+  it('excludes soft-deleted files from the persisted output', async () => {
+    asTeacher()
+    const seeded = await seedSubmission([
+      { mimeType: 'image/png', bytes: realPngBytes() },
+      { mimeType: 'image/png', bytes: realPngBytes() },
+    ])
+    await callJson(ocrPost, {}, paramsFor(seeded.submissionId))
+
+    await useDb()
+      .update(submissionFiles)
+      .set({ deletedAt: new Date() })
+      .where(eq(submissionFiles.id, seeded.files[1]!.fileId))
+
+    const after = await callHandler(ocrGet, {
+      method: 'GET',
+      params: { submissionId: seeded.submissionId },
+    })
+    expect(after.status).toBe(200)
+    expect(after.body.files).toHaveLength(1)
+    expect(after.body.files[0].fileId).toBe(seeded.files[0].fileId)
   })
 
   it('applies the same authz as the POST route', async () => {
