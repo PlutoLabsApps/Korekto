@@ -4,6 +4,7 @@ import { readBody, readMultipartFormData, setResponseStatus } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import AssignmentDetailPage from '../../../app/pages/teacher/assignments/[id].vue'
 import type { SubmissionDto } from '../../../app/types/submissions'
+import { MAX_SUBMISSION_BATCH_FILES } from '../../../shared/utils/submissions'
 
 const {
   route,
@@ -55,6 +56,9 @@ const { api } = vi.hoisted(() => ({
     memberCalls: 0,
     downloadCalls: 0,
     uploadError: null as string | null,
+    emptyList: false,
+    listError: null as string | null,
+    failOnce: [] as string[],
   },
 }))
 
@@ -114,6 +118,9 @@ function resetApi() {
   api.memberCalls = 0
   api.downloadCalls = 0
   api.uploadError = null
+  api.emptyList = false
+  api.listError = null
+  api.failOnce = []
 }
 
 registerEndpoint(`/api/assignments/${ASSIGNMENT_ID}`, () => ({ assignment: assignmentDto }))
@@ -124,10 +131,17 @@ registerEndpoint(`/api/assignments/${ASSIGNMENT_ID}/submissions`, {
     const parts = (await readMultipartFormData(event)) ?? []
     const filePart = parts.find((part) => part.filename)
     const studentIdPart = parts.find((part) => part.name === 'studentId')
+    const filename = filePart?.filename ?? ''
     api.uploads.push({
-      filename: filePart?.filename ?? '',
+      filename,
       studentId: studentIdPart ? Buffer.from(studentIdPart.data).toString('utf8') : null,
     })
+    const failIndex = api.failOnce.indexOf(filename)
+    if (failIndex !== -1) {
+      api.failOnce.splice(failIndex, 1)
+      setResponseStatus(event, 400)
+      return { statusCode: 400, message: 'errors.unexpected' }
+    }
     if (api.uploadError) {
       setResponseStatus(event, 400)
       return { statusCode: 400, message: api.uploadError }
@@ -142,8 +156,12 @@ registerEndpoint(`/api/assignments/${ASSIGNMENT_ID}/submissions`, {
   handler: (event) => {
     api.listCalls += 1
     api.listQueries.push(new URL(event.url, 'http://localhost').search)
+    if (api.listError) {
+      setResponseStatus(event, 500)
+      return { statusCode: 500, message: api.listError }
+    }
     return {
-      items: [assignedSubmission, unassignedSubmission],
+      items: api.emptyList ? [] : [assignedSubmission, unassignedSubmission],
       nextCursor: null,
     }
   },
@@ -240,10 +258,48 @@ describe('teacher assignment detail page — submissions', () => {
   })
 
   it('shows the empty state without submissions', async () => {
+    api.emptyList = true
     const wrapper = await mountPage()
-    // The list endpoint above always returns two rows; assert the panel renders them.
-    expect(wrapper.find('[data-submissions-empty]').exists()).toBe(false)
-    expect(wrapper.findAll('[data-submission-row]')).toHaveLength(2)
+
+    expect(wrapper.get('[data-submissions-empty]').exists()).toBe(true)
+    expect(wrapper.findAll('[data-submission-row]')).toHaveLength(0)
+  })
+
+  it('renders the load error when the submissions request fails', async () => {
+    api.listError = 'errors.unexpected'
+    const wrapper = await mountPage()
+
+    expect(wrapper.get('[data-page-error]').text()).toContain('Něco se pokazilo')
+    expect(wrapper.find('[data-submissions-panel]').exists()).toBe(false)
+  })
+
+  it('retries only the failed files of a partial upload', async () => {
+    api.failOnce = ['a.png']
+    const wrapper = await mountPage()
+
+    await wrapper.get('[data-upload-work]').trigger('click')
+    const input = wrapper.get('[data-upload-input]').element as HTMLInputElement
+    const signature = new Uint8Array([0x89, 0x50, 0x4e, 0x47])
+    Object.defineProperty(input, 'files', {
+      value: [
+        new File([signature], 'a.png', { type: 'image/png' }),
+        new File([signature], 'b.png', { type: 'image/png' }),
+      ],
+      configurable: true,
+    })
+    await input.dispatchEvent(new Event('change'))
+    await wrapper.get('[data-upload-form]').trigger('submit')
+    await settle()
+
+    expect(wrapper.get('[data-upload-failures]').text()).toContain('a.png')
+    expect(api.uploads.map((upload) => upload.filename)).toEqual(['a.png', 'b.png'])
+    expect(api.listCalls).toBe(1)
+
+    await wrapper.get('[data-upload-form]').trigger('submit')
+    await settle()
+
+    expect(api.uploads.map((upload) => upload.filename)).toEqual(['a.png', 'b.png', 'a.png'])
+    expect(api.listCalls).toBe(2)
   })
 
   it('uploads a work file through the dialog and refreshes the list', async () => {
@@ -296,6 +352,29 @@ describe('teacher assignment detail page — submissions', () => {
     await settle()
 
     expect(wrapper.get('[data-upload-error]').text()).toContain('Nepodporovaný typ souboru')
+    expect(api.uploads).toEqual([])
+  })
+
+  it('rejects a batch larger than the per-upload limit', async () => {
+    const wrapper = await mountPage()
+
+    await wrapper.get('[data-upload-work]').trigger('click')
+    const input = wrapper.get('[data-upload-input]').element as HTMLInputElement
+    const signature = new Uint8Array([0x89, 0x50, 0x4e, 0x47])
+    Object.defineProperty(input, 'files', {
+      value: Array.from(
+        { length: MAX_SUBMISSION_BATCH_FILES + 1 },
+        (_, index) => new File([signature], `prace-${index}.png`, { type: 'image/png' }),
+      ),
+      configurable: true,
+    })
+    await input.dispatchEvent(new Event('change'))
+    await wrapper.get('[data-upload-form]').trigger('submit')
+    await settle()
+
+    expect(wrapper.get('[data-upload-form-error]').text()).toContain(
+      `nejvýše ${MAX_SUBMISSION_BATCH_FILES}`,
+    )
     expect(api.uploads).toEqual([])
   })
 

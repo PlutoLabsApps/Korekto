@@ -40,12 +40,12 @@
     "criterionPositionInvalid": "Neplatné pořadí kritéria.",
     "assignmentCriteriaSum": "Součet bodů kritérií musí odpovídat maximálnímu počtu bodů zadání.",
     "assignmentCriteriaPositions": "Pořadí kritérií musí navazovat: 1, 2, … bez mezer a duplicit.",
+    "submissionFileRequired": "Vyberte soubor k nahrání.",
     "submissionFilenameRequired": "Zadejte název souboru.",
     "submissionFilenameMax": "Název souboru může mít nejvýše {filenameMax} znaků.",
     "submissionFileType": "Nepodporovaný typ souboru. Povoleny jsou JPEG, PNG, WebP a PDF.",
     "submissionFileContent": "Obsah souboru neodpovídá deklarovanému typu.",
     "submissionFileSize": "Soubor musí mít větší velikost než 0 bajtů.",
-    "submissionFileSizeMax": "Soubor překračuje maximální velikost {maxFileSizeBytes} bajtů.",
     "submissionFileSizeMismatch": "Velikost nahraného souboru neodpovídá deklarované velikosti.",
     "submissionStudentIdInvalid": "Neplatné ID žáka.",
     "submissionStudentInvalid": "Žák není aktivním členem třídy přiřazeného zadání.",
@@ -53,7 +53,9 @@
     "submissionStatusInvalid": "Neplatný stav odevzdání.",
     "submissionListLimitInvalid": "Neplatný počet položek na stránku.",
     "submissionListLimitMax": "Počet položek na stránku může být nejvýše {listLimitMax}.",
-    "submissionCursorInvalid": "Neplatný kurzor stránkování."
+    "submissionBatchMax": "Počet nahraných souborů najednou může být nejvýše {maxBatchFiles}.",
+    "submissionCursorInvalid": "Neplatný kurzor stránkování.",
+    "submissionFileSizeMax": "Soubor překračuje maximální velikost {maxFileSizeBytes} bajtů."
   },
   "errors": {
     "invalidInput": "Neplatné údaje.",
@@ -307,9 +309,6 @@
     "createAssignment": "Vytvořit zadání",
     "assignmentMetaNoDue": "{className}, max. {maxPoints} bodů",
     "gradingNotes": "Poznámky pro hodnocení",
-    "type": "Typ",
-    "kindTest": "Test",
-    "kindHomework": "Domácí úkol",
     "submissions": {
       "title": "Odevzdané práce",
       "empty": "Zatím nebyly nahrány žádné práce.",
@@ -327,6 +326,12 @@
       "download": "Stáhnout {name}",
       "loadMore": "Načíst další",
       "files": "Soubory",
+      "stats": {
+        "total": "Odevzdáno celkem",
+        "inProgress": "Probíhá",
+        "needsReview": "Ke kontrole",
+        "published": "Zveřejněno"
+      },
       "ocr": "Rozpoznat text",
       "ocrDialog": "Rozpoznaný text",
       "ocrRun": "Spustit rozpoznávání",
@@ -334,14 +339,11 @@
       "ocrEmpty": "Pro tuto práci zatím nebyl spuštěn žádný OCR.",
       "ocrConfidence": "Spolehlivost",
       "ocrEngine": "Motor",
-      "ocrPage": "Strana {page}",
-      "stats": {
-        "total": "Odevzdáno celkem",
-        "inProgress": "Probíhá",
-        "needsReview": "Ke kontrole",
-        "published": "Zveřejněno"
-      }
-    }
+      "ocrPage": "Strana {page}"
+    },
+    "type": "Typ",
+    "kindTest": "Test",
+    "kindHomework": "Domácí úkol"
   },
   "student": {
     "greeting": "Ahoj, {name}",
@@ -370,6 +372,16 @@
       "status": "Stav"
     }
   },
+  "submissionStatus": {
+    "uploaded": "Nahráno",
+    "queued": "Ve frontě",
+    "processing": "Zpracovává se",
+    "failed": "Selhalo",
+    "needs_review": "Ke kontrole",
+    "approved": "Schváleno",
+    "rejected": "Zamítnuto",
+    "published": "Zveřejněno"
+  },
   "footer": {
     "tagline": "Hodnocení pomocí AI. Rozhodnutí vždy patří učiteli."
   },
@@ -396,16 +408,6 @@
         "description": "Učitel upraví a schválí výsledek. Žákovi se zobrazí až finální hodnocení."
       }
     }
-  },
-  "submissionStatus": {
-    "uploaded": "Nahráno",
-    "queued": "Ve frontě",
-    "processing": "Zpracovává se",
-    "failed": "Selhalo",
-    "needs_review": "Ke kontrole",
-    "approved": "Schváleno",
-    "rejected": "Zamítnuto",
-    "published": "Zveřejněno"
   },
   "dashboard": {
     "title": "Přehled",

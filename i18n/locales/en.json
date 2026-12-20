@@ -40,12 +40,12 @@
     "criterionPositionInvalid": "Invalid criterion position.",
     "assignmentCriteriaSum": "Criterion points must sum to the assignment maximum.",
     "assignmentCriteriaPositions": "Criterion positions must run 1, 2, … with no gaps or duplicates.",
+    "submissionFileRequired": "Select a file to upload.",
     "submissionFilenameRequired": "Enter the file name.",
     "submissionFilenameMax": "The file name can have at most {filenameMax} characters.",
     "submissionFileType": "Unsupported file type. Allowed: JPEG, PNG, WebP and PDF.",
     "submissionFileContent": "File content does not match the declared type.",
     "submissionFileSize": "The file must be larger than 0 bytes.",
-    "submissionFileSizeMax": "The file exceeds the maximum size of {maxFileSizeBytes} bytes.",
     "submissionFileSizeMismatch": "The uploaded file size does not match the declared size.",
     "submissionStudentIdInvalid": "Invalid student id.",
     "submissionStudentInvalid": "The student is not an active member of the assignment's class.",
@@ -53,7 +53,9 @@
     "submissionStatusInvalid": "Invalid submission status.",
     "submissionListLimitInvalid": "Invalid page size.",
     "submissionListLimitMax": "Page size can be at most {listLimitMax}.",
-    "submissionCursorInvalid": "Invalid pagination cursor."
+    "submissionBatchMax": "At most {maxBatchFiles} files can be uploaded at once.",
+    "submissionCursorInvalid": "Invalid pagination cursor.",
+    "submissionFileSizeMax": "The file exceeds the maximum size of {maxFileSizeBytes} bytes."
   },
   "errors": {
     "invalidInput": "Invalid input.",
@@ -307,9 +309,6 @@
     "createAssignment": "Create assignment",
     "assignmentMetaNoDue": "{className}, max. {maxPoints} points",
     "gradingNotes": "Grading notes",
-    "type": "Type",
-    "kindTest": "Test",
-    "kindHomework": "Homework",
     "submissions": {
       "title": "Submissions",
       "empty": "No submissions uploaded yet.",
@@ -327,6 +326,12 @@
       "download": "Download {name}",
       "loadMore": "Load more",
       "files": "Files",
+      "stats": {
+        "total": "Submitted",
+        "inProgress": "In progress",
+        "needsReview": "Needs review",
+        "published": "Published"
+      },
       "ocr": "Extract text",
       "ocrDialog": "Extracted text",
       "ocrRun": "Run OCR",
@@ -334,14 +339,11 @@
       "ocrEmpty": "No OCR run has been executed for this submission yet.",
       "ocrConfidence": "Confidence",
       "ocrEngine": "Engine",
-      "ocrPage": "Page {page}",
-      "stats": {
-        "total": "Submitted",
-        "inProgress": "In progress",
-        "needsReview": "Needs review",
-        "published": "Published"
-      }
-    }
+      "ocrPage": "Page {page}"
+    },
+    "type": "Type",
+    "kindTest": "Test",
+    "kindHomework": "Homework"
   },
   "student": {
     "greeting": "Hello, {name}",
@@ -370,6 +372,16 @@
       "status": "Status"
     }
   },
+  "submissionStatus": {
+    "uploaded": "Uploaded",
+    "queued": "Queued",
+    "processing": "Processing",
+    "failed": "Failed",
+    "needs_review": "Needs review",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "published": "Published"
+  },
   "footer": {
     "tagline": "AI-assisted grading. The decision always belongs to the teacher."
   },
@@ -396,16 +408,6 @@
         "description": "The teacher edits and approves the result. The student only sees the final grade."
       }
     }
-  },
-  "submissionStatus": {
-    "uploaded": "Uploaded",
-    "queued": "Queued",
-    "processing": "Processing",
-    "failed": "Failed",
-    "needs_review": "Needs review",
-    "approved": "Approved",
-    "rejected": "Rejected",
-    "published": "Published"
   },
   "dashboard": {
     "title": "Dashboard",

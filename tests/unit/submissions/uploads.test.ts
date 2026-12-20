@@ -4,6 +4,7 @@ import submissionsIndexPost from '../../../server/api/assignments/[assignmentId]
 import { submissionFiles, submissions } from '../../../server/db/schema'
 import { closeDb, useDb } from '../../../server/utils/db'
 import { submissionFileSha256 } from '../../../server/utils/submission-files'
+import { MAX_SUBMISSION_FILE_SIZE_BYTES } from '../../../shared/utils/submissions'
 import {
   callJson,
   callMultipart,
@@ -15,6 +16,7 @@ import {
   syntheticJpeg,
   syntheticPdf,
   syntheticPng,
+  syntheticWebp,
   type StorageStub,
   type SubmissionFixture,
 } from './helpers'
@@ -265,6 +267,56 @@ describe('POST /api/assignments/:assignmentId/submissions', () => {
 
     expect(response.status).toBe(415)
     expect(response.body.message).toBe('errors.unsupportedMediaType')
+  })
+
+  it('stores a valid webp upload', async () => {
+    asTeacher()
+    const bytes = syntheticWebp()
+
+    const response = await callMultipart(
+      submissionsIndexPost,
+      [{ name: 'file', filename: 'prace.webp', type: 'image/webp', bytes }],
+      params(),
+    )
+
+    expect(response.status).toBe(201)
+    expect(response.body.submission.files[0]).toMatchObject({
+      mimeType: 'image/webp',
+      sizeBytes: bytes.length,
+    })
+  })
+
+  it('accepts a file of exactly the maximum size and a 255-char filename', async () => {
+    asTeacher()
+    const exact = new Uint8Array(MAX_SUBMISSION_FILE_SIZE_BYTES)
+    exact.set(syntheticPng())
+
+    const response = await callMultipart(
+      submissionsIndexPost,
+      [{ name: 'file', filename: `${'x'.repeat(251)}.png`, type: 'image/png', bytes: exact }],
+      params(),
+    )
+
+    expect(response.status).toBe(201)
+    expect(response.body.submission.files[0]).toMatchObject({ sizeBytes: exact.length })
+  })
+
+  it('rejects a removed member as studentId', async () => {
+    asTeacher()
+
+    const response = await callMultipart(
+      submissionsIndexPost,
+      [
+        { name: 'file', filename: 'prace.png', type: 'image/png', bytes: syntheticPng() },
+        { name: 'studentId', value: fixture.removedStudent.id },
+      ],
+      params(),
+    )
+
+    expect(response.status).toBe(400)
+    expect(response.body.data.fieldErrors).toEqual({
+      studentId: ['validation.submissionStudentInvalid'],
+    })
   })
 
   it('rejects overlong filenames', async () => {

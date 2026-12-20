@@ -105,7 +105,7 @@ export async function loadSubmissionContext(
 ): Promise<SubmissionContext | null> {
   const db = useDb()
   const submission = await db.query.submissions.findFirst({
-    where: eq(submissions.id, submissionId),
+    where: and(eq(submissions.id, submissionId), isNull(submissions.deletedAt)),
   })
   if (!submission) return null
 
@@ -147,16 +147,4 @@ export function decodeSubmissionCursor(value: string): SubmissionCursor | null {
   } catch {
     return null
   }
-}
-
-export function isUniqueViolation(error: unknown): boolean {
-  // Drizzle wraps driver errors in DrizzleQueryError; the SQLSTATE lives on the cause.
-  const seen = new Set<unknown>()
-  let current: unknown = error
-  while (typeof current === 'object' && current !== null && !seen.has(current)) {
-    seen.add(current)
-    if ((current as { code?: unknown }).code === '23505') return true
-    current = (current as { cause?: unknown }).cause
-  }
-  return false
 }

@@ -5,9 +5,9 @@ import { submissions, users } from '../../../db/schema'
 import { isActiveMember } from '../../../utils/assignments'
 import { requireRole } from '../../../utils/auth'
 import { isUuid } from '../../../utils/classes'
-import { useDb } from '../../../utils/db'
+import { isUniqueViolation, useDb } from '../../../utils/db'
 import { useLogger } from '../../../utils/logger'
-import { isUniqueViolation, loadSubmissionContext } from '../../../utils/submissions'
+import { loadSubmissionContext } from '../../../utils/submissions'
 import { readValidatedJson } from '../../../utils/validation'
 
 export default defineEventHandler(async (event) => {
@@ -21,6 +21,10 @@ export default defineEventHandler(async (event) => {
   const context = await loadSubmissionContext(submissionId)
   if (!context || context.assignment.createdById !== user.id) {
     throw createError({ statusCode: 404, message: 'errors.notFound' })
+  }
+  // Archived classes stay readable but not writable, matching the upload endpoints.
+  if (context.classRow.archivedAt) {
+    throw createError({ statusCode: 409, message: 'errors.invalidStateTransition' })
   }
 
   const student = await useDb().query.users.findFirst({

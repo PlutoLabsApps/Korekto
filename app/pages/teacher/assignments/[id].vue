@@ -3,7 +3,6 @@ import { PencilLine, Sparkles, Trash2 } from '@lucide/vue'
 import type { UserRole } from '#shared/utils/auth'
 import { toSubmissionDisplayGroup } from '#shared/utils/submission-states'
 import type { SubmissionDto, SubmissionListResponse } from '~/types/submissions'
-import { useAssignmentPresentation, type AssignmentDto } from '../../../composables/useAssignments'
 import AppSectionHeader from '../../../components/app/AppSectionHeader.vue'
 import AppShell from '../../../components/app/AppShell.vue'
 import CreateAssignmentDialog from '../../../components/teacher/CreateAssignmentDialog.vue'
@@ -12,6 +11,7 @@ import KButton from '../../../components/ui/KButton.vue'
 import KChip from '../../../components/ui/KChip.vue'
 import KIconButton from '../../../components/ui/KIconButton.vue'
 import KStat from '../../../components/ui/KStat.vue'
+import { useAssignmentPresentation, type AssignmentDto } from '../../../composables/useAssignments'
 
 definePageMeta({ middleware: ['auth', 'role'], role: 'teacher' })
 
@@ -27,14 +27,7 @@ const reviewPathForAssignment = computed(
   () => `/teacher/assignments/${assignmentId.value}/review/eliska-prochazkova`,
 )
 
-const {
-  data: assignmentData,
-  error: assignmentError,
-  pending: assignmentPending,
-  refresh: refreshAssignment,
-} = await useFetch<{ assignment: AssignmentDto }>(() => `/api/assignments/${assignmentId.value}`)
-const assignment = computed(() => assignmentData.value?.assignment ?? null)
-
+const assignment = ref<AssignmentDto | null>(null)
 const submissions = ref<SubmissionDto[]>([])
 const nextCursor = ref<string | null>(null)
 const loading = ref(true)
@@ -43,13 +36,46 @@ const deletePending = ref(false)
 const deleteError = ref<string | null>(null)
 const editOpen = ref(false)
 
-const assignmentErrorMessage = computed(() => {
-  if (!assignmentError.value) return null
-  return assignmentError.value.statusCode === 404 ? t('errors.notFound') : t('errors.unexpected')
-})
+const { formatDueDate, formatPointsForLocale, statusChip } = useAssignmentPresentation()
+
+// assignment.submittedCount stays 0 until T26; the loaded list is the source.
 const hasSubmissions = computed(() => submissions.value.length > 0)
 
-const { formatDueDate, formatPointsForLocale, statusChip } = useAssignmentPresentation()
+useHead({ title: () => assignment.value?.title ?? t('nav.app.assignments') })
+
+async function loadInitial() {
+  loading.value = true
+  loadError.value = null
+  try {
+    const [assignmentResponse, listResponse] = await Promise.all([
+      $fetch<{ assignment: AssignmentDto }>(`/api/assignments/${assignmentId.value}`),
+      $fetch<SubmissionListResponse>(`/api/assignments/${assignmentId.value}/submissions`),
+    ])
+    assignment.value = assignmentResponse.assignment
+    submissions.value = listResponse.items
+    nextCursor.value = listResponse.nextCursor
+  } catch (error) {
+    loadError.value = fromFetchError(error).formError
+  } finally {
+    loading.value = false
+  }
+}
+
+async function loadMore() {
+  const cursor = nextCursor.value
+  if (!cursor) return
+  try {
+    const list = await $fetch<SubmissionListResponse>(
+      `/api/assignments/${assignmentId.value}/submissions?cursor=${encodeURIComponent(cursor)}`,
+    )
+    submissions.value = [...submissions.value, ...list.items]
+    nextCursor.value = list.nextCursor
+  } catch (error) {
+    loadError.value = fromFetchError(error).formError
+  }
+}
+
+onMounted(loadInitial)
 
 const metaLine = computed(() => {
   const current = assignment.value
@@ -89,40 +115,6 @@ const stats = computed(() => {
   ]
 })
 
-async function loadSubmissions() {
-  loading.value = true
-  loadError.value = null
-  try {
-    const listResponse = await $fetch<SubmissionListResponse>(
-      `/api/assignments/${assignmentId.value}/submissions`,
-    )
-    submissions.value = listResponse.items
-    nextCursor.value = listResponse.nextCursor
-  } catch (error) {
-    loadError.value = fromFetchError(error).formError
-  } finally {
-    loading.value = false
-  }
-}
-
-async function loadInitial() {
-  await Promise.all([refreshAssignment(), loadSubmissions()])
-}
-
-async function loadMore() {
-  const cursor = nextCursor.value
-  if (!cursor) return
-  try {
-    const list = await $fetch<SubmissionListResponse>(
-      `/api/assignments/${assignmentId.value}/submissions?cursor=${encodeURIComponent(cursor)}`,
-    )
-    submissions.value = [...submissions.value, ...list.items]
-    nextCursor.value = list.nextCursor
-  } catch (error) {
-    loadError.value = fromFetchError(error).formError
-  }
-}
-
 async function deleteAssignment() {
   const current = assignment.value
   if (!current) return
@@ -141,12 +133,8 @@ async function deleteAssignment() {
 
 async function onAssignmentSaved() {
   editOpen.value = false
-  await refreshAssignment()
+  await loadInitial()
 }
-
-onMounted(loadSubmissions)
-
-useHead({ title: () => assignment.value?.title ?? t('nav.app.assignments') })
 </script>
 
 <template>
@@ -174,13 +162,15 @@ useHead({ title: () => assignment.value?.title ?? t('nav.app.assignments') })
             </KChip>
           </div>
           <p v-if="assignment" class="text-small" data-assignment-meta>{{ metaLine }}</p>
-          <p v-if="assignmentPending" role="status" data-assignment-loading class="text-small">
+          <p v-if="loading" role="status" data-assignment-loading class="text-small">
             {{ t('assignments.loading') }}
           </p>
-          <p v-if="assignmentErrorMessage" role="alert" class="text-small text-status-danger">
-            {{ assignmentErrorMessage }}
-          </p>
-          <p v-if="deleteError" role="alert" class="text-small text-status-danger">
+          <p
+            v-if="deleteError"
+            role="alert"
+            class="text-small text-status-danger"
+            data-delete-error
+          >
             {{ deleteError }}
           </p>
         </div>
@@ -210,7 +200,7 @@ useHead({ title: () => assignment.value?.title ?? t('nav.app.assignments') })
             <template #leading>
               <Sparkles :size="16" :stroke-width="2" aria-hidden="true" />
             </template>
-            {{ t('teacher.reviewSuggestions', { count: submissions.length }) }}
+            {{ t('teacher.reviewSuggestions', { count: 0 }) }}
           </KButton>
         </div>
       </header>

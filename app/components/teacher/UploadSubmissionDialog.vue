@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { CloudUpload } from '@lucide/vue'
 import {
+  MAX_SUBMISSION_BATCH_FILES,
   MAX_SUBMISSION_FILE_SIZE_BYTES,
   SUBMISSION_FILE_MIME_TYPES,
   SUBMISSION_MESSAGE_PARAMS,
@@ -20,8 +21,15 @@ const emit = defineEmits<{
   done: []
 }>()
 
-const { t } = useI18n()
-const { translate, fromFetchError } = useApiError(SUBMISSION_MESSAGE_PARAMS)
+const { t, locale } = useI18n()
+// Group the raw byte count so the hint and oversize errors read naturally.
+const messageParams = {
+  ...SUBMISSION_MESSAGE_PARAMS,
+  maxFileSizeBytes: new Intl.NumberFormat(locale.value === 'cs' ? 'cs-CZ' : 'en-US').format(
+    MAX_SUBMISSION_FILE_SIZE_BYTES,
+  ),
+}
+const { translate, fromFetchError } = useApiError(messageParams)
 
 const fileInput = ref<HTMLInputElement | null>(null)
 const selected = ref<File[]>([])
@@ -42,6 +50,10 @@ function validate(): boolean {
     formError.value = translate('validation.submissionFileRequired')
     return false
   }
+  if (selected.value.length > MAX_SUBMISSION_BATCH_FILES) {
+    formError.value = translate('validation.submissionBatchMax')
+    return false
+  }
   for (const file of selected.value) {
     if (!(SUBMISSION_FILE_MIME_TYPES as readonly string[]).includes(file.type)) {
       fieldErrors.value.file = translate('validation.submissionFileType')
@@ -52,7 +64,7 @@ function validate(): boolean {
       return false
     }
     if (file.size > MAX_SUBMISSION_FILE_SIZE_BYTES) {
-      fieldErrors.value.file = translate('validation.submissionFileSizeMax')
+      fieldErrors.value.file = translate('errors.fileTooLarge')
       return false
     }
   }
@@ -66,7 +78,9 @@ async function submit() {
 
   uploading.value = true
   let allUploaded = true
-  for (const file of selected.value) {
+  // One buffered POST per file; T21 adds a grouped /bulk batch. Successful
+  // files leave `selected`, so a retry only re-sends the failed ones.
+  for (const file of [...selected.value]) {
     const body = new FormData()
     body.append('file', file, file.name)
     try {
@@ -74,6 +88,7 @@ async function submit() {
         method: 'POST',
         body,
       })
+      selected.value = selected.value.filter((candidate) => candidate !== file)
     } catch (error) {
       allUploaded = false
       failures.value.push(file.name)
@@ -116,7 +131,7 @@ async function submit() {
           {{ formError }}
         </p>
       </div>
-      <KHint>{{ t('teacher.submissions.uploadHint', SUBMISSION_MESSAGE_PARAMS) }}</KHint>
+      <KHint>{{ t('teacher.submissions.uploadHint', messageParams) }}</KHint>
       <ul v-if="failures.length" class="flex flex-col gap-1" data-upload-failures>
         <li v-for="name in failures" :key="name" class="text-tiny text-status-danger">
           {{ name }}

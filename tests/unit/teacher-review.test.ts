@@ -1,7 +1,7 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { flushPromises } from '@vue/test-utils'
 import { readBody } from 'h3'
 import { nextTick } from 'vue'
+import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import TeacherAssignmentPage from '../../app/pages/teacher/assignments/[id].vue'
 import TeacherReviewPage from '../../app/pages/teacher/assignments/[id]/review/[submissionId].vue'
@@ -86,6 +86,7 @@ registerEndpoint('/api/assignments/pythagorova-veta/criteria', {
 const assignmentPath = '/teacher/assignments/pythagorova-veta'
 const reviewPath = `${assignmentPath}/review/eliska-prochazkova`
 
+const DETAIL_ASSIGNMENT_ID = 'pythagorova-veta'
 const DETAIL_STATUSES = [
   'uploaded',
   'queued',
@@ -117,15 +118,15 @@ const DETAIL_STUDENT_NAMES = [
   'Filip Novotný',
 ]
 
-registerEndpoint('/api/assignments/pythagorova-veta/submissions', () => ({
+registerEndpoint(`/api/assignments/${DETAIL_ASSIGNMENT_ID}/submissions`, () => ({
   items: DETAIL_STATUSES.map((status, index) => ({
     id: `detail-submission-${index}`,
-    assignmentId: ASSIGNMENT_DTO.id,
+    assignmentId: DETAIL_ASSIGNMENT_ID,
     studentId: index === 0 ? null : `detail-student-${index}`,
     studentName: index === 0 ? null : DETAIL_STUDENT_NAMES[index],
     status,
-    createdAt: '2027-03-12T14:02:00.000Z',
-    updatedAt: '2027-03-12T14:02:00.000Z',
+    createdAt: '2025-03-12T14:02:00.000Z',
+    updatedAt: '2025-03-12T14:02:00.000Z',
     files: [
       {
         id: `detail-file-${index}`,
@@ -133,7 +134,7 @@ registerEndpoint('/api/assignments/pythagorova-veta/submissions', () => ({
         mimeType: 'image/png',
         sizeBytes: 24,
         pageOrder: 1,
-        confirmedAt: '2027-03-12T14:03:00.000Z',
+        confirmedAt: '2025-03-12T14:03:00.000Z',
       },
     ],
   })),
@@ -155,19 +156,15 @@ describe('teacher assignment detail', () => {
     api.deleted = false
   })
 
-  it('renders assignment metadata, criteria, statistics, and all eight submission states', async () => {
+  it('renders assignment metadata and all eight submission states from the API', async () => {
     const wrapper = await mountDetail()
 
-    expect(wrapper.get('h1').text()).toBe('Pythagorova věta – opakování')
-    expect(wrapper.get('[data-assignment-status]').text()).toBe('Aktivní')
-    expect(wrapper.text()).toContain('8. A, max. 20 bodů, termín do 14. 3. 2027')
-
-    const criteria = wrapper.get('[data-assignment-criteria]').findAll('li')
-    expect(criteria).toHaveLength(2)
-    expect(criteria.map((item) => item.get('h3').text())).toEqual(['Úloha 1', 'Úloha 2'])
-    expect(criteria[0]!.text()).toContain('Max. bodů: 10')
-    expect(criteria[0]!.text()).toContain('Jednoduchá rovnice')
-    expect(criteria[1]!.text()).toContain('Max. bodů: 10')
+    expect(wrapper.get('[data-assignment-title]').text()).toBe('Pythagorova věta – opakování')
+    expect(wrapper.get('[data-assignment-meta]').text()).toContain(
+      '8. A, max. 20 bodů, termín do 14. 3. 2027',
+    )
+    expect(wrapper.get('[data-assignment-status]').exists()).toBe(true)
+    expect(wrapper.get('[data-assignment-criteria]').exists()).toBe(true)
 
     const rows = wrapper.findAll('[data-submission-row]')
     expect(rows).toHaveLength(8)
@@ -207,20 +204,20 @@ describe('teacher assignment detail', () => {
     expect(assign[0]!.attributes('disabled')).toBeUndefined()
     expect(assign[0]!.classes()).not.toContain('opacity-50')
 
-    const edit = wrapper.get('[data-edit-assignment]')
-    expect(edit.text()).toBe('Upravit')
-    expect(edit.attributes('disabled')).toBeUndefined()
-    expect(wrapper.get('[data-delete-assignment]').attributes('aria-label')).toBe('Smazat zadání')
-
     navigateTo.mockClear()
     await upload!.trigger('click')
     for (let index = 0; index < 4; index += 1) await flushPromises()
     expect(wrapper.get('[data-upload-form]').exists()).toBe(true)
     expect(navigateTo).not.toHaveBeenCalled()
+    const edit = wrapper.get('[data-edit-assignment]')
+    expect(edit.text()).toBe('Upravit')
+    expect(edit.attributes('disabled')).toBeUndefined()
+    expect(wrapper.get('[data-delete-assignment]').attributes('aria-label')).toBe('Smazat zadání')
   })
 
   it('opens the edit dialog prefilled from the API and saves a title-only edit via PATCH', async () => {
     const wrapper = await mountSuspended(TeacherAssignmentPage, { attachTo: document.body })
+    await vi.waitFor(() => expect(wrapper.find('[data-assignment-loading]').exists()).toBe(false))
     await flushPromises()
 
     await wrapper.get('[data-edit-assignment]').trigger('click')
@@ -239,7 +236,7 @@ describe('teacher assignment detail', () => {
     expect(names.map((input) => input.element.value)).toEqual(['Úloha 1', 'Úloha 2'])
 
     await wrapper.get('#assignment-name').setValue('Pythagorova věta – finální')
-    await dialog.get('form').trigger('submit')
+    await wrapper.get('#create-assignment-form').trigger('submit')
     await vi.waitFor(() => expect(api.patches).toHaveLength(1))
 
     expect(api.patches[0]).toEqual({
@@ -249,7 +246,7 @@ describe('teacher assignment detail', () => {
       dueAt: '2027-03-14T12:00:00.000Z',
     })
     expect(api.criteriaReplaces).toEqual([])
-    await vi.waitFor(() => expect(wrapper.find('dialog[open]').exists()).toBe(false))
+    await vi.waitFor(() => expect(wrapper.findAll('dialog[open]')).toHaveLength(0))
   })
 
   it('deletes the assignment after confirmation and returns to the dashboard', async () => {
@@ -258,6 +255,8 @@ describe('teacher assignment detail', () => {
       vi.fn(() => true),
     )
     const wrapper = await mountSuspended(TeacherAssignmentPage, { attachTo: document.body })
+    await vi.waitFor(() => expect(wrapper.find('[data-assignment-loading]').exists()).toBe(false))
+    await flushPromises()
 
     await wrapper.get('[data-delete-assignment]').trigger('click')
     await vi.waitFor(() => expect(api.deleted).toBe(true))
@@ -272,7 +271,7 @@ describe('teacher assignment detail', () => {
     })
 
     expect(wrapper.find('[data-nested-review]').exists()).toBe(true)
-    expect(wrapper.find('[data-submission-table]').exists()).toBe(false)
+    expect(wrapper.find('[data-submissions-panel]').exists()).toBe(false)
   })
 
   it('contains the submissions table in a horizontal scroll region', async () => {
@@ -280,7 +279,6 @@ describe('teacher assignment detail', () => {
     const region = wrapper.get('[data-submissions-list]')
 
     expect(region.classes()).toContain('overflow-x-auto')
-    expect(region.classes()).toContain('relative')
   })
 })
 

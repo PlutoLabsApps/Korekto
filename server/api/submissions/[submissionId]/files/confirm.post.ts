@@ -22,6 +22,10 @@ export default defineEventHandler(async (event) => {
   if (!context || context.assignment.createdById !== user.id) {
     throw createError({ statusCode: 404, message: 'errors.notFound' })
   }
+  // Archived classes stay readable but not writable, matching the upload endpoints.
+  if (context.classRow.archivedAt) {
+    throw createError({ statusCode: 409, message: 'errors.invalidStateTransition' })
+  }
 
   const input = await readValidatedJson(event, confirmFileSchema)
 
@@ -37,37 +41,40 @@ export default defineEventHandler(async (event) => {
   }
 
   const storage = useObjectStorage()
-  if (!(await storage.exists(file.objectKey))) {
-    throw createError({ statusCode: 404, message: 'errors.notFound' })
-  }
+  // Contract §5: existence, size and magic-byte verification plus the
+  // confirmed_at write commit in one transaction.
+  const confirmed = await useDb().transaction(async (tx) => {
+    if (!(await storage.exists(file.objectKey))) {
+      throw createError({ statusCode: 404, message: 'errors.notFound' })
+    }
 
-  const bytes = await storage.download(file.objectKey)
-  if (bytes.length !== file.sizeBytes) {
-    throw createError({
-      statusCode: 400,
-      message: 'errors.invalidInput',
-      data: { fieldErrors: { file: ['validation.submissionFileSizeMismatch'] } },
-    })
-  }
-  const verifiedMime = detectSubmissionFileMime(bytes)
-  if (!verifiedMime || verifiedMime !== file.mimeType) {
-    throw createError({
-      statusCode: 400,
-      message: 'errors.invalidInput',
-      data: { fieldErrors: { file: ['validation.submissionFileContent'] } },
-    })
-  }
+    const bytes = await storage.download(file.objectKey)
+    if (bytes.length !== file.sizeBytes) {
+      throw createError({
+        statusCode: 400,
+        message: 'errors.invalidInput',
+        data: { fieldErrors: { file: ['validation.submissionFileSizeMismatch'] } },
+      })
+    }
+    const verifiedMime = detectSubmissionFileMime(bytes)
+    if (!verifiedMime || verifiedMime !== file.mimeType) {
+      throw createError({
+        statusCode: 400,
+        message: 'errors.invalidInput',
+        data: { fieldErrors: { file: ['validation.submissionFileContent'] } },
+      })
+    }
 
-  const [confirmed] = await useDb().transaction(async (tx) =>
-    tx
+    const [updated] = await tx
       .update(submissionFiles)
       .set({ confirmedAt: new Date(), sha256: submissionFileSha256(bytes) })
       .where(eq(submissionFiles.id, file.id))
-      .returning(),
-  )
-  if (!confirmed) {
-    throw createError({ statusCode: 500, message: 'errors.unexpected' })
-  }
+      .returning()
+    if (!updated) {
+      throw createError({ statusCode: 500, message: 'errors.unexpected' })
+    }
+    return updated
+  })
 
   useLogger('submissions').info('Submission file confirmed', {
     fileId: confirmed.id,
