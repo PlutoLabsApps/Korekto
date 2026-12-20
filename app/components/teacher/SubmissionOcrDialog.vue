@@ -35,8 +35,8 @@ async function loadExtractions() {
 }
 
 watch(
-  () => props.open,
-  (open) => {
+  [() => props.open, () => props.submissionId],
+  ([open]) => {
     if (!open) return
     files.value = []
     void loadExtractions()
