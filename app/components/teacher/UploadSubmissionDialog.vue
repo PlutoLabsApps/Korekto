@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { CloudUpload } from '@lucide/vue'
 import {
+  MAX_SUBMISSION_BATCH_FILES,
   MAX_SUBMISSION_FILE_SIZE_BYTES,
   SUBMISSION_FILE_MIME_TYPES,
   SUBMISSION_MESSAGE_PARAMS,
@@ -40,6 +41,10 @@ function validate(): boolean {
   fieldErrors.value = {}
   if (selected.value.length === 0) {
     formError.value = translate('validation.submissionFileRequired')
+    return false
+  }
+  if (selected.value.length > MAX_SUBMISSION_BATCH_FILES) {
+    formError.value = translate('validation.submissionBatchMax')
     return false
   }
   for (const file of selected.value) {

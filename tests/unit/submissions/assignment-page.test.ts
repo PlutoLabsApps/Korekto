@@ -4,6 +4,7 @@ import { readBody, readMultipartFormData, setResponseStatus } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import AssignmentDetailPage from '../../../app/pages/teacher/assignments/[id].vue'
 import type { SubmissionDto } from '../../../app/types/submissions'
+import { MAX_SUBMISSION_BATCH_FILES } from '../../../shared/utils/submissions'
 
 const {
   route,
@@ -351,6 +352,29 @@ describe('teacher assignment detail page — submissions', () => {
     await settle()
 
     expect(wrapper.get('[data-upload-error]').text()).toContain('Nepodporovaný typ souboru')
+    expect(api.uploads).toEqual([])
+  })
+
+  it('rejects a batch larger than the per-upload limit', async () => {
+    const wrapper = await mountPage()
+
+    await wrapper.get('[data-upload-work]').trigger('click')
+    const input = wrapper.get('[data-upload-input]').element as HTMLInputElement
+    const signature = new Uint8Array([0x89, 0x50, 0x4e, 0x47])
+    Object.defineProperty(input, 'files', {
+      value: Array.from(
+        { length: MAX_SUBMISSION_BATCH_FILES + 1 },
+        (_, index) => new File([signature], `prace-${index}.png`, { type: 'image/png' }),
+      ),
+      configurable: true,
+    })
+    await input.dispatchEvent(new Event('change'))
+    await wrapper.get('[data-upload-form]').trigger('submit')
+    await settle()
+
+    expect(wrapper.get('[data-upload-form-error]').text()).toContain(
+      `nejvýše ${MAX_SUBMISSION_BATCH_FILES}`,
+    )
     expect(api.uploads).toEqual([])
   })
 
