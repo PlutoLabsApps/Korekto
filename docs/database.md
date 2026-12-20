@@ -79,6 +79,7 @@ Rules:
 
 - Never edit or delete a migration that is already on `main`. Fix mistakes with a new migration.
 - If two branches both add a migration, the second one to merge deletes its own unmerged migration, rebases on `main` and runs `npm run db:generate` again.
+- `0006_add_ai_grading` is written convergently (guarded `CREATE TYPE`/`CREATE TABLE IF NOT EXISTS`, guarded foreign keys, `CREATE INDEX IF NOT EXISTS`, and a final `ADD COLUMN IF NOT EXISTS raw_payload`) because #15's `0005_add_ai_grading` may already exist on shared databases and on the integration chain. Whichever migration runs first creates the tables; the other one only contributes the `raw_payload` column.
 - When drizzle-kit asks whether a column was renamed or replaced, answer carefully. A wrong answer generates `DROP COLUMN`.
 - Prefer additive changes (new tables, new nullable or defaulted columns). They keep older releases compatible for rollback.
 - `drizzle-kit push` is for throwaway experiments only. It changes the database without creating a migration.
