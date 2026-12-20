@@ -71,10 +71,15 @@ export default defineConfig({
       env: {
         // `nuxt dev` reads NUXT_PORT; APP_PORT only configures the Docker compose stacks.
         NUXT_PORT: String(PORT),
+        // Bind IPv4 explicitly: runners may resolve `localhost` to ::1 while the
+        // suite talks to 127.0.0.1, which shows up as ERR_CONNECTION_REFUSED.
+        NUXT_HOST: '127.0.0.1',
         NUXT_DATABASE_URL: databaseUrl,
         // Point storage at the stub and trust its self-signed cert; these override
         // any `.env` values, so CI needs no storage configuration of its own.
-        NUXT_OBJECT_STORAGE_ENDPOINT: `https://localhost:${S3_STUB_PORT}`,
+        // The vhost-style SDK dials `bucket.<endpoint host>`, so both hosts need
+        // a hosts-file entry (the committed cert carries both SANs).
+        NUXT_OBJECT_STORAGE_ENDPOINT: `https://korekto.localhost:${S3_STUB_PORT}`,
         NUXT_OBJECT_STORAGE_REGION: 'fsn1',
         NUXT_OBJECT_STORAGE_BUCKET: 'korekto',
         NUXT_OBJECT_STORAGE_ACCESS_KEY_ID: 'e2e-access-key',
