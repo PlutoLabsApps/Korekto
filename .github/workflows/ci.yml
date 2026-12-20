@@ -132,9 +132,10 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
-      # The S3 client addresses the bucket vhost-style (forcePathStyle: false).
-      - name: Map the S3 bucket vhost
-        run: echo '127.0.0.1 korekto.localhost' | sudo tee -a /etc/hosts
+      # The S3 client addresses the bucket vhost-style (forcePathStyle: false);
+      # with the stub endpoint `korekto.localhost` it dials `korekto.korekto.localhost`.
+      - name: Map the S3 bucket vhosts
+        run: echo '127.0.0.1 korekto.localhost korekto.korekto.localhost' | sudo tee -a /etc/hosts
 
       - run: npm run test:e2e
 

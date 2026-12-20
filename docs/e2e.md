@@ -19,15 +19,18 @@ The `webServer` array in `playwright.config.ts` boots two processes:
 1. `tests/e2e/support/s3-stub.mjs` — an in-memory HTTPS S3 stand-in on port 3011 with a
    self-signed cert committed next to it; the dev server trusts it through
    `NODE_EXTRA_CA_CERTS`, which the config wires into the dev server's env.
-2. `npm run dev` on port 3020 with `NUXT_PORT`, `NUXT_DATABASE_URL` and object-storage env
-   pointing at the stub (note: `nuxt dev` reads `NUXT_PORT`; `APP_PORT` only configures the
-   Docker compose stacks). The storage env overrides any `.env`, so a clean clone needs no
-   `.env` beyond the database URL.
+2. `npm run dev` on port 3020 with `NUXT_PORT`, `NUXT_HOST=127.0.0.1`, `NUXT_DATABASE_URL`
+   and object-storage env pointing at the stub (note: `nuxt dev` reads `NUXT_PORT`;
+   `APP_PORT` only configures the Docker compose stacks). The config overrides every value
+   it needs, so a clean clone needs **no** `.env` at all — without one it falls back to the
+   compose defaults (`korekto`/`korekto` on `localhost:5432/korekto`).
 
 Servers already listening on those ports are reused locally, so you can iterate against a warm
-server. The S3 client addresses the bucket vhost-style (`forcePathStyle: false`), so the host
-file needs `127.0.0.1 korekto.localhost`. E2E is deliberately **not** part of the six PR
-gates; run it on its own.
+server. The S3 client addresses the bucket vhost-style (`forcePathStyle: false`): with the
+endpoint `https://korekto.localhost:3011` it dials `korekto.korekto.localhost`, so the host
+file needs both `korekto.localhost` and `korekto.korekto.localhost` pointing at 127.0.0.1 (the
+CI job writes them; the committed cert carries both SANs). E2E is deliberately **not** part of
+the six PR gates; run it on its own.
 
 ## Test data
 
@@ -71,7 +74,8 @@ and the trace points at the first failure.
 `.github/workflows/ci.yml` runs the suite in an `e2e` job **after** the `check` job (the six
 gates), so browser time is only spent on green code. The job provides a `postgres:18-alpine`
 service, installs Chromium with `npx playwright install --with-deps chromium`, adds the
-`127.0.0.1 korekto.localhost` hosts entry for the vhost-style S3 client and runs
+`127.0.0.1 korekto.localhost korekto.korekto.localhost` hosts entries for the vhost-style S3
+client and runs
 `npm run test:e2e`; the Playwright HTML report and failure traces are uploaded as an artifact.
 
 ## Adding scenarios
