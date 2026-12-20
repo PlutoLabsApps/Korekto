@@ -44,6 +44,31 @@ function asTeacher() {
     secure: { sessionVersion: 1 },
   })
 }
+function asGuest() {
+  getUserSession.mockResolvedValue({})
+}
+function asStudent() {
+  getUserSession.mockResolvedValue({
+    user: {
+      id: fixture.student.id,
+      name: fixture.student.name,
+      email: fixture.student.email,
+      role: 'student',
+    },
+    secure: { sessionVersion: 1 },
+  })
+}
+function asOtherTeacher() {
+  getUserSession.mockResolvedValue({
+    user: {
+      id: fixture.otherTeacher.id,
+      name: fixture.otherTeacher.name,
+      email: fixture.otherTeacher.email,
+      role: 'teacher',
+    },
+    secure: { sessionVersion: 1 },
+  })
+}
 
 const params = (submissionId: string) => ({ params: { submissionId } })
 
@@ -152,5 +177,24 @@ describe('POST /api/submissions/:submissionId/reject', () => {
 
     const missing = await rejection(seeded.submissionId, { code: 'evaluation' })
     expect(missing.status).toBe(400)
+  })
+
+  it('enforces the teacher role matrix', async () => {
+    const seeded = await seedAiSubmission({
+      assignmentId: fixture.assignment.id,
+      uploadedById: fixture.teacher.id,
+      status: 'needs_review',
+      criteria,
+      storage: storageStub,
+    })
+
+    asGuest()
+    expect(await rejection(seeded.submissionId)).toMatchObject({ status: 401 })
+
+    asStudent()
+    expect(await rejection(seeded.submissionId)).toMatchObject({ status: 403 })
+
+    asOtherTeacher()
+    expect(await rejection(seeded.submissionId)).toMatchObject({ status: 404 })
   })
 })
