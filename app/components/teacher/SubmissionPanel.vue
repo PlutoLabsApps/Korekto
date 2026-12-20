@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CloudUpload, Download, UserPlus } from '@lucide/vue'
+import { CloudUpload, Download, ScanText, UserPlus } from '@lucide/vue'
 import type { SubmissionStatus } from '#shared/utils/submission-states'
 import type { SubmissionDto, SubmissionFileDto } from '~/types/submissions'
 import AppSectionHeader from '../app/AppSectionHeader.vue'
@@ -7,6 +7,7 @@ import KButton from '../ui/KButton.vue'
 import KChip from '../ui/KChip.vue'
 import KIconButton from '../ui/KIconButton.vue'
 import AssignSubmissionDialog from './AssignSubmissionDialog.vue'
+import SubmissionOcrDialog from './SubmissionOcrDialog.vue'
 import UploadSubmissionDialog from './UploadSubmissionDialog.vue'
 
 const props = defineProps<{
@@ -26,6 +27,7 @@ const { t, locale } = useI18n()
 
 const uploadOpen = ref(false)
 const assignTarget = ref<SubmissionDto | null>(null)
+const ocrTarget = ref<SubmissionDto | null>(null)
 const downloadError = ref<string | null>(null)
 
 const statusTones: Record<SubmissionStatus, 'default' | 'success' | 'warning' | 'danger' | 'dark'> =
@@ -64,6 +66,12 @@ async function downloadFile(submission: SubmissionDto, file: SubmissionFileDto) 
 
 function closeAssignDialog() {
   assignTarget.value = null
+}
+
+function hasConfirmedImages(submission: SubmissionDto): boolean {
+  return submission.files.some(
+    (file) => file.confirmedAt !== null && file.mimeType.startsWith('image/'),
+  )
 }
 
 function onAssigned() {
@@ -179,18 +187,29 @@ function onAssigned() {
               </ul>
             </td>
             <td class="px-5 text-right">
-              <KButton
-                v-if="submission.studentId === null && submission.status === 'uploaded'"
-                kind="ghost"
-                size="sm"
-                data-assign-submission
-                @click="assignTarget = submission"
-              >
-                <template #leading>
-                  <UserPlus :size="16" :stroke-width="2" aria-hidden="true" />
-                </template>
-                {{ t('teacher.submissions.assign') }}
-              </KButton>
+              <div class="flex items-center justify-end gap-1.5">
+                <KIconButton
+                  v-if="hasConfirmedImages(submission)"
+                  :label="t('teacher.submissions.ocr')"
+                  size="sm"
+                  data-ocr-submission
+                  @click="ocrTarget = submission"
+                >
+                  <ScanText :size="16" :stroke-width="2" aria-hidden="true" />
+                </KIconButton>
+                <KButton
+                  v-if="submission.studentId === null && submission.status === 'uploaded'"
+                  kind="ghost"
+                  size="sm"
+                  data-assign-submission
+                  @click="assignTarget = submission"
+                >
+                  <template #leading>
+                    <UserPlus :size="16" :stroke-width="2" aria-hidden="true" />
+                  </template>
+                  {{ t('teacher.submissions.assign') }}
+                </KButton>
+              </div>
             </td>
           </tr>
         </tbody>
@@ -220,6 +239,12 @@ function onAssigned() {
       :class-id="props.classId"
       @close="closeAssignDialog"
       @done="onAssigned"
+    />
+    <SubmissionOcrDialog
+      v-if="ocrTarget"
+      :open="ocrTarget !== null"
+      :submission-id="ocrTarget.id"
+      @close="ocrTarget = null"
     />
   </section>
 </template>

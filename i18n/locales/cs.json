@@ -4,7 +4,8 @@
     "description": "Korekto propojuje nahrání žákovských prací, návrh AI hodnocení a kontrolu učitelem."
   },
   "header": {
-    "language": "Jazyk"
+    "language": "Jazyk",
+    "home": "Korekto — domů"
   },
   "validation": {
     "nameRequired": "Zadejte jméno.",
@@ -53,7 +54,8 @@
     "submissionListLimitInvalid": "Neplatný počet položek na stránku.",
     "submissionListLimitMax": "Počet položek na stránku může být nejvýše {listLimitMax}.",
     "submissionBatchMax": "Počet nahraných souborů najednou může být nejvýše {maxBatchFiles}.",
-    "submissionCursorInvalid": "Neplatný kurzor stránkování."
+    "submissionCursorInvalid": "Neplatný kurzor stránkování.",
+    "submissionFileSizeMax": "Soubor překračuje maximální velikost {maxFileSizeBytes} bajtů."
   },
   "errors": {
     "invalidInput": "Neplatné údaje.",
@@ -67,7 +69,11 @@
     "unexpected": "Něco se pokazilo. Zkuste to prosím znovu.",
     "notFound": "Nenalezeno.",
     "invalidStateTransition": "Neplatná změna stavu.",
-    "fileTooLarge": "Soubor překračuje maximální velikost {maxFileSizeBytes} bajtů."
+    "fileTooLarge": "Soubor překračuje maximální velikost {maxFileSizeBytes} bajtů.",
+    "ocrUnreadable": "Obrázek se nepodařilo přečíst. Nahrajte prosím ostřejší fotku nebo sken.",
+    "ocrFailed": "Rozpoznávání textu selhalo. Zkuste to prosím znovu.",
+    "ocrPdfUnsupported": "PDF zatím rozpoznávat nelze — nahrajte stránky jako obrázky.",
+    "ocrNoFiles": "Prace neobsahuje potvrzené obrázky k rozpoznání."
   },
   "nav": {
     "login": "Přihlásit se",
@@ -325,8 +331,19 @@
         "inProgress": "Probíhá",
         "needsReview": "Ke kontrole",
         "published": "Zveřejněno"
-      }
-    }
+      },
+      "ocr": "Rozpoznat text",
+      "ocrDialog": "Rozpoznaný text",
+      "ocrRun": "Spustit rozpoznávání",
+      "ocrRerun": "Spustit znovu",
+      "ocrEmpty": "Pro tuto práci zatím nebyl spuštěn žádný OCR.",
+      "ocrConfidence": "Spolehlivost",
+      "ocrEngine": "Motor",
+      "ocrPage": "Strana {page}"
+    },
+    "type": "Typ",
+    "kindTest": "Test",
+    "kindHomework": "Domácí úkol"
   },
   "student": {
     "greeting": "Ahoj, {name}",
@@ -364,5 +381,37 @@
     "approved": "Schváleno",
     "rejected": "Zamítnuto",
     "published": "Zveřejněno"
+  },
+  "footer": {
+    "tagline": "Hodnocení pomocí AI. Rozhodnutí vždy patří učiteli."
+  },
+  "home": {
+    "eyebrow": "Hodnocení s lidskou kontrolou",
+    "lead": "Méně času na opravování. Více času na smysluplnou zpětnou vazbu.",
+    "description": "Společný základ pro třídy, zadání a žákovské práce — od nahrání až po výsledek, který učitel skutečně posoudil.",
+    "principleLabel": "Zásada Korekto",
+    "principleTitle": "Učitel má vždy poslední slovo",
+    "principleText": "Žádný návrh AI se nezveřejní bez aktivní kontroly a schválení učitelem.",
+    "workflowTitle": "Od práce k výsledku bez zkratů",
+    "workflowText": "Tři kroky, u kterých zůstává odpovědnost vždy jasná.",
+    "features": {
+      "upload": {
+        "title": "Nahrání práce",
+        "description": "Fotografie, sken nebo PDF se bezpečně přiřadí ke žákovi a zadání."
+      },
+      "ai": {
+        "title": "Návrh AI hodnocení",
+        "description": "AI připraví body, zpětnou vazbu a označí místa, kde si není jistá."
+      },
+      "review": {
+        "title": "Kontrola a zveřejnění",
+        "description": "Učitel upraví a schválí výsledek. Žákovi se zobrazí až finální hodnocení."
+      }
+    }
+  },
+  "dashboard": {
+    "title": "Přehled",
+    "greeting": "Dobrý den, {name}.",
+    "role": "Vaše role: {role}"
   }
 }

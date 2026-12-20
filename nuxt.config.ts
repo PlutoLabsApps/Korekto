@@ -45,6 +45,11 @@ export default defineNuxtConfig({
       provider: 'google',
       model: 'gemini-2.5-flash',
     },
+    ocr: {
+      // Tesseract language list; lang data ships in server/utils/ocr/tessdata.
+      languages: 'ces+eng',
+      langPath: '',
+    },
     public: {
       siteName: 'Korekto',
       siteUrl: 'http://localhost:3000',

@@ -20,6 +20,7 @@ ENV NODE_ENV=production \
 
 COPY --from=build --chown=node:node /app/.output ./.output
 COPY --from=build --chown=node:node /app/server/db/migrations ./server/db/migrations
+COPY --from=build --chown=node:node /app/server/utils/ocr/tessdata ./server/utils/ocr/tessdata
 
 USER node
 

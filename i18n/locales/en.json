@@ -4,7 +4,8 @@
     "description": "Korekto connects uploading student work, AI-suggested grading and review by the teacher."
   },
   "header": {
-    "language": "Language"
+    "language": "Language",
+    "home": "Korekto — home"
   },
   "validation": {
     "nameRequired": "Enter your name.",
@@ -53,7 +54,8 @@
     "submissionListLimitInvalid": "Invalid page size.",
     "submissionListLimitMax": "Page size can be at most {listLimitMax}.",
     "submissionBatchMax": "At most {maxBatchFiles} files can be uploaded at once.",
-    "submissionCursorInvalid": "Invalid pagination cursor."
+    "submissionCursorInvalid": "Invalid pagination cursor.",
+    "submissionFileSizeMax": "The file exceeds the maximum size of {maxFileSizeBytes} bytes."
   },
   "errors": {
     "invalidInput": "Invalid input.",
@@ -67,7 +69,11 @@
     "unexpected": "Something went wrong. Please try again.",
     "notFound": "Not found.",
     "invalidStateTransition": "Invalid state transition.",
-    "fileTooLarge": "The file exceeds the maximum size of {maxFileSizeBytes} bytes."
+    "fileTooLarge": "The file exceeds the maximum size of {maxFileSizeBytes} bytes.",
+    "ocrUnreadable": "The image could not be read. Please upload a sharper photo or scan.",
+    "ocrFailed": "Text recognition failed. Please try again.",
+    "ocrPdfUnsupported": "PDF is not supported yet — upload the pages as images.",
+    "ocrNoFiles": "The submission has no confirmed images to extract text from."
   },
   "nav": {
     "login": "Log in",
@@ -325,8 +331,19 @@
         "inProgress": "In progress",
         "needsReview": "Needs review",
         "published": "Published"
-      }
-    }
+      },
+      "ocr": "Extract text",
+      "ocrDialog": "Extracted text",
+      "ocrRun": "Run OCR",
+      "ocrRerun": "Run again",
+      "ocrEmpty": "No OCR run has been executed for this submission yet.",
+      "ocrConfidence": "Confidence",
+      "ocrEngine": "Engine",
+      "ocrPage": "Page {page}"
+    },
+    "type": "Type",
+    "kindTest": "Test",
+    "kindHomework": "Homework"
   },
   "student": {
     "greeting": "Hello, {name}",
@@ -364,5 +381,37 @@
     "approved": "Approved",
     "rejected": "Rejected",
     "published": "Published"
+  },
+  "footer": {
+    "tagline": "AI-assisted grading. The decision always belongs to the teacher."
+  },
+  "home": {
+    "eyebrow": "Assessment with human review",
+    "lead": "Less time grading. More time for meaningful feedback.",
+    "description": "A shared foundation for classes, assignments and student work — from upload to a result the teacher has actually reviewed.",
+    "principleLabel": "Korekto principle",
+    "principleTitle": "The teacher always has the final say",
+    "principleText": "No AI suggestion is published without the teacher actively reviewing and approving it.",
+    "workflowTitle": "From work to result without shortcuts",
+    "workflowText": "Three steps where responsibility always stays clear.",
+    "features": {
+      "upload": {
+        "title": "Upload work",
+        "description": "A photo, scan or PDF is securely assigned to the student and the assignment."
+      },
+      "ai": {
+        "title": "AI grading suggestion",
+        "description": "AI drafts points and feedback and marks the parts it is unsure about."
+      },
+      "review": {
+        "title": "Review and publish",
+        "description": "The teacher edits and approves the result. The student only sees the final grade."
+      }
+    }
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "greeting": "Hello, {name}.",
+    "role": "Your role: {role}"
   }
 }
