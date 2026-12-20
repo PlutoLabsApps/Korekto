@@ -36,17 +36,17 @@ Configure SSH key authentication for `korekto`. Disable password authentication 
 
 Open **Settings → Secrets and variables → Actions → New repository secret**. Add these secrets:
 
-| Secret                     | Value                                                                                                                                                                                       |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ENV_FILE`                 | The complete multiline contents of the production `.env` file                                                                                                                               |
-| `DEV_ENV_FILE`             | The complete multiline contents of the development stack's `.env`                                                                                                                           |
-| `HETZNER_HOST`             | Server IP address or SSH hostname                                                                                                                                                           |
-| `HETZNER_USERNAME`         | `korekto`                                                                                                                                                                                   |
-| `HETZNER_SSH_KEY`          | Private SSH key for `korekto`, including its header and footer                                                                                                                              |
-| `HETZNER_SSH_PORT`         | SSH port; optional, defaults to `22`                                                                                                                                                        |
-| `HETZNER_HOST_FINGERPRINT` | SHA256 fingerprint of the server's Ed25519 host key                                                                                                                                         |
-| `GHCR_USERNAME`            | GitHub user or organization used to read GHCR                                                                                                                                               |
-| `GHCR_READ_TOKEN`          | Optional; token with `read:packages` for manual pulls outside a deploy run. When unset, the deploy logs the server in with the workflow's own token (`packages: write`, valid for the run). |
+| Secret                     | Value                                                             |
+| -------------------------- | ----------------------------------------------------------------- |
+| `ENV_FILE`                 | The complete multiline contents of the production `.env` file     |
+| `DEV_ENV_FILE`             | The complete multiline contents of the development stack's `.env` |
+| `HETZNER_HOST`             | Server IP address or SSH hostname                                 |
+| `HETZNER_USERNAME`         | `korekto`                                                         |
+| `HETZNER_SSH_KEY`          | Private SSH key for `korekto`, including its header and footer    |
+| `HETZNER_SSH_PORT`         | SSH port; optional, defaults to `22`                              |
+| `HETZNER_HOST_FINGERPRINT` | SHA256 fingerprint of the server's Ed25519 host key               |
+| `GHCR_USERNAME`            | GitHub user or organization used to read GHCR                     |
+| `GHCR_READ_TOKEN`          | GitHub token with `read:packages` for the GHCR image              |
 
 Both stacks SSH to the same server with the same `HETZNER_*` and `GHCR_*` secrets, so `DEV_ENV_FILE` is the only extra secret. Without it, the **Deploy development** run fails before building.
 
@@ -81,9 +81,12 @@ NUXT_OBJECT_STORAGE_BUCKET=replace-with-your-bucket-name
 NUXT_OBJECT_STORAGE_ACCESS_KEY_ID=replace-with-your-access-key
 NUXT_OBJECT_STORAGE_SECRET_ACCESS_KEY=replace-with-your-secret-key
 
-NUXT_AI_PROVIDER=google
-NUXT_AI_MODEL=gemini-2.5-flash
-NUXT_AI_API_KEY=replace-with-your-gemini-key
+# AI grading (#23): mock = deterministic provider without network,
+# google = Gemini REST, openai-compatible = any chat-completions endpoint
+NUXT_AI_PROVIDER=mock
+NUXT_AI_API_KEY=
+NUXT_AI_MODEL=
+NUXT_AI_OPENAI_BASE_URL=
 
 # OCR (optional; defaults to ces+eng with lang data bundled in the repository)
 NUXT_OCR_LANGUAGES=ces+eng
@@ -92,11 +95,11 @@ NUXT_OCR_LANG_PATH=
 
 `NUXT_APP_SECRET` signs session cookies; the app exits on startup if it is shorter than 32 characters. Changing it logs everyone out. `POSTGRES_PASSWORD` is required; Compose refuses to start without it. Generate it with `openssl rand -hex 32`. `POSTGRES_USER` and `POSTGRES_DB` default to `korekto`, and Compose builds the app's database URL from these values, so `NUXT_DATABASE_URL` and `DB_PORT` are not needed in production.
 
-AI grading reads `NUXT_AI_PROVIDER` (`mock` deterministic provider or `google` Gemini REST; the code default is `mock`, production ships `google`), `NUXT_AI_MODEL` (default `gemini-2.5-flash`) and `NUXT_AI_API_KEY` (required for `google`; an empty key makes the provider a failed run, never a crash).
-
 All five `NUXT_OBJECT_STORAGE_*` values are required before using file storage. See [the Object Storage guide](object-storage.md) for bucket setup, credential handling, and the complete environment contract. Add these private values to the same multiline `ENV_FILE` secret; never put real values in `.env.example` or Git. Each deployment replaces `APP_IMAGE` with the full commit SHA being released. Public Nuxt values and private Object Storage settings are read at runtime.
 
 OCR ships its traineddata with the repository (`server/utils/ocr/tessdata`, copied into the runtime image), so extraction stays offline by default. `NUXT_OCR_LANGUAGES` switches the Tesseract language list (default `ces+eng`) and `NUXT_OCR_LANG_PATH` points at an alternate traineddata folder; without bundled data tesseract.js falls back to its jsDelivr CDN.
+
+AI provider matrix (#23): `NUXT_AI_PROVIDER` selects `mock` (deterministic, no network), `google` (Gemini REST) or `openai-compatible` (any chat-completions endpoint). `NUXT_AI_API_KEY` is required for `google` and `openai-compatible`; `NUXT_AI_MODEL` is required for `openai-compatible` and optional for `google` (falls back to `gemini-2.5-flash`); `NUXT_AI_OPENAI_BASE_URL` overrides the endpoint for `openai-compatible` only (default `https://api.openai.com/v1`). Invalid or missing configuration never crashes boot: the first grading run fails with `errors.aiConfig` and a failed `ai_grading_runs` row carrying the same code.
 
 ## 4. Run the first deployment
 
@@ -191,7 +194,7 @@ Rolling back the image does not roll back database migrations. It is safe when t
 
   The development stack has its own database: run the same command from `/opt/korekto-dev` with `-f compose.dev.yaml` added, and update `DEV_ENV_FILE`.
 
-- **GHCR pull token:** optional. With `GHCR_READ_TOKEN` unset, every deployment logs the server in with the workflow's own token (valid for the run), so pulls never depend on a rotated secret. Set a classic PAT with `read:packages` only when you need to pull on the server manually between deployments, and rotate it then.
+- **GHCR pull token:** create a replacement token, update `GHCR_READ_TOKEN`, deploy, verify the pull, then revoke the old token.
 - **SSH key:** add the new public key to `korekto`'s `authorized_keys`, update `HETZNER_SSH_KEY`, run a manual deployment, then remove the old public key.
 - **Host key changed:** verify the new fingerprint out of band before updating `HETZNER_HOST_FINGERPRINT`. Never bypass host verification to make a deployment pass.
 
@@ -199,6 +202,6 @@ Rolling back the image does not roll back database migrations. It is safe when t
 
 - **A deploy workflow never starts, with no run and no error:** GitHub only registers and triggers workflows whose file exists on the **default branch** (`main`), for both `workflow_run` and `workflow_dispatch`. A workflow that lives only on `development` is invisible to both triggers. `gh workflow list` or the Actions sidebar shows which workflows are registered; if yours is missing, merge its file into `main`.
 - **Application port already in use:** identify the owner with `sudo ss -ltnp '( sport = :3000 )'` and `docker ps --filter publish=3000`. Stop or reconfigure only a service you have confirmed is no longer needed, or set a different `APP_PORT`.
-- **Image pull denied:** check GHCR package permissions, `GHCR_USERNAME`, and the token's `read:packages` scope (an unset `GHCR_READ_TOKEN` falls back to the workflow's own run token).
+- **Image pull denied:** check GHCR package permissions, `GHCR_USERNAME`, and the token's `read:packages` scope.
 - **Health check timeout:** inspect `docker compose -f compose.yaml -f compose.prod.yaml logs app db`. `Migrations failed` or a 503 from `/api/health` points to the database. Confirm that `APP_PORT` in `.env` matches the port used by the health check.
 - **SSH fingerprint mismatch:** investigate the host identity first; update the secret only after confirming an intentional host-key change.

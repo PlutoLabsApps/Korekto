@@ -241,6 +241,16 @@ For `GET .../files/:fileId/download-url`, teachers must own the assignment. Stud
 > `needs_review -> approved`; `POST .../reject` stores `rejectionCode` plus `reason` from
 > `needs_review | approved`. Evaluation persistence, `apply-ai-run` and publication arrive
 > with T27–T29; the `grading_jobs` enqueue lands with T42.
+> **Provider module (#23).** Grading starts in `server/utils/ai/orchestrator.ts` (`gradeSubmission`),
+> not in the endpoints: it loads the submission, rubric and OCR text (#22), calls the provider
+> selected by `NUXT_AI_PROVIDER` through the closed registry in `server/utils/ai/registry.ts`
+> (`mock`, `google`, `openai-compatible`), validates the result against `aiGradingResultSchema`,
+> persists `ai_grading_runs` + `ai_criterion_suggestions` and transitions `uploaded -> needs_review`.
+> Providers are the only vendor-aware code. Error taxonomy: bad configuration raises `AiConfigError`
+> (`errors.aiConfig` with `data.fieldErrors`), malformed provider output raises `AiOutputError`
+> (`errors.aiInvalidOutput`; the failed run keeps a size-capped `raw_payload`), transport problems
+> raise `AiProviderError` (`errors.aiTimeout` / `errors.aiQuotaExceeded` / `errors.aiProviderFailed`).
+> A failing provider still persists a failed run and leaves the submission status untouched.
 
 `PUT /api/submissions/:submissionId/evaluation` request:
 
