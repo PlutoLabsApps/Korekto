@@ -251,6 +251,8 @@ For `GET .../files/:fileId/download-url`, teachers must own the assignment. Stud
 > (`errors.aiInvalidOutput`; the failed run keeps a size-capped `raw_payload`), transport problems
 > raise `AiProviderError` (`errors.aiTimeout` / `errors.aiQuotaExceeded` / `errors.aiProviderFailed`).
 > A failing provider still persists a failed run and leaves the submission status untouched.
+> Re-grading is intentional from every gradeable status: re-running on a `published`
+> submission moves it back to `needs_review` for re-approval.
 
 `PUT /api/submissions/:submissionId/evaluation` request:
 
