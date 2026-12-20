@@ -22,6 +22,10 @@ export default defineEventHandler(async (event) => {
   if (!context || context.assignment.createdById !== user.id) {
     throw createError({ statusCode: 404, message: 'errors.notFound' })
   }
+  // Archived classes stay readable but not writable, matching the upload endpoints.
+  if (context.classRow.archivedAt) {
+    throw createError({ statusCode: 409, message: 'errors.invalidStateTransition' })
+  }
 
   const input = await readValidatedJson(event, confirmFileSchema)
 

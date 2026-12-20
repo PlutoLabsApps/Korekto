@@ -439,4 +439,36 @@ describe('POST /api/submissions/:submissionId/files/confirm', () => {
     expect(response.status).toBe(200)
     expect(response.body.file.mimeType).toBe('image/jpeg')
   })
+
+  it('409s when the class is archived', async () => {
+    asTeacher()
+    const [submission] = await useDb()
+      .insert(submissions)
+      .values({
+        assignmentId: fixture.archivedAssignment.id,
+        uploadedById: fixture.teacher.id,
+      })
+      .returning()
+    const [file] = await useDb()
+      .insert(submissionFiles)
+      .values({
+        submissionId: submission!.id,
+        objectKey: `submissions/${crypto.randomUUID()}.png`,
+        originalFilename: 'prace.png',
+        mimeType: 'image/png',
+        sizeBytes: 24,
+        confirmedAt: new Date(),
+        sha256: 'a'.repeat(64),
+      })
+      .returning()
+
+    const response = await callJson(
+      confirmPost,
+      { fileId: file!.id },
+      confirmParams(submission!.id),
+    )
+
+    expect(response.status).toBe(409)
+    expect(response.body.message).toBe('errors.invalidStateTransition')
+  })
 })

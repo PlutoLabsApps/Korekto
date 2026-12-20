@@ -196,6 +196,20 @@ describe('PATCH /api/submissions/:submissionId/assign', () => {
     expect(response.body.message).toBe('errors.invalidStateTransition')
   })
 
+  it('409s when the class is archived', async () => {
+    asTeacher()
+    const submission = await insertSubmission({ assignmentId: fixture.archivedAssignment.id })
+
+    const response = await callJson(
+      assignPatch,
+      { studentId: fixture.classmate.id },
+      params(submission.id),
+    )
+
+    expect(response.status).toBe(409)
+    expect(response.body.message).toBe('errors.invalidStateTransition')
+  })
+
   it('400s for non-members, other-class members and non-student users', async () => {
     asTeacher()
     const submission = await insertSubmission()
