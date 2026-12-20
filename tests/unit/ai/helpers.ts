@@ -10,6 +10,7 @@ import {
 } from '../../../server/db/schema'
 import { useDb } from '../../../server/utils/db'
 import { submissionFileSha256 } from '../../../server/utils/submission-files'
+import type { AiGradingInput } from '../../../server/utils/ai/types'
 import type { StorageStub } from '../submissions/helpers'
 import { syntheticPng } from '../submissions/helpers'
 
@@ -124,4 +125,31 @@ export async function submissionStatus(submissionId: string): Promise<string | n
     where: eq(submissions.id, submissionId),
   })
   return row?.status ?? null
+}
+
+// Minimal provider input for unit tests; ids are random so callers never
+// collide across tests.
+export function gradingInputFixture(overrides: Partial<AiGradingInput> = {}): AiGradingInput {
+  return {
+    assignmentTitle: 'Unit test',
+    assignmentDescription: 'Solve and show your work.',
+    gradingNotes: '',
+    maxPoints: 10,
+    criteria: [
+      { criterionId: randomUUID(), name: 'C1', description: '', maxPoints: 5 },
+      { criterionId: randomUUID(), name: 'C2', description: '', maxPoints: 5 },
+    ],
+    files: [
+      {
+        fileId: randomUUID(),
+        originalFilename: 'prace.png',
+        mimeType: 'image/png',
+        sizeBytes: 24,
+        sha256: 'ab'.repeat(32),
+        bytes: syntheticPng(24),
+      },
+    ],
+    ocrText: null,
+    ...overrides,
+  }
 }

@@ -1,0 +1,135 @@
+import { describe, expect, it } from 'vitest'
+import {
+  AI_DEFAULT_MODEL,
+  AI_MODEL_NAME_MAX_LENGTH,
+  AI_OPENAI_DEFAULT_BASE_URL,
+  AI_PROVIDERS,
+} from '../../../shared/utils/ai'
+import { resolveAiConfig } from '../../../server/utils/ai/config'
+import { AiConfigError, AiProviderConfigError } from '../../../server/utils/ai/errors'
+import {
+  AI_PROVIDER_FACTORIES,
+  getAiGradingProvider,
+  getAiProvider,
+  isAiProviderName,
+} from '../../../server/utils/ai/registry'
+
+function catchConfigError(run: () => unknown): AiConfigError {
+  try {
+    run()
+  } catch (error) {
+    expect(error).toBeInstanceOf(AiConfigError)
+    return error as AiConfigError
+  }
+  throw new Error('expected AiConfigError')
+}
+
+describe('AI provider config', () => {
+  it('rejects unknown provider ids with a typed config error', () => {
+    const error = catchConfigError(() => resolveAiConfig({ provider: 'anthropic' }))
+    expect(error.code).toBe('errors.aiConfig')
+    expect(error.fieldErrors.provider).toEqual(['validation.aiProviderInvalid'])
+  })
+
+  it('requires an API key for google', () => {
+    const error = catchConfigError(() => resolveAiConfig({ provider: 'google' }))
+    expect(error.fieldErrors.apiKey).toEqual(['validation.aiApiKeyMissing'])
+  })
+
+  it('requires an API key for openai-compatible', () => {
+    const error = catchConfigError(() =>
+      resolveAiConfig({ provider: 'openai-compatible', model: 'gpt-4o-mini' }),
+    )
+    expect(error.fieldErrors.apiKey).toEqual(['validation.aiApiKeyMissing'])
+  })
+
+  it('requires a model for openai-compatible', () => {
+    const error = catchConfigError(() =>
+      resolveAiConfig({ provider: 'openai-compatible', apiKey: 'key' }),
+    )
+    expect(error.fieldErrors.model).toEqual(['validation.aiModelInvalid'])
+  })
+
+  it('rejects a malformed openai-compatible base URL', () => {
+    const error = catchConfigError(() =>
+      resolveAiConfig({
+        provider: 'openai-compatible',
+        apiKey: 'key',
+        model: 'gpt-4o-mini',
+        openaiBaseUrl: 'not a url',
+      }),
+    )
+    expect(error.fieldErrors.openaiBaseUrl).toEqual(['validation.aiOpenAiBaseUrlInvalid'])
+  })
+
+  it('defaults the google model and the openai base URL', () => {
+    const google = resolveAiConfig({ provider: 'google', apiKey: 'key' })
+    expect(google.model).toBe(AI_DEFAULT_MODEL)
+    const openai = resolveAiConfig({ provider: 'openai-compatible', apiKey: 'key', model: 'm' })
+    expect(openai.openaiBaseUrl).toBe(AI_OPENAI_DEFAULT_BASE_URL)
+    const custom = resolveAiConfig({
+      provider: 'openai-compatible',
+      apiKey: 'key',
+      model: 'm',
+      openaiBaseUrl: 'https://vllm.internal/v1/',
+    })
+    expect(custom.openaiBaseUrl).toBe('https://vllm.internal/v1/')
+  })
+
+  it('needs no key for the mock provider', () => {
+    const config = resolveAiConfig({ provider: 'mock' })
+    expect(config.provider).toBe('mock')
+    expect(config.apiKey).toBe('')
+  })
+
+  it('rejects overlong model names', () => {
+    const error = catchConfigError(() =>
+      resolveAiConfig({
+        provider: 'google',
+        apiKey: 'key',
+        model: 'x'.repeat(AI_MODEL_NAME_MAX_LENGTH + 1),
+      }),
+    )
+    expect(error.fieldErrors.model).toContain('validation.aiModelInvalid')
+  })
+
+  it('keeps the #15 AiProviderConfigError name compatible', () => {
+    const error = new AiProviderConfigError('boom')
+    expect(error).toBeInstanceOf(AiConfigError)
+    expect(error.code).toBe('errors.aiConfig')
+  })
+})
+
+describe('AI provider registry', () => {
+  it('maps exactly the shared provider ids to factories', () => {
+    expect(Object.keys(AI_PROVIDER_FACTORIES).sort()).toEqual([...AI_PROVIDERS].sort())
+  })
+
+  it('guards unknown ids', () => {
+    expect(isAiProviderName('google')).toBe(true)
+    expect(isAiProviderName('openai-compatible')).toBe(true)
+    expect(isAiProviderName('openrouter')).toBe(false)
+  })
+
+  it('builds providers through the closed set', () => {
+    const mock = getAiProvider({ provider: 'mock' })
+    expect(mock.name).toBe('mock')
+    expect(mock.capabilities).toEqual({ grading: true, ocr: true, vision: false })
+
+    const google = getAiProvider({ provider: 'google', apiKey: 'key' })
+    expect(google.name).toBe('google')
+    expect(google.model).toBe(AI_DEFAULT_MODEL)
+
+    const openai = getAiProvider({ provider: 'openai-compatible', apiKey: 'key', model: 'm' })
+    expect(openai.name).toBe('openai-compatible')
+  })
+
+  it('exposes the #15 getAiGradingProvider name', () => {
+    expect(getAiGradingProvider({ provider: 'mock' }).name).toBe('mock')
+  })
+
+  it('surfaces config errors from the factory', () => {
+    expect(() => getAiGradingProvider({ provider: 'google' })).toThrow(AiConfigError)
+    expect(() => getAiGradingProvider({ provider: 'anthropic' })).toThrow(AiConfigError)
+  })
+})
