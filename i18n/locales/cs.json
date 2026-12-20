@@ -86,6 +86,7 @@
     "unexpected": "Něco se pokazilo. Zkuste to prosím znovu.",
     "notFound": "Nenalezeno.",
     "invalidStateTransition": "Neplatná změna stavu.",
+    "criteriaLocked": "Kritéria tohoto zadání jsou již použita v AI návrzích hodnocení. Pro odlišné hodnocení vytvořte nové zadání.",
     "fileTooLarge": "Soubor překračuje maximální velikost {maxFileSizeBytes} bajtů.",
     "ocrUnreadable": "Obrázek se nepodařilo přečíst. Nahrajte prosím ostřejší fotku nebo sken.",
     "ocrFailed": "Rozpoznávání textu selhalo. Zkuste to prosím znovu.",
