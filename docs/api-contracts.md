@@ -226,8 +226,8 @@ For `GET .../files/:fileId/download-url`, teachers must own the assignment. Stud
 | `POST` | `/api/assignments/:assignmentId/publish-approved` | Owner teacher | T29       | Bulk-publish all `approved` submissions in an assignment                    |
 | `GET`  | `/api/submissions/:submissionId/history`          | Owner teacher | T33       | Read immutable `evaluation_history` entries                                 |
 
-> **Prototype status (#15):** `POST .../grade` runs the configured `AiGradingProvider`
-> (`mock` or `google`, selected by `NUXT_AI_PROVIDER`) synchronously and persists one
+> **Endpoint wiring (#15):** `POST .../grade` delegates to `gradeSubmission` (#23); the run
+> persists one
 > `ai_grading_runs` version plus `ai_criterion_suggestions` rows. The transaction locks the
 > submission row `FOR UPDATE`, recomputes the state precondition and derives `version` as
 > `max(existing versions) + 1` for the submission; a successful run moves
