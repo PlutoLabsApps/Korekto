@@ -228,14 +228,18 @@ For `GET .../files/:fileId/download-url`, teachers must own the assignment. Stud
 
 > **Prototype status (#15):** `POST .../grade` runs the configured `AiGradingProvider`
 > (`mock` or `google`, selected by `NUXT_AI_PROVIDER`) synchronously and persists one
-> `ai_grading_runs` version plus `ai_criterion_suggestions` rows; a successful run moves
-> `uploaded | failed | rejected | approved -> needs_review` and a failed provider leaves the
-> submission untouched with a `failed` run carrying an `errors.*` code. There is no
-> `grading_jobs` enqueue until T42. `POST .../approve` validates criterion scores (request
-> body, else the latest successful run) against the rubric bounds and compare-and-swaps
+> `ai_grading_runs` version plus `ai_criterion_suggestions` rows. The transaction locks the
+> submission row `FOR UPDATE`, recomputes the state precondition and derives `version` as
+> `max(existing versions) + 1` for the submission; a successful run moves
+> `uploaded | failed | rejected | approved -> needs_review`, a failed provider leaves the
+> submission untouched with a `failed` run carrying an `errors.*` code. Suggestions whose
+> confidence is below the shared threshold store `uncertain = true` plus an
+> `ai.lowConfidence` reason key. `GET .../ai-runs` lists runs newest first with the nested
+> suggestions. `POST .../approve` validates criterion scores (request body, else the latest
+> successful run) against the rubric bounds and compare-and-swaps
 > `needs_review -> approved`; `POST .../reject` stores `rejectionCode` plus `reason` from
 > `needs_review | approved`. Evaluation persistence, `apply-ai-run` and publication arrive
-> with T27–T29.
+> with T27–T29; the `grading_jobs` enqueue lands with T42.
 
 `PUT /api/submissions/:submissionId/evaluation` request:
 
