@@ -2,7 +2,6 @@ import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-uti
 import { readBody } from 'h3'
 import { nextTick } from 'vue'
 import { flushPromises } from '@vue/test-utils'
-import { readBody } from 'h3'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import TeacherAssignmentPage from '../../app/pages/teacher/assignments/[id].vue'
 import TeacherReviewPage from '../../app/pages/teacher/assignments/[id]/review/[submissionId].vue'
