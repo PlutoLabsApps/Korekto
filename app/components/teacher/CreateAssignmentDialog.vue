@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   ASSIGNMENT_MESSAGE_PARAMS,
+  MAX_POINTS_LIMIT,
   createAssignmentSchema,
   criteriaPointsSum,
   criteriaReplaceSchema,
@@ -8,7 +9,12 @@ import {
   type AssignmentCriterionInput,
   type UpdateAssignmentInput,
 } from '#shared/utils/assignments'
-import type { AssignmentDto, ClassDto, CriteriaRow } from '~/composables/useAssignments'
+import {
+  formatPoints,
+  type AssignmentDto,
+  type ClassDto,
+  type CriteriaRow,
+} from '~/composables/useAssignments'
 import type { FieldErrors } from '~/composables/useApiError'
 import CriteriaEditor from './CriteriaEditor.vue'
 import KButton from '../ui/KButton.vue'
@@ -27,8 +33,11 @@ const emit = defineEmits<{
   saved: []
 }>()
 
-const { t } = useI18n()
-const { fromFetchError, fromZodError } = useApiError(ASSIGNMENT_MESSAGE_PARAMS)
+const { t, locale } = useI18n()
+const { fromFetchError, fromZodError } = useApiError(() => ({
+  ...ASSIGNMENT_MESSAGE_PARAMS,
+  maxPointsMax: formatPoints(MAX_POINTS_LIMIT, locale.value),
+}))
 
 const classId = ref('')
 const title = ref('')
@@ -126,12 +135,15 @@ async function submit() {
   fieldErrors.value = {}
 
   const criteria = criterionPayload()
+  // Normalize the (possibly numeric) input; empty stays NaN so the schema
+  // reports "required" instead of "must be positive".
+  const maxPointsInput = String(maxPoints.value).trim()
   const scalars = {
     title: title.value,
     description: description.value,
     gradingNotes: gradingNotes.value,
     dueAt: dueAt.value ? new Date(dueAt.value).toISOString() : null,
-    maxPoints: Number(maxPoints.value),
+    maxPoints: maxPointsInput === '' ? Number.NaN : Number(maxPointsInput),
   }
 
   const mergedErrors: FieldErrors = {}
@@ -141,6 +153,7 @@ async function submit() {
       Object.assign(mergedErrors, fromZodError(criteriaResult.error))
     } else if (
       criteria.length > 0 &&
+      !Number.isNaN(scalars.maxPoints) &&
       criteriaPointsSum(criteria) !== Math.round(scalars.maxPoints * 100) / 100
     ) {
       mergedErrors.criteria = t('validation.assignmentCriteriaSum')
@@ -225,7 +238,12 @@ async function submit() {
     :title="isEdit ? t('assignments.editAssignment') : t('teacher.newAssignment')"
     @close="emit('close')"
   >
-    <form id="create-assignment-form" class="flex flex-col gap-4" @submit.prevent="submit">
+    <form
+      id="create-assignment-form"
+      novalidate
+      class="flex flex-col gap-4"
+      @submit.prevent="submit"
+    >
       <p
         v-if="formError"
         role="alert"
@@ -276,8 +294,16 @@ async function submit() {
       />
       <fieldset data-criteria-editor class="flex flex-col gap-2">
         <legend class="text-label text-text-primary">{{ t('assignments.criteriaTitle') }}</legend>
-        <CriteriaEditor v-model="criteriaRows" :max-points="maxPoints" />
-        <p v-if="fieldErrors.criteria" class="text-tiny text-status-danger">
+        <CriteriaEditor
+          v-model="criteriaRows"
+          :max-points="maxPoints"
+          :error-id="fieldErrors.criteria ? 'assignment-criteria-error' : undefined"
+        />
+        <p
+          v-if="fieldErrors.criteria"
+          id="assignment-criteria-error"
+          class="text-tiny text-status-danger"
+        >
           {{ fieldErrors.criteria }}
         </p>
       </fieldset>

@@ -68,6 +68,7 @@ function addCriteriaIssues(
   }
   if (
     maxPoints !== undefined &&
+    !Number.isNaN(maxPoints) &&
     criteriaPointsSum(criteria) !== Math.round(maxPoints * 100) / 100
   ) {
     ctx.addIssue({

@@ -51,6 +51,12 @@ describe('CriteriaEditor', () => {
     expect(updated.classes()).toContain('text-status-warning')
   })
 
+  it('announces the running sum to assistive technology', async () => {
+    const { wrapper } = await setup()
+
+    expect(wrapper.get('[data-criteria-sum]').attributes('aria-live')).toBe('polite')
+  })
+
   it('hides the sum indicator until a criterion exists', async () => {
     const { wrapper } = await setup([])
 

@@ -8,6 +8,7 @@ import KIconButton from '../ui/KIconButton.vue'
 
 const props = defineProps<{
   maxPoints: string | number
+  errorId?: string
 }>()
 
 const rows = defineModel<CriteriaRow[]>({ required: true })
@@ -68,6 +69,8 @@ function removeRow(index: number) {
             step="0.01"
             :aria-label="t('assignments.criteriaPoints')"
             :placeholder="t('assignments.criteriaPoints')"
+            :aria-invalid="props.errorId ? 'true' : undefined"
+            :aria-describedby="props.errorId"
             class="h-10 w-24 shrink-0 rounded-[10px] border border-border-strong bg-surface-primary px-3 text-body text-text-primary"
           />
           <KIconButton
@@ -112,6 +115,7 @@ function removeRow(index: number) {
       <p
         v-if="rows.length"
         data-criteria-sum
+        aria-live="polite"
         class="text-tiny"
         :class="sumMatches ? 'text-status-success' : 'text-status-warning'"
       >
