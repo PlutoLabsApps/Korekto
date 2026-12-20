@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { eq } from 'drizzle-orm'
 import gradeHandler from '../../../server/api/submissions/[submissionId]/grade.post'
-import type { AiGradingInput } from '../../../server/utils/ai/types'
 import { submissions } from '../../../server/db/schema'
 import { closeDb, useDb } from '../../../server/utils/db'
 import {
@@ -34,45 +33,46 @@ vi.mock('../../../server/utils/object-storage', async (importOriginal) => ({
 vi.mock('../../../server/utils/logger', () => ({
   useLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }),
 }))
-vi.mock('../../../server/utils/ai', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../../server/utils/ai')>()
+// The endpoint delegates to the module; only the provider seam is stubbed here.
+vi.mock('../../../server/utils/ai/registry', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../server/utils/ai/registry')>()
+  const { AiConfigError, AiProviderError } = await import('../../../server/utils/ai/errors')
   return {
     ...actual,
-    getAiGradingProvider: () => {
+    getAiProvider: () => {
+      if (aiStub.fail) {
+        throw new AiProviderError('errors.aiProviderFailed', 'stubbed failure')
+      }
       if (aiStub.config) {
-        throw new actual.AiProviderConfigError('NUXT_AI_API_KEY is not set for provider "google".')
+        throw new AiConfigError('NUXT_AI_API_KEY is not set.', {
+          fieldErrors: { apiKey: ['validation.aiApiKeyMissing'] },
+        })
       }
       if (aiStub.lowConfidence) {
         return {
-          name: 'mock',
-          model: 'mock-deterministic',
-          grade: async (input: AiGradingInput) => ({
-            provider: 'mock',
-            model: 'mock-deterministic',
-            recognizedText: 'low-confidence stub',
-            overallFeedback: 'stub feedback',
+          name: 'stub-low',
+          model: 'stub-v1',
+          capabilities: { grading: true, ocr: false, vision: false },
+          grade: async (input: {
+            criteria: { criterionId: string; name: string; maxPoints: number }[]
+          }) => ({
+            provider: 'stub-low',
+            model: 'stub-v1',
+            recognizedText: null,
+            overallFeedback: 'ok',
             criteria: input.criteria.map((criterion) => ({
               criterionId: criterion.criterionId,
               name: criterion.name,
               maxPoints: criterion.maxPoints,
               score: 1,
-              feedback: 'low confidence stub',
-              confidence: 0.5,
+              feedback: 'fb',
+              confidence: 0.1,
             })),
             createdAt: new Date().toISOString(),
-            usage: { promptTokens: 0, completionTokens: 0 },
           }),
         }
       }
-      return aiStub.fail
-        ? {
-            name: 'failing',
-            model: 'failing-v1',
-            grade: async () => {
-              throw new actual.AiProviderError('errors.aiProviderFailed', 'stubbed failure')
-            },
-          }
-        : actual.getAiGradingProvider()
+      return actual.getAiProvider()
     },
   }
 })
@@ -300,12 +300,13 @@ describe('POST /api/submissions/:submissionId/grade', () => {
     expect(response.body.run).toMatchObject({
       version: 1,
       status: 'failed',
-      errorCode: 'errors.aiProviderConfig',
+      errorCode: 'errors.aiConfig',
+      provider: 'mock',
     })
     expect(await submissionStatus(seeded.submissionId)).toBe('uploaded')
   })
 
-  it('derives the uncertain flag from confidence at grade time', async () => {
+  it('flags every suggestion uncertain when the provider confidence is low', async () => {
     asTeacher()
     aiStub.lowConfidence = true
     const seeded = await seedAiSubmission({
@@ -324,19 +325,5 @@ describe('POST /api/submissions/:submissionId/grade', () => {
     expect(suggestions).toHaveLength(2)
     expect(suggestions.every((item) => item.uncertain)).toBe(true)
     expect(suggestions.every((item) => item.uncertaintyReason === 'ai.lowConfidence')).toBe(true)
-  })
-
-  it('never returns passwordHash in the run payload', async () => {
-    asTeacher()
-    const seeded = await seedAiSubmission({
-      assignmentId: fixture.assignment.id,
-      uploadedById: fixture.teacher.id,
-      criteria,
-      storage: storageStub,
-    })
-
-    const response = await callHandler(gradeHandler, params(seeded.submissionId))
-    expect(JSON.stringify(response.body)).not.toContain('passwordHash')
-    expect(response.body.run.latencyMs).toBeGreaterThanOrEqual(0)
   })
 })

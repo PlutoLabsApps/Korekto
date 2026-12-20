@@ -6,7 +6,7 @@ import {
   AI_PROVIDERS,
 } from '../../../shared/utils/ai'
 import { resolveAiConfig } from '../../../server/utils/ai/config'
-import { AiConfigError, AiProviderConfigError } from '../../../server/utils/ai/errors'
+import { AiConfigError } from '../../../server/utils/ai/errors'
 import {
   AI_PROVIDER_FACTORIES,
   getAiGradingProvider,
@@ -91,12 +91,6 @@ describe('AI provider config', () => {
       }),
     )
     expect(error.fieldErrors.model).toContain('validation.aiModelInvalid')
-  })
-
-  it('keeps the #15 AiProviderConfigError name compatible', () => {
-    const error = new AiProviderConfigError('boom')
-    expect(error).toBeInstanceOf(AiConfigError)
-    expect(error.code).toBe('errors.aiConfig')
   })
 })
 
