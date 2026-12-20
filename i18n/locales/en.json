@@ -94,7 +94,6 @@
     "ocrFailed": "Text recognition failed. Please try again.",
     "ocrPdfUnsupported": "PDF is not supported yet — upload the pages as images.",
     "ocrNoFiles": "The submission has no confirmed images to extract text from.",
-    "aiProviderConfig": "The AI provider is not configured.",
     "aiTimeout": "AI grading timed out.",
     "aiQuotaExceeded": "The AI quota was exceeded.",
     "aiProviderFailed": "The AI provider request failed.",

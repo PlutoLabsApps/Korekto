@@ -94,7 +94,6 @@
     "ocrFailed": "Rozpoznávání textu selhalo. Zkuste to prosím znovu.",
     "ocrPdfUnsupported": "PDF zatím rozpoznávat nelze — nahrajte stránky jako obrázky.",
     "ocrNoFiles": "Prace neobsahuje potvrzené obrázky k rozpoznání.",
-    "aiProviderConfig": "Poskytovatel AI není nakonfigurován.",
     "aiTimeout": "Vyhodnocení AI vypršelo.",
     "aiQuotaExceeded": "Byla vyčerpána kvóta AI.",
     "aiProviderFailed": "Požadavek na poskytovatele AI selhal.",
