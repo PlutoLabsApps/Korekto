@@ -47,7 +47,7 @@ definePageMeta({ middleware: 'guest' }) // logged-out users (login, register)
 
 ## Forms
 
-See `app/pages/login.vue`:
+See `app/pages/index.vue` (served at `/login`):
 
 1. Validate with the shared schema: `schema.safeParse(form)`. On failure, show `fromZodError(result.error)` and stop.
 2. Send `result.data` with `$fetch`.

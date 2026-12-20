@@ -16,6 +16,7 @@ const props = withDefaults(
     notification?: boolean
     variant?: 'default' | 'review' | 'class'
     pageLabel?: string
+    search?: boolean
   }>(),
   {
     subtitle: undefined,
@@ -24,6 +25,7 @@ const props = withDefaults(
     notification: false,
     variant: 'default',
     pageLabel: undefined,
+    search: false,
   },
 )
 
@@ -44,12 +46,7 @@ const initials = computed(() => {
     .map((part) => part.charAt(0).toUpperCase())
     .join('')
 })
-const showSearch = computed(
-  () =>
-    props.variant === 'default' &&
-    props.role === 'teacher' &&
-    props.title === t('nav.app.overview'),
-)
+const showSearch = computed(() => props.search)
 const backText = computed(() => props.backLabel ?? t('nav.back'))
 </script>
 

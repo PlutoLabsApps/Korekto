@@ -4,7 +4,7 @@ import { joinClassSchema } from '../../../shared/utils/classes'
 import { classMembers, classes } from '../../db/schema'
 import { requireRole } from '../../utils/auth'
 import { activeStudentCounts, toClassSummary } from '../../utils/classes'
-import { useDb } from '../../utils/db'
+import { isUniqueViolation, useDb } from '../../utils/db'
 import { useLogger } from '../../utils/logger'
 import { readValidatedJson } from '../../utils/validation'
 
@@ -31,10 +31,19 @@ export default defineEventHandler(async (event) => {
   }
 
   // Rejoining after removal inserts a new membership period; the removed row is kept.
-  const [membership] = await db
-    .insert(classMembers)
-    .values({ classId: classRow.id, studentId: user.id })
-    .returning()
+  let membership
+  try {
+    ;[membership] = await db
+      .insert(classMembers)
+      .values({ classId: classRow.id, studentId: user.id })
+      .returning()
+  } catch (error) {
+    // Concurrent joins of the same student collide on the partial unique index.
+    if (isUniqueViolation(error)) {
+      throw createError({ statusCode: 409, message: 'errors.invalidStateTransition' })
+    }
+    throw error
+  }
   if (!membership) {
     throw createError({ statusCode: 500, message: 'errors.unexpected' })
   }

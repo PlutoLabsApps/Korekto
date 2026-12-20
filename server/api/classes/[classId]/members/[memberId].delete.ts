@@ -45,11 +45,14 @@ export default defineEventHandler(async (event) => {
     columns: { passwordHash: false },
     where: eq(users.id, updated.studentId),
   })
+  if (!student) {
+    throw createError({ statusCode: 500, message: 'errors.unexpected' })
+  }
 
   useLogger('classes').info('Class member removed', {
     classId,
     memberId,
     teacherId: user.id,
   })
-  return { member: toClassMember(updated, student!) }
+  return { member: toClassMember(updated, student) }
 })

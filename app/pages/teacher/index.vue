@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { Bell, Plus } from '@lucide/vue'
 import type { UserRole } from '#shared/utils/auth'
+import { loadTeacherAssignments, useAssignmentPresentation } from '../../composables/useAssignments'
+import type { AssignmentSummary } from '../../types/korekto'
 import AppSectionHeader from '../../components/app/AppSectionHeader.vue'
 import AppShell from '../../components/app/AppShell.vue'
 import AssignmentCard from '../../components/teacher/AssignmentCard.vue'
@@ -17,24 +19,41 @@ const { t } = useI18n()
 const { user } = useUserSession()
 const shellRole = computed(() => (user.value?.role as UserRole | undefined) ?? 'teacher')
 
+const greeting = computed(() => {
+  const name = user.value?.name?.trim()
+  return name ? t('teacher.greeting', { name: name.split(/\s+/)[0] }) : t('teacher.greetingAnon')
+})
+
 const createOpen = ref(false)
-const assignmentPath = '/teacher/assignments/pythagorova-veta'
 const pendingReviewCount = computed(() => teacherFixture.dashboard.pendingReviews.length)
-const activeAssignmentCount = computed(
-  () =>
-    teacherFixture.dashboard.activeAssignments.filter((assignment) => !assignment.closed).length,
+
+const { data: assignmentEntries, error: assignmentsError } = await useAsyncData(
+  'teacher-assignments',
+  () => loadTeacherAssignments(),
 )
+const { toAssignmentCard } = useAssignmentPresentation()
+const assignmentCards = computed<AssignmentSummary[]>(() =>
+  (assignmentEntries.value ?? []).map(toAssignmentCard),
+)
+const activeAssignmentCount = computed(
+  () => assignmentCards.value.filter((assignment) => !assignment.closed).length,
+)
+const viewAllPath = computed(() => assignmentCards.value[0]?.to ?? '/teacher/classes')
+
+async function onAssignmentCreated(assignmentId: string) {
+  await navigateTo(`/teacher/assignments/${assignmentId}`)
+}
 
 useHead({ title: () => t('teacher.dashboard.title') })
 </script>
 
 <template>
-  <AppShell :role="shellRole" :title="t('nav.app.overview')" notification>
+  <AppShell :role="shellRole" :title="t('nav.app.overview')" notification search>
     <div class="flex flex-col gap-6 px-5 py-2 pb-3 lg:px-8 lg:py-7">
       <header class="flex items-center gap-3">
         <div class="min-w-0 flex-1">
           <h1 class="truncate text-[20px]/[26px] font-semibold text-text-primary lg:text-h1">
-            {{ teacherFixture.dashboard.greeting }}
+            {{ greeting }}
           </h1>
           <p class="mt-0.5 text-small lg:mt-1">{{ teacherFixture.dashboard.dateLabel }}</p>
         </div>
@@ -77,16 +96,32 @@ useHead({ title: () => t('teacher.dashboard.title') })
 
       <section class="flex flex-col gap-3" :aria-label="t('teacher.pendingReview')">
         <AppSectionHeader :title="t('teacher.pendingReview')">
-          <KButton :to="assignmentPath" kind="ghost" size="sm" class="hidden lg:inline-flex">
+          <KButton :to="viewAllPath" kind="ghost" size="sm" class="hidden lg:inline-flex">
             {{ t('teacher.viewAll') }}
           </KButton>
         </AppSectionHeader>
         <ReviewList :reviews="teacherFixture.dashboard.pendingReviews" />
       </section>
 
+      <section class="flex flex-col gap-3 lg:hidden" :aria-label="t('classes.title')">
+        <AppSectionHeader :title="t('classes.title')" />
+        <KButton kind="secondary" size="lg" block to="/teacher/classes" data-mobile-classes-link>
+          {{ t('teacher.manageClasses') }}
+        </KButton>
+      </section>
+
       <section class="flex flex-col gap-3" :aria-label="t('teacher.activeAssignments')">
+        <p v-if="assignmentsError" role="alert" class="text-small text-status-danger">
+          {{ t('errors.unexpected') }}
+        </p>
         <AppSectionHeader :title="t('teacher.activeAssignments')">
-          <KButton class="hidden lg:inline-flex" @click="createOpen = true">
+          <KButton class="hidden lg:inline-flex" data-new-assignment @click="createOpen = true">
+            <template #leading>
+              <Plus :size="16" :stroke-width="2" aria-hidden="true" />
+            </template>
+            {{ t('teacher.newAssignment') }}
+          </KButton>
+          <KButton class="lg:hidden" data-new-assignment-mobile @click="createOpen = true">
             <template #leading>
               <Plus :size="16" :stroke-width="2" aria-hidden="true" />
             </template>
@@ -95,16 +130,20 @@ useHead({ title: () => t('teacher.dashboard.title') })
         </AppSectionHeader>
         <div class="hidden grid-cols-3 gap-4 lg:grid" data-assignment-grid>
           <AssignmentCard
-            v-for="assignment in teacherFixture.dashboard.activeAssignments"
+            v-for="assignment in assignmentCards"
             :key="assignment.id"
             :assignment="assignment"
           />
         </div>
         <div class="lg:hidden" data-mobile-assignments>
-          <AssignmentCard :assignment="teacherFixture.dashboard.activeAssignments[0]!" mobile />
+          <AssignmentCard v-if="assignmentCards[0]" :assignment="assignmentCards[0]" mobile />
         </div>
       </section>
     </div>
-    <CreateAssignmentDialog :open="createOpen" @close="createOpen = false" />
+    <CreateAssignmentDialog
+      :open="createOpen"
+      @close="createOpen = false"
+      @created="onAssignmentCreated"
+    />
   </AppShell>
 </template>

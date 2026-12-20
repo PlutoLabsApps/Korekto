@@ -1,117 +1,308 @@
 <script setup lang="ts">
-import { CalendarDays } from '@lucide/vue'
+import {
+  ASSIGNMENT_MESSAGE_PARAMS,
+  createAssignmentSchema,
+  criteriaPointsSum,
+  criteriaReplaceSchema,
+  updateAssignmentSchema,
+  type AssignmentCriterionInput,
+  type UpdateAssignmentInput,
+} from '#shared/utils/assignments'
+import type { AssignmentDto, ClassDto, CriteriaRow } from '~/composables/useAssignments'
+import type { FieldErrors } from '~/composables/useApiError'
+import CriteriaEditor from './CriteriaEditor.vue'
 import KButton from '../ui/KButton.vue'
 import KDialog from '../ui/KDialog.vue'
 import KField from '../ui/KField.vue'
 import KSelect from '../ui/KSelect.vue'
 
-defineProps<{
+const props = defineProps<{
   open: boolean
+  assignment?: AssignmentDto | null
 }>()
 
 const emit = defineEmits<{
   close: []
+  created: [assignmentId: string]
+  saved: []
 }>()
 
-const name = ref('Pythagorova věta – opakování')
-const className = ref('8. A')
-const points = ref('20')
-const due = ref('14. 3. 2025, 23:59')
-const kind = ref<'Test' | 'Domácí úkol'>('Test')
-const description = ref('Vypočítejte délky stran pravoúhlých trojúhelníků.')
-
 const { t } = useI18n()
+const { fromFetchError, fromZodError } = useApiError(ASSIGNMENT_MESSAGE_PARAMS)
+
+const classId = ref('')
+const title = ref('')
+const description = ref('')
+const gradingNotes = ref('')
+const dueAt = ref('')
+const maxPoints = ref('')
+const criteriaRows = ref<CriteriaRow[]>([])
+const criteriaInitial = ref('')
+const classes = ref<ClassDto[]>([])
+const formError = ref<string | null>(null)
+const fieldErrors = ref<FieldErrors>({})
+const pending = ref(false)
+const classesLoading = ref(false)
+
+const isEdit = computed(() => Boolean(props.assignment))
+const assignmentId = computed(() => props.assignment?.id ?? '')
+
+function toCriteriaRows(criteria: AssignmentDto['criteria']): CriteriaRow[] {
+  return criteria.map((criterion) => ({
+    id: criterion.id,
+    name: criterion.name,
+    description: criterion.description,
+    maxPoints: String(criterion.maxPoints),
+  }))
+}
+
+function toDatetimeLocal(value: string | null): string {
+  if (!value) return ''
+  const date = new Date(value)
+  const pad = (part: number) => String(part).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours(),
+  )}:${pad(date.getMinutes())}`
+}
+
+function resetForm() {
+  title.value = ''
+  description.value = ''
+  gradingNotes.value = ''
+  dueAt.value = ''
+  maxPoints.value = ''
+  criteriaRows.value = []
+  formError.value = null
+  fieldErrors.value = {}
+}
+
+function fillFromAssignment(assignment: AssignmentDto) {
+  classId.value = assignment.classId
+  title.value = assignment.title
+  description.value = assignment.description
+  gradingNotes.value = assignment.gradingNotes ?? ''
+  dueAt.value = toDatetimeLocal(assignment.dueAt)
+  maxPoints.value = String(assignment.maxPoints)
+  criteriaRows.value = toCriteriaRows(assignment.criteria)
+  criteriaInitial.value = JSON.stringify(criterionPayload())
+  formError.value = null
+  fieldErrors.value = {}
+}
+
+watch(
+  () => props.open,
+  async (open) => {
+    if (!open) return
+    if (props.assignment) {
+      fillFromAssignment(props.assignment)
+      return
+    }
+    resetForm()
+    if (classes.value.length === 0) {
+      classesLoading.value = true
+      try {
+        const { classes: fetched } = await $fetch<{ classes: ClassDto[] }>('/api/classes')
+        classes.value = fetched.filter((classItem) => !classItem.archivedAt)
+      } finally {
+        classesLoading.value = false
+      }
+    }
+    classId.value = classes.value[0]?.id ?? ''
+  },
+  { immediate: true },
+)
+
+function criterionPayload(): AssignmentCriterionInput[] {
+  return criteriaRows.value.map((row, index) => ({
+    name: row.name.trim(),
+    description: row.description,
+    maxPoints: Number(row.maxPoints),
+    position: index + 1,
+  }))
+}
 
 async function submit() {
-  emit('close')
-  await navigateTo('/teacher/assignments/pythagorova-veta')
+  formError.value = null
+  fieldErrors.value = {}
+
+  const criteria = criterionPayload()
+  const scalars = {
+    title: title.value,
+    description: description.value,
+    gradingNotes: gradingNotes.value,
+    dueAt: dueAt.value ? new Date(dueAt.value).toISOString() : null,
+    maxPoints: Number(maxPoints.value),
+  }
+
+  const mergedErrors: FieldErrors = {}
+  if (isEdit.value) {
+    const criteriaResult = criteriaReplaceSchema.safeParse({ criteria })
+    if (!criteriaResult.success) {
+      Object.assign(mergedErrors, fromZodError(criteriaResult.error))
+    } else if (
+      criteria.length > 0 &&
+      criteriaPointsSum(criteria) !== Math.round(scalars.maxPoints * 100) / 100
+    ) {
+      mergedErrors.criteria = t('validation.assignmentCriteriaSum')
+    }
+  }
+
+  const scalarResult = isEdit.value
+    ? updateAssignmentSchema.safeParse(scalars)
+    : createAssignmentSchema.safeParse({
+        ...scalars,
+        dueAt: scalars.dueAt ?? undefined,
+        criteria: criteria.length > 0 ? criteria : undefined,
+      })
+  if (!scalarResult.success) Object.assign(mergedErrors, fromZodError(scalarResult.error))
+
+  fieldErrors.value = mergedErrors
+  if (Object.keys(mergedErrors).length > 0) return
+
+  pending.value = true
+  try {
+    if (isEdit.value) {
+      // The rubric becomes immutable once referenced (T24+), so an edit must not
+      // replace an unchanged rubric; maxPoints then travels with the replaced one
+      // so the sum invariant is validated against the new value in one transaction.
+      const criteriaChanged = JSON.stringify(criterionPayload()) !== criteriaInitial.value
+      const patchBody: UpdateAssignmentInput = {
+        title: scalars.title,
+        description: scalars.description,
+        gradingNotes: scalars.gradingNotes,
+        dueAt: scalars.dueAt,
+      }
+      // A non-empty rubric already fails the client-side sum check when maxPoints
+      // changes, so a PATCH-carried maxPoints only ever applies to an empty rubric.
+      if (
+        !criteriaChanged &&
+        props.assignment &&
+        scalars.maxPoints !== props.assignment.maxPoints
+      ) {
+        patchBody.maxPoints = scalars.maxPoints
+      }
+      await $fetch(`/api/assignments/${assignmentId.value}`, { method: 'PATCH', body: patchBody })
+      if (criteriaChanged) {
+        await $fetch(`/api/assignments/${assignmentId.value}/criteria`, {
+          method: 'PUT',
+          body: { criteria, maxPoints: scalars.maxPoints },
+        })
+      }
+      emit('close')
+      emit('saved')
+      return
+    }
+
+    const { assignment } = await $fetch<{ assignment: AssignmentDto }>(
+      `/api/classes/${classId.value}/assignments`,
+      {
+        method: 'POST',
+        body: {
+          title: scalars.title,
+          description: scalars.description,
+          gradingNotes: scalars.gradingNotes,
+          maxPoints: scalars.maxPoints,
+          ...(scalars.dueAt ? { dueAt: scalars.dueAt } : {}),
+          ...(criteria.length > 0 ? { criteria } : {}),
+        },
+      },
+    )
+    emit('close')
+    emit('created', assignment.id)
+  } catch (error) {
+    const parsed = fromFetchError(error)
+    formError.value = parsed.formError
+    fieldErrors.value = parsed.fieldErrors
+  } finally {
+    pending.value = false
+  }
 }
 </script>
 
 <template>
-  <KDialog :open="open" :title="t('teacher.newAssignment')" @close="emit('close')">
+  <KDialog
+    :open="open"
+    :title="isEdit ? t('assignments.editAssignment') : t('teacher.newAssignment')"
+    @close="emit('close')"
+  >
     <form id="create-assignment-form" class="flex flex-col gap-4" @submit.prevent="submit">
-      <KField id="assignment-name" v-model="name" :label="t('teacher.name')" required />
+      <p
+        v-if="formError"
+        role="alert"
+        class="rounded-md bg-status-danger-bg px-3 py-2 text-small text-status-danger"
+      >
+        {{ formError }}
+      </p>
+      <KField
+        id="assignment-name"
+        v-model="title"
+        :label="t('teacher.name')"
+        :error="fieldErrors.title"
+        required
+      />
       <div class="flex gap-3">
         <KSelect
           id="assignment-class"
-          v-model="className"
+          v-model="classId"
           :label="t('teacher.classLabel')"
           class="flex-1"
+          :disabled="isEdit"
         >
-          <option value="8. A">8. A</option>
-          <option value="7. C">7. C</option>
-          <option value="6. B">6. B</option>
+          <option v-if="isEdit" :value="props.assignment?.classId">
+            {{ props.assignment?.className }}
+          </option>
+          <option v-for="classItem in classes" :key="classItem.id" :value="classItem.id">
+            {{ classItem.name }}
+          </option>
         </KSelect>
         <KField
           id="assignment-points"
-          v-model="points"
+          v-model="maxPoints"
           :label="t('teacher.maxPoints')"
           type="number"
-          min="1"
+          min="0.01"
+          step="0.01"
           class="w-[140px] shrink-0"
+          :error="fieldErrors.maxPoints"
           required
         />
       </div>
-      <div class="relative">
-        <KField
-          id="assignment-due"
-          v-model="due"
-          :label="t('teacher.dueDate')"
-          class="pl-9"
-          required
-        />
-        <CalendarDays
-          :size="16"
-          :stroke-width="2"
-          class="pointer-events-none absolute bottom-3 left-3 text-text-tertiary"
-          data-calendar-icon
-          aria-hidden="true"
-        />
-      </div>
-      <fieldset>
-        <legend class="mb-1.5 text-label text-text-primary">{{ t('teacher.type') }}</legend>
-        <div class="flex gap-2">
-          <button
-            type="button"
-            class="rounded-full px-3.5 py-2 text-small font-medium"
-            :class="
-              kind === 'Test'
-                ? 'bg-text-primary text-text-inverse'
-                : 'border border-border-strong bg-surface-primary text-text-primary'
-            "
-            :aria-pressed="kind === 'Test'"
-            @click="kind = 'Test'"
-          >
-            {{ t('teacher.kindTest') }}
-          </button>
-          <button
-            type="button"
-            class="rounded-full px-3.5 py-2 text-small font-medium"
-            :class="
-              kind === 'Domácí úkol'
-                ? 'bg-text-primary text-text-inverse'
-                : 'border border-border-strong bg-surface-primary text-text-primary'
-            "
-            :aria-pressed="kind === 'Domácí úkol'"
-            @click="kind = 'Domácí úkol'"
-          >
-            {{ t('teacher.kindHomework') }}
-          </button>
-        </div>
+      <KField
+        id="assignment-due"
+        v-model="dueAt"
+        :label="t('teacher.dueDate')"
+        type="datetime-local"
+        :error="fieldErrors.dueAt"
+      />
+      <fieldset data-criteria-editor class="flex flex-col gap-2">
+        <legend class="text-label text-text-primary">{{ t('assignments.criteriaTitle') }}</legend>
+        <CriteriaEditor v-model="criteriaRows" :max-points="maxPoints" />
+        <p v-if="fieldErrors.criteria" class="text-tiny text-status-danger">
+          {{ fieldErrors.criteria }}
+        </p>
       </fieldset>
       <KField
         id="assignment-description"
         v-model="description"
         :label="t('teacher.instructions')"
         multiline
-        required
+        :error="fieldErrors.description"
+      />
+      <KField
+        id="assignment-grading-notes"
+        v-model="gradingNotes"
+        :label="t('teacher.gradingNotes')"
+        multiline
       />
     </form>
     <template #footer>
       <KButton kind="ghost" @click="emit('close')">{{ t('common.cancel') }}</KButton>
-      <KButton type="submit" form="create-assignment-form">
-        {{ t('teacher.createAssignment') }}
+      <KButton
+        type="submit"
+        form="create-assignment-form"
+        :disabled="pending || (!isEdit && classesLoading)"
+      >
+        {{ isEdit ? t('assignments.saveChanges') : t('teacher.createAssignment') }}
       </KButton>
     </template>
   </KDialog>

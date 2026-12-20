@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { createError, defineEventHandler, getRouterParam } from 'h3'
 import { criteriaPointsSum, criteriaReplaceSchema } from '../../../../shared/utils/assignments'
-import { assignmentCriteria } from '../../../db/schema'
+import { assignmentCriteria, assignments } from '../../../db/schema'
 import {
   loadAssignmentWithClass,
   resolveAssignmentAccess,
@@ -32,9 +32,12 @@ export default defineEventHandler(async (event) => {
   // Contract §4: once AI suggestions or teacher/published evaluations reference
   // criteria the rubric is immutable (409). Those tables arrive with T24–T29,
   // so the reference guard lands in the #15 wave and replaces are free until then.
+  // An optional `maxPoints` travels with the rubric so the sum invariant is
+  // validated against the NEW max and both rows commit atomically.
+  const nextMaxPoints = input.maxPoints ?? context.assignment.maxPoints
   if (
     input.criteria.length > 0 &&
-    criteriaPointsSum(input.criteria) !== Math.round(context.assignment.maxPoints * 100) / 100
+    criteriaPointsSum(input.criteria) !== Math.round(nextMaxPoints * 100) / 100
   ) {
     throw createError({
       statusCode: 400,
@@ -44,8 +47,17 @@ export default defineEventHandler(async (event) => {
   }
 
   const db = useDb()
+  let updatedAssignment = context.assignment
   const criteria = await db.transaction(async (tx) => {
     await tx.delete(assignmentCriteria).where(eq(assignmentCriteria.assignmentId, assignmentId))
+    if (input.maxPoints !== undefined) {
+      const [row] = await tx
+        .update(assignments)
+        .set({ maxPoints: input.maxPoints })
+        .where(eq(assignments.id, assignmentId))
+        .returning()
+      if (row) updatedAssignment = row
+    }
     if (input.criteria.length === 0) return []
     return tx
       .insert(assignmentCriteria)
@@ -67,7 +79,7 @@ export default defineEventHandler(async (event) => {
     teacherId: user.id,
   })
   return {
-    assignment: toAssignmentDto(context.assignment, {
+    assignment: toAssignmentDto(updatedAssignment, {
       className: context.classRow.name,
       criteria,
       includeGradingNotes: true,

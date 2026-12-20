@@ -4,35 +4,8 @@
     "description": "Korekto propojuje nahrání žákovských prací, návrh AI hodnocení a kontrolu učitelem."
   },
   "header": {
-    "home": "Korekto — domů",
-    "language": "Jazyk"
-  },
-  "footer": {
-    "tagline": "Hodnocení pomocí AI. Rozhodnutí vždy patří učiteli."
-  },
-  "home": {
-    "eyebrow": "Hodnocení s lidskou kontrolou",
-    "lead": "Méně času na opravování. Více času na smysluplnou zpětnou vazbu.",
-    "description": "Společný základ pro třídy, zadání a žákovské práce — od nahrání až po výsledek, který učitel skutečně posoudil.",
-    "principleLabel": "Zásada Korekto",
-    "principleTitle": "Učitel má vždy poslední slovo",
-    "principleText": "Žádný návrh AI se nezveřejní bez aktivní kontroly a schválení učitelem.",
-    "workflowTitle": "Od práce k výsledku bez zkratů",
-    "workflowText": "Tři kroky, u kterých zůstává odpovědnost vždy jasná.",
-    "features": {
-      "upload": {
-        "title": "Nahrání práce",
-        "description": "Fotografie, sken nebo PDF se bezpečně přiřadí ke žákovi a zadání."
-      },
-      "ai": {
-        "title": "Návrh AI hodnocení",
-        "description": "AI připraví body, zpětnou vazbu a označí místa, kde si není jistá."
-      },
-      "review": {
-        "title": "Kontrola a zveřejnění",
-        "description": "Učitel upraví a schválí výsledek. Žákovi se zobrazí až finální hodnocení."
-      }
-    }
+    "language": "Jazyk",
+    "home": "Korekto — domů"
   },
   "validation": {
     "nameRequired": "Zadejte jméno.",
@@ -42,6 +15,8 @@
     "passwordRequired": "Zadejte heslo.",
     "passwordMin": "Heslo musí mít alespoň {passwordMin} znaků.",
     "passwordMax": "Heslo může mít nejvýše {passwordMax} znaků.",
+    "currentPasswordRequired": "Zadejte současné heslo.",
+    "currentPasswordInvalid": "Současné heslo nesouhlasí.",
     "roleRequired": "Vyberte roli.",
     "classNameRequired": "Zadejte název třídy.",
     "classNameMax": "Název třídy může mít nejvýše {classNameMax} znaků.",
@@ -98,16 +73,6 @@
     "ocrPdfUnsupported": "PDF zatím rozpoznávat nelze — nahrajte stránky jako obrázky.",
     "ocrNoFiles": "Prace neobsahuje potvrzené obrázky k rozpoznání."
   },
-  "submissionStatus": {
-    "uploaded": "Nahráno",
-    "queued": "Ve frontě",
-    "processing": "Zpracovává se",
-    "failed": "Selhalo",
-    "needs_review": "Ke kontrole",
-    "approved": "Schváleno",
-    "rejected": "Zamítnuto",
-    "published": "Zveřejněno"
-  },
   "nav": {
     "login": "Přihlásit se",
     "register": "Registrovat",
@@ -132,6 +97,8 @@
     "mobileNav": "Mobilní navigace",
     "notifications": "Upozornění",
     "search": "Hledat",
+    "showPassword": "Zobrazit heslo",
+    "hidePassword": "Skrýt heslo",
     "skipToContent": "Přeskočit na hlavní obsah",
     "scannedWork": "Naskenovaná žákovská práce",
     "previewWork": "Náhled odevzdané práce",
@@ -180,6 +147,21 @@
       "loginLink": "Přihlaste se"
     }
   },
+  "profile": {
+    "title": "Profil",
+    "subtitle": "Spravujte své údaje a heslo",
+    "loading": "Načítání profilu…",
+    "detailsTitle": "Osobní údaje",
+    "save": "Uložit změny",
+    "nameSaved": "Změny byly uloženy.",
+    "retry": "Zkusit znovu",
+    "passwordTitle": "Změna hesla",
+    "currentPassword": "Současné heslo",
+    "newPassword": "Nové heslo",
+    "newPasswordHint": "Alespoň {passwordMin} znaků.",
+    "changePassword": "Změnit heslo",
+    "passwordSaved": "Heslo bylo změněno."
+  },
   "join": {
     "title": "Připojit se do třídy",
     "subtitle": "Zadejte kód, který vám sdělil učitel",
@@ -187,17 +169,21 @@
     "submit": "Připojit se",
     "or": "nebo",
     "inviteNote": "Máte pozvánkový odkaz? Otevřete ho v prohlížeči.",
-    "backToLogin": "Zpět na přihlášení"
+    "backToLogin": "Zpět na přihlášení",
+    "codeNotFound": "Kód třídy nebyl nalezen. Zkontrolujte ho, prosím.",
+    "codeUnavailable": "Připojení se nezdařilo – kód je vypnutý, třída je archivovaná, nebo už jste členem třídy."
   },
   "common": {
     "cancel": "Zrušit",
-    "loading": "Načítání…",
     "progress": "{current} z {total}",
-    "submitted": "odevzdáno {submitted} z {total}"
+    "submitted": "odevzdáno {submitted} z {total}",
+    "loading": "Načítání…"
   },
   "classes": {
     "title": "Moje třídy",
     "subtitle": "Spravujte třídy, žáky a přístupové kódy",
+    "loading": "Načítám…",
+    "empty": "Zatím nemáte žádné třídy. Založte první a pozvěte žáky kódem.",
     "summary": "{classes} třídy · {students} žáků",
     "newClass": "Nová třída",
     "create": "Založit novou třídu",
@@ -208,14 +194,32 @@
     "inviteNote": "Žák zadá kód v aplikaci, nebo použije pozvánkový odkaz.",
     "copyCode": "Zkopírovat přístupový kód",
     "copyLink": "Zkopírovat odkaz",
+    "copied": "Zkopírováno do schránky",
     "accessCode": "Přístupový kód",
+    "codeToggleLabel": "Přijímat nové žáky kódem",
+    "rotateCode": "Nový kód",
+    "rotateConfirm": "Vygenerovat nový přístupový kód?",
+    "rotateConfirmHint": "Starý kód přestane platit.",
+    "rotateConfirmSubmit": "Vygenerovat",
     "codeLabel": "Kód třídy",
     "cardMeta": "{students} žáků · {assignments} aktivní zadání",
     "studentsCount": "{count} žáků",
     "backToClasses": "Zpět na třídy",
     "edit": "Upravit třídu",
     "archive": "Archivovat",
+    "cancel": "Zrušit třídu",
+    "cancelConfirm": "Opravdu zrušit třídu {name}?",
+    "cancelConfirmHint": "Žáci přijdou o přístup do třídy.",
+    "cancelConfirmSubmit": "Ano, zrušit",
+    "editSave": "Uložit změny",
     "students": "Žáci",
+    "membersEmpty": "Třída zatím nemá žádné žáky. Pozvěte je přístupovým kódem.",
+    "memberActive": "Aktivní",
+    "memberRemoved": "Odebráno",
+    "removeMember": "Odebrat",
+    "removeMemberConfirm": "Odebrat {name} z třídy?",
+    "allStudents": "Zobrazit všech {count} žáků",
+    "showLess": "Zobrazit méně",
     "assignmentsInSection": "Zadání ve třídě",
     "name": "Název třídy",
     "subject": "Předmět",
@@ -223,10 +227,40 @@
     "subjectCzech": "Český jazyk",
     "schoolYear": "Školní rok",
     "schoolYearMeta": "školní rok {year}",
+    "schoolYearNone": "Bez školního roku",
     "columnSubmitted": "Odevzdané práce",
-    "columnAverage": "Průměr"
+    "columnAverage": "Průměr",
+    "columnStatus": "Stav",
+    "columnJoined": "Ve třídě od",
+    "columnActions": "Akce"
+  },
+  "assignments": {
+    "statusActive": "Aktivní",
+    "statusClosed": "Uzavřeno",
+    "dueIn": "do {date}",
+    "dueClosed": "uzavřeno",
+    "dueOpen": "bez termínu",
+    "editAssignment": "Upravit zadání",
+    "saveChanges": "Uložit změny",
+    "deleteAssignment": "Smazat zadání",
+    "deleteConfirm": "Opravdu smazat zadání?",
+    "noCriteria": "Zadání nemá žádná kritéria.",
+    "loading": "Načítání zadání…",
+    "criteriaTitle": "Kritéria",
+    "criteriaAdd": "Přidat kritérium",
+    "criteriaName": "Název kritéria",
+    "criteriaDescription": "Popis kritéria",
+    "criteriaPoints": "Body",
+    "criteriaMoveUp": "Posunout kritérium nahoru",
+    "criteriaMoveDown": "Posunout kritérium dolů",
+    "criteriaRemove": "Odebrat kritérium",
+    "criteriaSum": "Součet {sum} z {max} bodů",
+    "criteriaImmutable": "Jakmile kritéria použijí AI nebo hodnocení učitele, rubrika se uzamkne. Pro změnu vytvořte nové zadání."
   },
   "teacher": {
+    "greeting": "Dobrý den, {name}",
+    "greetingAnon": "Dobrý den",
+    "manageClasses": "Spravovat třídy",
     "dashboard": {
       "title": "Přehled učitele"
     },
@@ -269,11 +303,13 @@
     "classLabel": "Třída",
     "maxPoints": "Max. bodů",
     "dueDate": "Termín odevzdání",
+    "instructions": "Zadání pro žáky",
+    "createAssignment": "Vytvořit zadání",
+    "assignmentMetaNoDue": "{className}, max. {maxPoints} bodů",
+    "gradingNotes": "Poznámky pro hodnocení",
     "type": "Typ",
     "kindTest": "Test",
     "kindHomework": "Domácí úkol",
-    "instructions": "Zadání pro žáky",
-    "createAssignment": "Vytvořit zadání",
     "submissions": {
       "title": "Odevzdané práce",
       "empty": "Zatím nebyly nahrány žádné práce.",
@@ -308,6 +344,8 @@
     }
   },
   "student": {
+    "greeting": "Ahoj, {name}",
+    "greetingAnon": "Ahoj",
     "results": "Moje výsledky",
     "newResultsCount": "Máte {count} nové výsledky",
     "newResults": "Nové výsledky",
@@ -331,6 +369,43 @@
       "points": "Body",
       "status": "Stav"
     }
+  },
+  "footer": {
+    "tagline": "Hodnocení pomocí AI. Rozhodnutí vždy patří učiteli."
+  },
+  "home": {
+    "eyebrow": "Hodnocení s lidskou kontrolou",
+    "lead": "Méně času na opravování. Více času na smysluplnou zpětnou vazbu.",
+    "description": "Společný základ pro třídy, zadání a žákovské práce — od nahrání až po výsledek, který učitel skutečně posoudil.",
+    "principleLabel": "Zásada Korekto",
+    "principleTitle": "Učitel má vždy poslední slovo",
+    "principleText": "Žádný návrh AI se nezveřejní bez aktivní kontroly a schválení učitelem.",
+    "workflowTitle": "Od práce k výsledku bez zkratů",
+    "workflowText": "Tři kroky, u kterých zůstává odpovědnost vždy jasná.",
+    "features": {
+      "upload": {
+        "title": "Nahrání práce",
+        "description": "Fotografie, sken nebo PDF se bezpečně přiřadí ke žákovi a zadání."
+      },
+      "ai": {
+        "title": "Návrh AI hodnocení",
+        "description": "AI připraví body, zpětnou vazbu a označí místa, kde si není jistá."
+      },
+      "review": {
+        "title": "Kontrola a zveřejnění",
+        "description": "Učitel upraví a schválí výsledek. Žákovi se zobrazí až finální hodnocení."
+      }
+    }
+  },
+  "submissionStatus": {
+    "uploaded": "Nahráno",
+    "queued": "Ve frontě",
+    "processing": "Zpracovává se",
+    "failed": "Selhalo",
+    "needs_review": "Ke kontrole",
+    "approved": "Schváleno",
+    "rejected": "Zamítnuto",
+    "published": "Zveřejněno"
   },
   "dashboard": {
     "title": "Přehled",

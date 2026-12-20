@@ -24,6 +24,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, message: 'errors.notFound' })
   }
 
+  // T48: archived classes become read-only; gate PATCH/rotate/DELETE when the archive endpoint lands.
   const updates: {
     name?: string
     subject?: string
@@ -32,7 +33,7 @@ export default defineEventHandler(async (event) => {
   } = {}
   if (input.name !== undefined) updates.name = input.name
   if (input.subject !== undefined) updates.subject = input.subject
-  if (input.schoolYear !== undefined) updates.schoolYear = input.schoolYear
+  if (input.schoolYear !== undefined) updates.schoolYear = input.schoolYear || null
   if (input.joinCodeEnabled !== undefined) updates.joinCodeEnabled = input.joinCodeEnabled
 
   if (Object.keys(updates).length === 0) {

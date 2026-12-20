@@ -37,6 +37,12 @@ All API endpoints live under `/api/` as Nitro route handlers in `server/api/`.
 | `GET`    | `/api/profile/export` | `requireUser` | T45   | Export personal data JSON (profile, memberships, own submissions/results, appeals) |
 | `DELETE` | `/api/profile`        | `requireUser` | T45   | Delete/anonymize account and revoke sessions (`session_version + 1`)               |
 
+`GET /api/profile` response 200:
+
+```json
+{ "user": { "id": "uuid", "name": "Jan Novák", "email": "jan@skola.cz", "role": "student" } }
+```
+
 `PATCH /api/profile` request / response:
 
 ```json
@@ -84,6 +90,35 @@ All API endpoints live under `/api/` as Nitro route handlers in `server/api/`.
 }
 ```
 
+`POST /api/classes/join` response 201:
+
+```json
+{
+  "class": {
+    "id": "uuid",
+    "name": "4.B",
+    "subject": "Matematika",
+    "schoolYear": "2026/2027",
+    "archivedAt": null,
+    "studentCount": 12
+  }
+}
+```
+
+`POST /api/classes/:classId/invite-code/rotate` response 200:
+
+```json
+{ "joinCode": "K7M9P2XQ" }
+```
+
+`GET /api/classes/:classId`: the owner teacher receives the class detail (`id`, `name`,
+`subject`, `schoolYear`, `joinCode`, `joinCodeEnabled`, `archivedAt`) plus `studentCount`; an
+active student member receives the class summary without `joinCode` (`id`, `name`, `subject`,
+`schoolYear`, `archivedAt`, `studentCount`).
+
+`GET /api/classes/:classId/members`: `{ "members": [...] }`, active members first (ascending
+`joinedAt`) then removed members (descending `removedAt`); entries never include `passwordHash`.
+
 ---
 
 ## 4. Assignments, rubric criteria, and exports (`T11`, `T12`, `T49`)
@@ -118,7 +153,11 @@ All API endpoints live under `/api/` as Nitro route handlers in `server/api/`.
 
 Validation rule: when `criteria` is non-empty, `sum(criteria.maxPoints)` must equal `assignment.maxPoints`.
 
+`PATCH /api/assignments/:assignmentId` updates any subset of `title`, `description`, `gradingNotes`, `dueAt` (a `null` due date clears it) and `maxPoints`. A `maxPoints` sent with the PATCH must equal the sum of the assignment's existing non-empty rubric, else `400` with `fieldErrors.maxPoints: ["validation.assignmentCriteriaSum"]`.
+
 `PUT /api/assignments/:assignmentId/criteria` returns `409` once any assignment criterion is referenced by AI suggestions, teacher evaluations, or published snapshots. After that point criteria cannot be added, edited, removed, or reordered; create a new assignment for changed grading semantics. Evaluation writes also validate in their transaction that every `criterionId` belongs to the submission's assignment and that the submitted ID set exactly matches that assignment's criteria.
+
+The `PUT .../criteria` body may carry an optional `maxPoints`; the replaced rubric's sum is then validated against it and both are committed in one transaction, so an edited rubric and a new point total can never disagree. A changed `maxPoints` always travels with the request that persists it.
 
 ---
 
