@@ -1,3 +1,4 @@
+import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
 import { AUTH_MESSAGE_PARAMS } from '#shared/utils/auth'
 
@@ -8,12 +9,12 @@ interface ApiErrorBody {
   data?: { fieldErrors?: Record<string, string[] | undefined> }
 }
 
-export function useApiError(messageParams?: Record<string, unknown>) {
+export function useApiError(messageParams?: MaybeRefOrGetter<Record<string, unknown>>) {
   const { t, te } = useI18n()
-  const params = { ...AUTH_MESSAGE_PARAMS, ...messageParams }
+  const params = () => ({ ...AUTH_MESSAGE_PARAMS, ...toValue(messageParams) })
 
   function translate(key: string | undefined): string {
-    return key && te(key) ? t(key, params) : t('errors.unexpected')
+    return key && te(key) ? t(key, params()) : t('errors.unexpected')
   }
 
   function translateFieldErrors(fieldErrors: Record<string, string[] | undefined>): FieldErrors {
