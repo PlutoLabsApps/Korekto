@@ -25,8 +25,6 @@ export interface SubmissionListResponse {
   nextCursor: string | null
 }
 
-export type { AssignmentCriterionDto, AssignmentDto } from '../composables/useAssignments'
-
 export interface ClassMemberDto {
   id: string
   studentId: string
