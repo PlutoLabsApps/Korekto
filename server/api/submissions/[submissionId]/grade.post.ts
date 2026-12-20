@@ -37,6 +37,8 @@ function isGradeableStatus(status: SubmissionStatus): boolean {
   return status === 'needs_review' || canTransitionSubmissionStatus(status, 'needs_review')
 }
 
+// Prototype tolerance: a subset of the rubric is accepted; the #85 provider module
+// enforces exact coverage at integration.
 function assertResultMatchesRubric(result: AiGradingResult, criteria: AssignmentCriterion[]): void {
   const maxById = new Map(criteria.map((criterion) => [criterion.id, criterion.maxPoints]))
   for (const suggestion of result.criteria) {

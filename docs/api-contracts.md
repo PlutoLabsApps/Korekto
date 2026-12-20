@@ -234,8 +234,9 @@ For `GET .../files/:fileId/download-url`, teachers must own the assignment. Stud
 > `uploaded | failed | rejected | approved -> needs_review`, a failed provider leaves the
 > submission untouched with a `failed` run carrying an `errors.*` code. Suggestions whose
 > confidence is below the shared threshold store `uncertain = true` plus an
-> `ai.lowConfidence` reason key. `GET .../ai-runs` lists runs newest first with the nested
-> suggestions. `POST .../approve` validates criterion scores (request body, else the latest
+> `ai.lowConfidence` reason key. Unknown criterion ids and out-of-bounds scores fail the run;
+> a subset of the rubric is accepted at prototype stage (the #85 provider module enforces
+> exact coverage). `GET .../ai-runs` lists runs newest first with the nested suggestions. `POST .../approve` validates criterion scores (request body, else the latest
 > successful run) against the rubric bounds and compare-and-swaps
 > `needs_review -> approved`; `POST .../reject` stores `rejectionCode` plus `reason` from
 > `needs_review | approved`. Evaluation persistence, `apply-ai-run` and publication arrive
