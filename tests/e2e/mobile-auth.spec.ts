@@ -22,7 +22,16 @@ test.describe('mobile auth shell', () => {
     await expect(bottomNav).toBeVisible()
     await expect(bottomNav.locator('a, button')).toHaveCount(4)
     await expect(bottomNav).toContainText('Přehled')
-    await expect(bottomNav.locator('button', { hasText: 'Profil' })).toBeDisabled()
+    // Profil became a real link in #73; search and notifications are the disabled placeholders.
+    const profilItem = bottomNav.locator('a', { hasText: 'Profil' })
+    await expect(profilItem).toHaveAttribute('href', '/profile')
+    await expect(bottomNav.locator('button[disabled]')).toHaveCount(2)
+    // The dev error-overlay badge floats over the bottom-right tab; dispatch the
+    // click directly, like the logout step below.
+    await profilItem.dispatchEvent('click')
+    await page.waitForURL(/\/profile$/)
+    await page.goBack()
+    await page.waitForURL(/\/teacher$/)
 
     // The mobile shell has no logout control yet; the sidebar handler still works.
     await page.locator('[data-logout]').dispatchEvent('click')

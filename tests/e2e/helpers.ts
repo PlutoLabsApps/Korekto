@@ -26,7 +26,7 @@ export function uniqueEmail(role: Role): string {
 
 // Playwright browsers send Accept-Language: en-US, which would win locale detection
 // over the app default; the cookie pins SSR and browser to the same locale.
-const BASE_URL = process.env.E2E_BASE_URL ?? 'http://127.0.0.1:3020'
+export const BASE_URL = process.env.E2E_BASE_URL ?? 'http://127.0.0.1:3020'
 
 export async function primeLocale(page: Page, locale: 'cs' | 'en' = 'cs'): Promise<void> {
   await page.context().addCookies([{ name: 'korekto_locale', value: locale, url: BASE_URL }])
@@ -85,6 +85,9 @@ const KNOWN_NOISE = [
   // fire on every transition; they are dev-server artifacts, not app errors.
   /__nuxt_dev__\/(error|progress)/,
   /net::ERR_ABORTED/,
+  // Cold dev servers answer client-module requests with 503 until vite finishes
+  // the first compile; the retry/warm runs never see them.
+  /status of 503/,
 ]
 
 export function trackErrors(

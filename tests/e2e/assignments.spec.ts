@@ -1,7 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-
-const TEACHER_EMAIL = 'jana@skola.cz'
-const TEACHER_PASSWORD = 'heslo1234'
+import { primeLocale, registerUser, trackErrors } from './helpers'
 
 // Dev-server pages hydrate after load; clicking before that submits natively.
 async function waitForHydration(page: Page) {
@@ -13,22 +11,32 @@ async function waitForHydration(page: Page) {
 
 test('creates an assignment with criteria, shows it on the detail page and edits it', async ({
   page,
-}) => {
-  await page.goto('/')
-  await waitForHydration(page)
-  await page.fill('#login-email', TEACHER_EMAIL)
-  await page.fill('#login-password', TEACHER_PASSWORD)
-  await page.getByRole('button', { name: 'Pokračovat', exact: true }).click()
-  await page.waitForURL(/dashboard/)
+}, testInfo) => {
+  test.skip(testInfo.project.name === 'mobile', 'the dialog flow is covered on desktop here')
+  const errors = trackErrors(page)
+  await primeLocale(page)
+  // Synthetic per-run teacher: the old fixed jana@skola.cz user only exists in the
+  // seeded :5434 database, so CI runs would never find it.
+  await registerUser(page, 'teacher')
+
+  // Seed one class through the API; the dialog flow below stays the tested surface.
+  const className = `E2E třída ${Date.now()}`
+  const classResponse = await page.request.post('/api/classes', {
+    data: { name: className, subject: 'Matematika', schoolYear: '2024/25' },
+  })
+  expect(classResponse.ok()).toBeTruthy()
+  const { class: classItem } = (await classResponse.json()) as { class: { id: string } }
+
   await page.goto('/teacher')
   await waitForHydration(page)
 
   await page.getByRole('button', { name: 'Nové zadání' }).first().click()
-  const dialog = page.locator('dialog')
+  // The assignment detail page also mounts the (closed) upload dialog.
+  const dialog = page.locator('dialog:visible')
   await expect(dialog).toBeVisible()
 
   await page.fill('#assignment-name', 'E2E rovnice')
-  await page.selectOption('#assignment-class', { index: 0 })
+  await page.selectOption('#assignment-class', classItem.id)
   await page.fill('#assignment-points', '10')
   await page.fill('#assignment-due', '2027-03-14T23:59')
   await page.fill('#assignment-description', 'Vyřešte všechny rovnice včetně zkoušky.')
@@ -66,4 +74,6 @@ test('creates an assignment with criteria, shows it on the detail page and edits
   await expect(page.locator('h1')).toHaveText('E2E rovnice II')
   await expect(criteria).toHaveCount(1)
   await expect(criteria.first()).toContainText('Úloha 1')
+
+  errors.expectNoErrors()
 })
