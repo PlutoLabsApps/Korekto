@@ -42,9 +42,11 @@ const { t } = useI18n()
     data-mobile-assignments
     class="overflow-hidden rounded-lg border border-border-default bg-surface-primary lg:hidden"
   >
-    <div
-      v-for="assignment in assignments.slice(0, 2)"
+    <component
+      :is="assignment.to ? NuxtLink : 'div'"
+      v-for="assignment in assignments"
       :key="assignment.id"
+      :to="assignment.to"
       class="flex h-14 items-center gap-2.5 border-b border-border-default px-3.5 last:border-b-0"
     >
       <div class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -55,6 +57,6 @@ const { t } = useI18n()
         </span>
       </div>
       <KChip :tone="assignment.tone">{{ assignment.statusLabel }}</KChip>
-    </div>
+    </component>
   </div>
 </template>
