@@ -1,6 +1,5 @@
 export const AI_ERROR_CODES = [
   'errors.aiConfig',
-  'errors.aiProviderConfig',
   'errors.aiTimeout',
   'errors.aiQuotaExceeded',
   'errors.aiProviderFailed',
@@ -31,9 +30,6 @@ export class AiConfigError extends AiError {
     this.fieldErrors = options?.fieldErrors ?? {}
   }
 }
-
-// #15 name kept so the prototype endpoints and tests keep compiling until rebase.
-export class AiProviderConfigError extends AiConfigError {}
 
 export class AiProviderError extends AiError {
   constructor(

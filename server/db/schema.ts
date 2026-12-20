@@ -260,8 +260,6 @@ export const ocrExtractions = pgTable(
   ],
 )
 
-export type AiGradingRun = typeof aiGradingRuns.$inferSelect
-export type AiCriterionSuggestion = typeof aiCriterionSuggestions.$inferSelect
 export type OcrExtraction = typeof ocrExtractions.$inferSelect
 
 export const aiGradingRunStatus = pgEnum('ai_grading_run_status', ['succeeded', 'failed'])
