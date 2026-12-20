@@ -132,4 +132,21 @@ describe('AI provider registry', () => {
     expect(() => getAiGradingProvider({ provider: 'google' })).toThrow(AiConfigError)
     expect(() => getAiGradingProvider({ provider: 'anthropic' })).toThrow(AiConfigError)
   })
+
+  it('rejects a provider factory that declares no grading capability', () => {
+    const original = AI_PROVIDER_FACTORIES.mock
+    AI_PROVIDER_FACTORIES.mock = () => ({
+      name: 'mock',
+      model: 'mock-deterministic',
+      capabilities: { grading: false, ocr: true, vision: false },
+      grade: async () => {
+        throw new Error('unused')
+      },
+    })
+    try {
+      expect(() => getAiProvider({ provider: 'mock' })).toThrow(AiConfigError)
+    } finally {
+      AI_PROVIDER_FACTORIES.mock = original
+    }
+  })
 })

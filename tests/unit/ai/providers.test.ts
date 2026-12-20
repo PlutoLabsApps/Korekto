@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { AI_DEFAULT_MODEL } from '../../../shared/utils/ai'
-import { AiOutputError, AiProviderError } from '../../../server/utils/ai/errors'
+import { AiOutputError, type AiProviderError } from '../../../server/utils/ai/errors'
 import { createGoogleAiGradingProvider } from '../../../server/utils/ai/providers/google'
 import { createOpenAiCompatibleAiGradingProvider } from '../../../server/utils/ai/providers/openai-compatible'
 import type { AiGradingResult } from '../../../server/utils/ai/types'
@@ -44,13 +44,6 @@ function openAiResponse(content: string, status = 200) {
   )
 }
 
-async function expectGoogleFailure(
-  provider: ReturnType<typeof createGoogleAiGradingProvider>,
-  input = gradingInputFixture(),
-) {
-  await expect(provider.grade(input)).rejects.toBeInstanceOf(AiProviderError)
-}
-
 describe('google provider (mocked fetch)', () => {
   const provider = () => createGoogleAiGradingProvider({ apiKey: 'test-key', model: '' })
 
@@ -66,6 +59,11 @@ describe('google provider (mocked fetch)', () => {
     expect(String(url)).toContain('/models/')
     expect(String(url)).toContain(':generateContent')
     expect((init as RequestInit).headers).toMatchObject({ 'x-goog-api-key': 'test-key' })
+
+    const body = JSON.parse(String((init as RequestInit).body))
+    const parts = body.contents[0].parts
+    expect(parts[0].text).toContain('Assignment: Unit test')
+    expect(parts[1].inline_data.mime_type).toBe('image/png')
   })
 
   it('declares the vision capability', () => {
@@ -74,9 +72,9 @@ describe('google provider (mocked fetch)', () => {
 
   it('maps 429 to a quota error', async () => {
     fetchMock.mockResolvedValue(googleResponse({}, 429))
-    await expectGoogleFailure(provider())
     try {
       await provider().grade(gradingInputFixture())
+      expect.unreachable()
     } catch (error) {
       expect((error as AiProviderError).code).toBe('errors.aiQuotaExceeded')
     }
@@ -84,12 +82,30 @@ describe('google provider (mocked fetch)', () => {
 
   it('maps other 4xx to a provider failure', async () => {
     fetchMock.mockResolvedValue(googleResponse({}, 400))
-    await expectGoogleFailure(provider())
     try {
       await provider().grade(gradingInputFixture())
+      expect.unreachable()
     } catch (error) {
       expect((error as AiProviderError).code).toBe('errors.aiProviderFailed')
     }
+  })
+
+  it('maps an empty candidate list to AiOutputError without a raw payload', async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ candidates: [] }), { status: 200 }))
+    try {
+      await provider().grade(gradingInputFixture())
+      expect.unreachable()
+    } catch (error) {
+      expect(error).toBeInstanceOf(AiOutputError)
+      expect((error as AiOutputError).rawPayload).toBeNull()
+    }
+  })
+
+  it('rejects oversized feedback text at the schema bound', async () => {
+    fetchMock.mockResolvedValue(
+      googleResponse({ ...jsonBody(), overallFeedback: 'x'.repeat(20_001) }),
+    )
+    await expect(provider().grade(gradingInputFixture())).rejects.toBeInstanceOf(AiOutputError)
   })
 
   it('maps 200 with garbage to AiOutputError', async () => {
@@ -169,6 +185,17 @@ describe('openai-compatible provider (mocked fetch)', () => {
     } catch (error) {
       expect(error).toBeInstanceOf(AiOutputError)
       expect((error as AiOutputError).rawPayload).toBe('definitely not json')
+    }
+  })
+
+  it('maps empty content to AiOutputError without a raw payload', async () => {
+    fetchMock.mockResolvedValue(openAiResponse(''))
+    try {
+      await provider().grade(gradingInputFixture())
+      expect.unreachable()
+    } catch (error) {
+      expect(error).toBeInstanceOf(AiOutputError)
+      expect((error as AiOutputError).rawPayload).toBeNull()
     }
   })
 
