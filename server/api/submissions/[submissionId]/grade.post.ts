@@ -22,6 +22,7 @@ import { useDb } from '../../../utils/db'
 import {
   AiProviderError,
   getAiGradingProvider,
+  readAiRuntimeConfig,
   loadAiRuns,
   type AiGradingFileInput,
   type AiGradingInput,
@@ -108,11 +109,16 @@ export default defineEventHandler(async (event) => {
     files,
   }
 
-  const provider = getAiGradingProvider()
   const startedAt = Date.now()
+  const runtime = readAiRuntimeConfig()
+  let providerName = runtime.provider || 'unknown'
+  let providerModel = runtime.model || 'unknown'
   let result: AiGradingResult | null = null
   let errorCode: string | null = null
   try {
+    const provider = getAiGradingProvider()
+    providerName = provider.name
+    providerModel = provider.model
     result = await provider.grade(input)
     assertResultMatchesRubric(result, criteria)
   } catch (error) {
@@ -144,8 +150,8 @@ export default defineEventHandler(async (event) => {
       .values({
         submissionId,
         version,
-        provider: result?.provider ?? provider.name,
-        model: result?.model ?? provider.model,
+        provider: result?.provider ?? providerName,
+        model: result?.model ?? providerModel,
         status: result ? 'succeeded' : 'failed',
         recognizedText: result?.recognizedText ?? '',
         overallFeedback: result?.overallFeedback ?? '',

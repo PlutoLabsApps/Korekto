@@ -24,7 +24,7 @@ const { getUserSession, clearUserSession } = vi.hoisted(() => ({
   clearUserSession: vi.fn(),
 }))
 const storageStub: StorageStub = createStorageStub()
-const aiStub = vi.hoisted(() => ({ fail: false }))
+const aiStub = vi.hoisted(() => ({ fail: false, config: false }))
 
 vi.mock('../../../server/utils/object-storage', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -37,8 +37,11 @@ vi.mock('../../../server/utils/ai', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../server/utils/ai')>()
   return {
     ...actual,
-    getAiGradingProvider: () =>
-      aiStub.fail
+    getAiGradingProvider: () => {
+      if (aiStub.config) {
+        throw new actual.AiProviderConfigError('NUXT_AI_API_KEY is not set for provider "google".')
+      }
+      return aiStub.fail
         ? {
             name: 'failing',
             model: 'failing-v1',
@@ -46,7 +49,8 @@ vi.mock('../../../server/utils/ai', async (importOriginal) => {
               throw new actual.AiProviderError('errors.aiProviderFailed', 'stubbed failure')
             },
           }
-        : actual.getAiGradingProvider(),
+        : actual.getAiGradingProvider()
+    },
   }
 })
 vi.stubGlobal('getUserSession', getUserSession)
@@ -108,6 +112,7 @@ beforeEach(async () => {
   storageStub.objects.clear()
   await clearAssignmentSubmissions(fixture.assignment.id)
   aiStub.fail = false
+  aiStub.config = false
 })
 
 describe('POST /api/submissions/:submissionId/grade', () => {
@@ -253,6 +258,26 @@ describe('POST /api/submissions/:submissionId/grade', () => {
       errorCode: 'errors.aiProviderFailed',
     })
     expect(response.body.run.criteria).toEqual([])
+    expect(await submissionStatus(seeded.submissionId)).toBe('uploaded')
+  })
+
+  it('stores a failed run when the provider config is invalid', async () => {
+    asTeacher()
+    aiStub.config = true
+    const seeded = await seedAiSubmission({
+      assignmentId: fixture.assignment.id,
+      uploadedById: fixture.teacher.id,
+      criteria,
+      storage: storageStub,
+    })
+
+    const response = await callHandler(gradeHandler, params(seeded.submissionId))
+    expect(response.status).toBe(200)
+    expect(response.body.run).toMatchObject({
+      version: 1,
+      status: 'failed',
+      errorCode: 'errors.aiProviderConfig',
+    })
     expect(await submissionStatus(seeded.submissionId)).toBe('uploaded')
   })
 
