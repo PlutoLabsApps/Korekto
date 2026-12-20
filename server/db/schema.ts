@@ -234,10 +234,41 @@ export const submissionFiles = pgTable(
 export type Submission = typeof submissions.$inferSelect
 export type SubmissionFile = typeof submissionFiles.$inferSelect
 
+// One row per file, replaced on every OCR re-run (#22). The AI provider (#15)
+// reads the newest row per submission to fill ai_grading_runs.recognized_text.
+export const ocrExtractions = pgTable(
+  'ocr_extractions',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    submissionId: uuid()
+      .notNull()
+      .references(() => submissions.id, { onDelete: 'cascade' }),
+    fileId: uuid()
+      .notNull()
+      .references(() => submissionFiles.id, { onDelete: 'cascade' }),
+    objectKey: varchar({ length: SUBMISSION_OBJECT_KEY_MAX_LENGTH })
+      .notNull()
+      .unique('ocr_extractions_object_key_unique'),
+    text: text().notNull(),
+    confidence: numeric({ precision: 5, scale: 2, mode: 'number' }).notNull(),
+    engine: varchar({ length: OCR_ENGINE_MAX_LENGTH }).notNull(),
+    extractedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('ocr_extractions_file_id_unique').on(table.fileId),
+    index('ocr_extractions_submission_id_idx').on(table.submissionId),
+  ],
+)
+
+export type AiGradingRun = typeof aiGradingRuns.$inferSelect
+export type AiCriterionSuggestion = typeof aiCriterionSuggestions.$inferSelect
+export type OcrExtraction = typeof ocrExtractions.$inferSelect
+
 export const aiGradingRunStatus = pgEnum('ai_grading_run_status', ['succeeded', 'failed'])
 
-// grading_job_id (data model §3.5) arrives with the grading_jobs queue in T42; migration
-// 0006 omits it until then.
+// grading_job_id (data model §3.5) arrives with the grading_jobs queue in T42;
+// migration 0007 omits it until then. raw_payload keeps a size-capped debug copy
+// of the provider output on every run (#23).
 export const aiGradingRuns = pgTable(
   'ai_grading_runs',
   {
@@ -254,6 +285,7 @@ export const aiGradingRuns = pgTable(
     promptTokens: integer().notNull().default(0),
     completionTokens: integer().notNull().default(0),
     estimatedCostCents: integer().notNull().default(0),
+    rawPayload: text().notNull().default(''),
     latencyMs: integer(),
     errorCode: varchar({ length: AI_ERROR_CODE_MAX_LENGTH }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
@@ -287,32 +319,5 @@ export const aiCriterionSuggestions = pgTable(
   ],
 )
 
-// One row per file, replaced on every OCR re-run (#22). The AI provider (#15)
-// reads the newest row per submission to fill ai_grading_runs.recognized_text.
-export const ocrExtractions = pgTable(
-  'ocr_extractions',
-  {
-    id: uuid().primaryKey().defaultRandom(),
-    submissionId: uuid()
-      .notNull()
-      .references(() => submissions.id, { onDelete: 'cascade' }),
-    fileId: uuid()
-      .notNull()
-      .references(() => submissionFiles.id, { onDelete: 'cascade' }),
-    objectKey: varchar({ length: SUBMISSION_OBJECT_KEY_MAX_LENGTH })
-      .notNull()
-      .unique('ocr_extractions_object_key_unique'),
-    text: text().notNull(),
-    confidence: numeric({ precision: 5, scale: 2, mode: 'number' }).notNull(),
-    engine: varchar({ length: OCR_ENGINE_MAX_LENGTH }).notNull(),
-    extractedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [
-    uniqueIndex('ocr_extractions_file_id_unique').on(table.fileId),
-    index('ocr_extractions_submission_id_idx').on(table.submissionId),
-  ],
-)
-
 export type AiGradingRun = typeof aiGradingRuns.$inferSelect
 export type AiCriterionSuggestion = typeof aiCriterionSuggestions.$inferSelect
-export type OcrExtraction = typeof ocrExtractions.$inferSelect
