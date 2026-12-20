@@ -39,6 +39,7 @@
     "criterionPositionInvalid": "Neplatné pořadí kritéria.",
     "assignmentCriteriaSum": "Součet bodů kritérií musí odpovídat maximálnímu počtu bodů zadání.",
     "assignmentCriteriaPositions": "Pořadí kritérií musí navazovat: 1, 2, … bez mezer a duplicit.",
+    "submissionFileRequired": "Vyberte soubor k nahrání.",
     "submissionFilenameRequired": "Zadejte název souboru.",
     "submissionFilenameMax": "Název souboru může mít nejvýše {filenameMax} znaků.",
     "submissionFileType": "Nepodporovaný typ souboru. Povoleny jsou JPEG, PNG, WebP a PDF.",
@@ -52,6 +53,7 @@
     "submissionStatusInvalid": "Neplatný stav odevzdání.",
     "submissionListLimitInvalid": "Neplatný počet položek na stránku.",
     "submissionListLimitMax": "Počet položek na stránku může být nejvýše {listLimitMax}.",
+    "submissionBatchMax": "Počet nahraných souborů najednou může být nejvýše {maxBatchFiles}.",
     "submissionCursorInvalid": "Neplatný kurzor stránkování."
   },
   "errors": {
