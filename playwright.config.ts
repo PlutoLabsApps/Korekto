@@ -1,7 +1,10 @@
 import { defineConfig, devices } from '@playwright/test'
+import { fileURLToPath } from 'node:url'
 
 const PORT = 3020
+const S3_STUB_PORT = 3011
 const BASE_URL = `http://127.0.0.1:${PORT}`
+const S3_CERT = fileURLToPath(new URL('./tests/e2e/support/s3-stub-cert.pem', import.meta.url))
 
 // Worktrees and clean clones have no `.env`; mirror the compose.yaml defaults instead of
 // baking one machine's password into Git.
@@ -45,16 +48,39 @@ export default defineConfig({
       },
     },
   ],
-  webServer: {
-    command: 'npm run dev',
-    port: PORT,
-    reuseExistingServer: !process.env.CI,
-    timeout: 180_000,
-    stdout: 'pipe',
-    env: {
-      // `nuxt dev` reads NUXT_PORT; APP_PORT only configures the Docker compose stacks.
-      NUXT_PORT: String(PORT),
-      NUXT_DATABASE_URL: databaseUrl,
+  // The S3 stub must come up first: the dev server validates object storage
+  // config lazily, so a missing endpoint only surfaces on the first upload.
+  webServer: [
+    {
+      command: 'node tests/e2e/support/s3-stub.mjs',
+      port: S3_STUB_PORT,
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+      stdout: 'pipe',
+      env: {
+        S3_STUB_PORT: String(S3_STUB_PORT),
+        S3_STUB_BUCKET: 'korekto',
+      },
     },
-  },
+    {
+      command: 'npm run dev',
+      port: PORT,
+      reuseExistingServer: !process.env.CI,
+      timeout: 180_000,
+      stdout: 'pipe',
+      env: {
+        // `nuxt dev` reads NUXT_PORT; APP_PORT only configures the Docker compose stacks.
+        NUXT_PORT: String(PORT),
+        NUXT_DATABASE_URL: databaseUrl,
+        // Point storage at the stub and trust its self-signed cert; these override
+        // any `.env` values, so CI needs no storage configuration of its own.
+        NUXT_OBJECT_STORAGE_ENDPOINT: `https://localhost:${S3_STUB_PORT}`,
+        NUXT_OBJECT_STORAGE_REGION: 'fsn1',
+        NUXT_OBJECT_STORAGE_BUCKET: 'korekto',
+        NUXT_OBJECT_STORAGE_ACCESS_KEY_ID: 'e2e-access-key',
+        NUXT_OBJECT_STORAGE_SECRET_ACCESS_KEY: 'e2e-secret-key',
+        NODE_EXTRA_CA_CERTS: S3_CERT,
+      },
+    },
+  ],
 })
