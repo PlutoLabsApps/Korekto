@@ -28,6 +28,13 @@ const { mocks, logger, getUserSession, clearUserSession } = vi.hoisted(() => {
     delete: vi.fn(() => ({ where: deleteWhere })),
     update: vi.fn(() => ({ set: txUpdateSet })),
   }
+  const selectResultRef = { value: [] as { id: string }[] }
+  const selectChain = {
+    from: vi.fn(() => selectChain),
+    innerJoin: vi.fn(() => selectChain),
+    where: vi.fn(() => selectChain),
+    limit: vi.fn(async () => selectResultRef.value),
+  }
   const db = {
     query: {
       users: { findFirst: vi.fn() },
@@ -37,6 +44,7 @@ const { mocks, logger, getUserSession, clearUserSession } = vi.hoisted(() => {
       classMembers: { findFirst: vi.fn() },
       submissions: { findFirst: vi.fn() },
     },
+    select: vi.fn(() => selectChain),
     insert: vi.fn(() => ({ values: insertValues })),
     update: vi.fn(() => ({ set: updateSet })),
     delete: vi.fn(() => ({ where: deleteWhere })),
@@ -54,6 +62,8 @@ const { mocks, logger, getUserSession, clearUserSession } = vi.hoisted(() => {
       txUpdateReturning,
       txUpdateSet,
       txValuesPayloads,
+      selectChain,
+      selectResultRef,
     },
     logger: { info: vi.fn(), warn: vi.fn() },
     getUserSession: vi.fn(),
@@ -212,6 +222,7 @@ const assignmentParams = { params: { assignmentId: ASSIGNMENT_ID } }
 
 beforeEach(() => {
   txValuesPayloads.length = 0
+  mocks.selectResultRef.value = []
   txReturning.mockReset()
   txUpdateReturning.mockReset()
   txUpdateReturning.mockResolvedValue([])
@@ -719,6 +730,17 @@ describe('PUT /api/assignments/:assignmentId/criteria', () => {
     expect(tx.delete).toHaveBeenCalledOnce()
     expect(tx.insert).not.toHaveBeenCalled()
     expect(response.body.assignment.criteria).toEqual([])
+  })
+
+  it('rejects rubric replacement once AI suggestions reference the criteria', async () => {
+    asTeacher()
+    mocks.selectResultRef.value = [{ id: CRITERION_ID }]
+
+    const response = await callHandler(criteriaPut, { criteria: [] }, assignmentParams)
+
+    expect(response.status).toBe(409)
+    expect(response.body.message).toBe('errors.criteriaLocked')
+    expect(db.transaction).not.toHaveBeenCalled()
   })
 
   it('rejects a rubric whose sum differs from maxPoints', async () => {

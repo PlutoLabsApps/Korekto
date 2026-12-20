@@ -1,7 +1,13 @@
 import { eq } from 'drizzle-orm'
 import { createError, defineEventHandler, getRouterParam } from 'h3'
 import { criteriaPointsSum, criteriaReplaceSchema } from '../../../../shared/utils/assignments'
-import { assignmentCriteria, assignments } from '../../../db/schema'
+import {
+  aiCriterionSuggestions,
+  aiGradingRuns,
+  assignmentCriteria,
+  assignments,
+  submissions,
+} from '../../../db/schema'
 import {
   loadAssignmentWithClass,
   resolveAssignmentAccess,
@@ -29,9 +35,21 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, message: 'errors.notFound' })
   }
 
-  // Contract §4: once AI suggestions or teacher/published evaluations reference
-  // criteria the rubric is immutable (409). Those tables arrive with T24–T29,
-  // so the reference guard lands in the #15 wave and replaces are free until then.
+  const db = useDb()
+
+  // Contract §4: the rubric is immutable once AI suggestions reference it.
+  // Teacher evaluations and published snapshots join this guard with T24–T29.
+  const [referencedSuggestion] = await db
+    .select({ id: aiCriterionSuggestions.id })
+    .from(aiCriterionSuggestions)
+    .innerJoin(aiGradingRuns, eq(aiGradingRuns.id, aiCriterionSuggestions.runId))
+    .innerJoin(submissions, eq(submissions.id, aiGradingRuns.submissionId))
+    .where(eq(submissions.assignmentId, assignmentId))
+    .limit(1)
+  if (referencedSuggestion) {
+    throw createError({ statusCode: 409, message: 'errors.criteriaLocked' })
+  }
+
   // An optional `maxPoints` travels with the rubric so the sum invariant is
   // validated against the NEW max and both rows commit atomically.
   const nextMaxPoints = input.maxPoints ?? context.assignment.maxPoints
@@ -46,7 +64,6 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const db = useDb()
   let updatedAssignment = context.assignment
   const criteria = await db.transaction(async (tx) => {
     await tx.delete(assignmentCriteria).where(eq(assignmentCriteria.assignmentId, assignmentId))

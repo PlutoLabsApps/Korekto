@@ -86,6 +86,7 @@
     "unexpected": "Something went wrong. Please try again.",
     "notFound": "Not found.",
     "invalidStateTransition": "Invalid state transition.",
+    "criteriaLocked": "The rubric of this assignment is already referenced by AI grading suggestions. Create a new assignment for changed grading semantics.",
     "fileTooLarge": "The file exceeds the maximum size of {maxFileSizeBytes} bytes.",
     "ocrUnreadable": "The image could not be read. Please upload a sharper photo or scan.",
     "ocrFailed": "Text recognition failed. Please try again.",
