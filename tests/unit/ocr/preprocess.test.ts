@@ -83,6 +83,17 @@ describe('preprocess', () => {
     expect(small.width).toBe(sourceInfo.width)
   })
 
+  it('accepts WebP input', async () => {
+    const webp = await sharp(fixturePng()).webp().toBuffer()
+    const sourceInfo = await sharp(webp).metadata()
+
+    const image = await preprocess(webp, 'image/webp')
+
+    expect(image.mimeType).toBe('image/png')
+    expect(image.width).toBe(sourceInfo.width)
+    expect(image.height).toBe(sourceInfo.height)
+  })
+
   it('rejects empty input', async () => {
     await expect(preprocess(new Uint8Array(0), 'image/png')).rejects.toBeInstanceOf(
       OcrInvalidInputError,

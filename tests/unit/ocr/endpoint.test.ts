@@ -346,6 +346,46 @@ describe('POST /api/submissions/:submissionId/ocr', () => {
     expect((await callJson(ocrPost, {}, paramsFor(seeded.submissionId))).status).toBe(401)
   })
 
+  it('keeps the files processed before a mid-loop engine failure and converges on re-run', async () => {
+    asTeacher()
+    const seeded = await seedSubmission([
+      { mimeType: 'image/png', bytes: realPngBytes() },
+      { mimeType: 'image/png', bytes: realPngBytes() },
+      { mimeType: 'image/png', bytes: realPngBytes() },
+    ])
+    let calls = 0
+    engineState.engine = {
+      name: 'stub',
+      recognize: async () => {
+        calls += 1
+        if (calls === 2) throw new Error('engine down')
+        return { text: 'stub text', confidence: 91.5, engine: 'stub' }
+      },
+    }
+
+    const failed = await callJson(ocrPost, {}, paramsFor(seeded.submissionId))
+    expect(failed.status).toBe(500)
+    expect(failed.body.message).toBe('errors.ocrFailed')
+
+    let rows = await useDb()
+      .select()
+      .from(ocrExtractions)
+      .where(eq(ocrExtractions.submissionId, seeded.submissionId))
+    expect(rows).toHaveLength(1)
+    expect(rows[0]!.fileId).toBe(seeded.files[0].fileId)
+
+    setStubText('stub text')
+    const rerun = await callJson(ocrPost, {}, paramsFor(seeded.submissionId))
+    expect(rerun.status).toBe(200)
+    expect(rerun.body.files).toHaveLength(3)
+
+    rows = await useDb()
+      .select()
+      .from(ocrExtractions)
+      .where(eq(ocrExtractions.submissionId, seeded.submissionId))
+    expect(rows).toHaveLength(3)
+  })
+
   it('404s for a soft-deleted submission', async () => {
     asTeacher()
     const seeded = await seedSubmission([{ mimeType: 'image/png', bytes: realPngBytes() }])
