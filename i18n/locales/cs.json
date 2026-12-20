@@ -45,7 +45,6 @@
     "submissionFileType": "Nepodporovaný typ souboru. Povoleny jsou JPEG, PNG, WebP a PDF.",
     "submissionFileContent": "Obsah souboru neodpovídá deklarovanému typu.",
     "submissionFileSize": "Soubor musí mít větší velikost než 0 bajtů.",
-    "submissionFileSizeMax": "Soubor překračuje maximální velikost {maxFileSizeBytes} bajtů.",
     "submissionFileSizeMismatch": "Velikost nahraného souboru neodpovídá deklarované velikosti.",
     "submissionStudentIdInvalid": "Neplatné ID žáka.",
     "submissionStudentInvalid": "Žák není aktivním členem třídy přiřazeného zadání.",

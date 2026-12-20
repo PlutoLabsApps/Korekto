@@ -42,7 +42,7 @@ export const submissionUploadUrlSchema = z.object({
     .number('validation.submissionFileSize')
     .int('validation.submissionFileSize')
     .positive('validation.submissionFileSize')
-    .max(MAX_SUBMISSION_FILE_SIZE_BYTES, 'validation.submissionFileSizeMax'),
+    .max(MAX_SUBMISSION_FILE_SIZE_BYTES, 'errors.fileTooLarge'),
   studentId: z.uuid('validation.submissionStudentIdInvalid').optional(),
 })
 

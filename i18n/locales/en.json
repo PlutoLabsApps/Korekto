@@ -45,7 +45,6 @@
     "submissionFileType": "Unsupported file type. Allowed: JPEG, PNG, WebP and PDF.",
     "submissionFileContent": "File content does not match the declared type.",
     "submissionFileSize": "The file must be larger than 0 bytes.",
-    "submissionFileSizeMax": "The file exceeds the maximum size of {maxFileSizeBytes} bytes.",
     "submissionFileSizeMismatch": "The uploaded file size does not match the declared size.",
     "submissionStudentIdInvalid": "Invalid student id.",
     "submissionStudentInvalid": "The student is not an active member of the assignment's class.",

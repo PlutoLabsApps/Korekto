@@ -21,8 +21,15 @@ const emit = defineEmits<{
   done: []
 }>()
 
-const { t } = useI18n()
-const { translate, fromFetchError } = useApiError(SUBMISSION_MESSAGE_PARAMS)
+const { t, locale } = useI18n()
+// Group the raw byte count so the hint and oversize errors read naturally.
+const messageParams = {
+  ...SUBMISSION_MESSAGE_PARAMS,
+  maxFileSizeBytes: new Intl.NumberFormat(locale.value === 'cs' ? 'cs-CZ' : 'en-US').format(
+    MAX_SUBMISSION_FILE_SIZE_BYTES,
+  ),
+}
+const { translate, fromFetchError } = useApiError(messageParams)
 
 const fileInput = ref<HTMLInputElement | null>(null)
 const selected = ref<File[]>([])
@@ -57,7 +64,7 @@ function validate(): boolean {
       return false
     }
     if (file.size > MAX_SUBMISSION_FILE_SIZE_BYTES) {
-      fieldErrors.value.file = translate('validation.submissionFileSizeMax')
+      fieldErrors.value.file = translate('errors.fileTooLarge')
       return false
     }
   }
@@ -124,7 +131,7 @@ async function submit() {
           {{ formError }}
         </p>
       </div>
-      <KHint>{{ t('teacher.submissions.uploadHint', SUBMISSION_MESSAGE_PARAMS) }}</KHint>
+      <KHint>{{ t('teacher.submissions.uploadHint', messageParams) }}</KHint>
       <ul v-if="failures.length" class="flex flex-col gap-1" data-upload-failures>
         <li v-for="name in failures" :key="name" class="text-tiny text-status-danger">
           {{ name }}

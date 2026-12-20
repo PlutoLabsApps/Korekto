@@ -202,7 +202,7 @@ describe('POST /api/assignments/:assignmentId/submissions/upload-url', () => {
           mimeType: 'image/png',
           sizeBytes: 10 * 1024 * 1024 + 1,
         },
-        { sizeBytes: ['validation.submissionFileSizeMax'] },
+        { sizeBytes: ['errors.fileTooLarge'] },
         'oversized',
       ],
       [
