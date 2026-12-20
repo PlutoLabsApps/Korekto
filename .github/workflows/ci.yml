@@ -96,3 +96,54 @@ jobs:
               throw new Error("Development database must not publish any ports");
             }
           '
+
+  # Real-browser suite (issue #18). Runs only after the six gates pass; the
+  # Playwright webServer boots the dev server and the repo-local S3 stub itself.
+  e2e:
+    name: E2E (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: check
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: korekto
+          POSTGRES_PASSWORD: korekto
+          POSTGRES_DB: korekto
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U korekto -d korekto"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NUXT_DATABASE_URL: postgres://korekto:korekto@localhost:5432/korekto
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      # The S3 client addresses the bucket vhost-style (forcePathStyle: false).
+      - name: Map the S3 bucket vhost
+        run: echo '127.0.0.1 korekto.localhost' | sudo tee -a /etc/hosts
+
+      - run: npm run test:e2e
+
+      - name: Upload Playwright report
+        uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
