@@ -57,11 +57,15 @@ export function formatPoints(value: number, locale: string): string {
 // The contract has no cross-class assignment list (§4), so the dashboard lists
 // every owned class and fans out to its assignments in parallel.
 export async function loadTeacherAssignments(): Promise<TeacherAssignmentEntry[]> {
-  const { classes } = await $fetch<{ classes: ClassDto[] }>('/api/classes')
+  // Hard loads run this through useAsyncData on the server; without the session
+  // cookie the fan-out 401s and the dashboard sections render their error states.
+  const requestHeaders = import.meta.server ? { headers: useRequestHeaders(['cookie']) } : {}
+  const { classes } = await $fetch<{ classes: ClassDto[] }>('/api/classes', requestHeaders)
   const perClass = await Promise.all(
     classes.map(async (classItem) => {
       const { assignments } = await $fetch<{ assignments: AssignmentDto[] }>(
         `/api/classes/${classItem.id}/assignments`,
+        requestHeaders,
       )
       return assignments.map((assignment) => ({ classItem, assignment }))
     }),
