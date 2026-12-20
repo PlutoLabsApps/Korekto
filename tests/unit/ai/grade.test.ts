@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { eq } from 'drizzle-orm'
 import gradeHandler from '../../../server/api/submissions/[submissionId]/grade.post'
+import type { AiGradingInput } from '../../../server/utils/ai/types'
 import { submissions } from '../../../server/db/schema'
 import { closeDb, useDb } from '../../../server/utils/db'
 import {
@@ -24,7 +25,7 @@ const { getUserSession, clearUserSession } = vi.hoisted(() => ({
   clearUserSession: vi.fn(),
 }))
 const storageStub: StorageStub = createStorageStub()
-const aiStub = vi.hoisted(() => ({ fail: false, config: false }))
+const aiStub = vi.hoisted(() => ({ fail: false, config: false, lowConfidence: false }))
 
 vi.mock('../../../server/utils/object-storage', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -40,6 +41,28 @@ vi.mock('../../../server/utils/ai', async (importOriginal) => {
     getAiGradingProvider: () => {
       if (aiStub.config) {
         throw new actual.AiProviderConfigError('NUXT_AI_API_KEY is not set for provider "google".')
+      }
+      if (aiStub.lowConfidence) {
+        return {
+          name: 'mock',
+          model: 'mock-deterministic',
+          grade: async (input: AiGradingInput) => ({
+            provider: 'mock',
+            model: 'mock-deterministic',
+            recognizedText: 'low-confidence stub',
+            overallFeedback: 'stub feedback',
+            criteria: input.criteria.map((criterion) => ({
+              criterionId: criterion.criterionId,
+              name: criterion.name,
+              maxPoints: criterion.maxPoints,
+              score: 1,
+              feedback: 'low confidence stub',
+              confidence: 0.5,
+            })),
+            createdAt: new Date().toISOString(),
+            usage: { promptTokens: 0, completionTokens: 0 },
+          }),
+        }
       }
       return aiStub.fail
         ? {
@@ -113,6 +136,7 @@ beforeEach(async () => {
   await clearAssignmentSubmissions(fixture.assignment.id)
   aiStub.fail = false
   aiStub.config = false
+  aiStub.lowConfidence = false
 })
 
 describe('POST /api/submissions/:submissionId/grade', () => {
@@ -279,6 +303,27 @@ describe('POST /api/submissions/:submissionId/grade', () => {
       errorCode: 'errors.aiProviderConfig',
     })
     expect(await submissionStatus(seeded.submissionId)).toBe('uploaded')
+  })
+
+  it('derives the uncertain flag from confidence at grade time', async () => {
+    asTeacher()
+    aiStub.lowConfidence = true
+    const seeded = await seedAiSubmission({
+      assignmentId: fixture.assignment.id,
+      uploadedById: fixture.teacher.id,
+      criteria,
+      storage: storageStub,
+    })
+
+    const response = await callHandler(gradeHandler, params(seeded.submissionId))
+    expect(response.status).toBe(200)
+    const suggestions = response.body.run.criteria as {
+      uncertain: boolean
+      uncertaintyReason: string | null
+    }[]
+    expect(suggestions).toHaveLength(2)
+    expect(suggestions.every((item) => item.uncertain)).toBe(true)
+    expect(suggestions.every((item) => item.uncertaintyReason === 'ai.lowConfidence')).toBe(true)
   })
 
   it('never returns passwordHash in the run payload', async () => {
