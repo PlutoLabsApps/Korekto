@@ -23,6 +23,16 @@ import {
   SCHOOL_YEAR_MAX_LENGTH,
   SUBJECT_MAX_LENGTH,
 } from '../../shared/utils/classes'
+import {
+  SUBMISSION_REJECTION_CODES,
+  SUBMISSION_STATUSES,
+} from '../../shared/utils/submission-states'
+import {
+  SUBMISSION_FILE_NAME_MAX_LENGTH,
+  SUBMISSION_MIME_TYPE_MAX_LENGTH,
+  SUBMISSION_OBJECT_KEY_MAX_LENGTH,
+  SUBMISSION_SHA256_LENGTH,
+} from '../../shared/utils/submissions'
 
 export const userRole = pgEnum('user_role', USER_ROLES)
 export const classMemberStatus = pgEnum('class_member_status', ['active', 'removed'])
@@ -141,3 +151,79 @@ export const assignmentCriteria = pgTable(
 
 export type Assignment = typeof assignments.$inferSelect
 export type AssignmentCriterion = typeof assignmentCriteria.$inferSelect
+
+export const submissionStatus = pgEnum('submission_status', SUBMISSION_STATUSES)
+export const submissionRejectionCode = pgEnum(
+  'submission_rejection_code',
+  SUBMISSION_REJECTION_CODES,
+)
+
+export const submissions = pgTable(
+  'submissions',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    assignmentId: uuid()
+      .notNull()
+      .references(() => assignments.id, { onDelete: 'cascade' }),
+    studentId: uuid().references(() => users.id, { onDelete: 'set null' }),
+    uploadedById: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    status: submissionStatus().notNull().default('uploaded'),
+    rejectionCode: submissionRejectionCode(),
+    rejectionReason: text(),
+    approvedById: uuid().references(() => users.id, { onDelete: 'set null' }),
+    approvedAt: timestamp({ withTimezone: true }),
+    publishedById: uuid().references(() => users.id, { onDelete: 'set null' }),
+    publishedAt: timestamp({ withTimezone: true }),
+    publicationVersion: integer().notNull().default(0),
+    retentionExpiresAt: timestamp({ withTimezone: true }),
+    deletedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [
+    index('submissions_assignment_id_status_idx').on(table.assignmentId, table.status),
+    index('submissions_student_id_status_idx').on(table.studentId, table.status),
+    index('submissions_retention_expires_at_idx').on(table.retentionExpiresAt),
+    // One active submission per student per assignment (data model §3.4).
+    uniqueIndex('submissions_assignment_id_student_id_active_idx')
+      .on(table.assignmentId, table.studentId)
+      .where(sql`${table.studentId} IS NOT NULL AND ${table.deletedAt} IS NULL`),
+  ],
+)
+
+export const submissionFiles = pgTable(
+  'submission_files',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    submissionId: uuid()
+      .notNull()
+      .references(() => submissions.id, { onDelete: 'cascade' }),
+    objectKey: varchar({ length: SUBMISSION_OBJECT_KEY_MAX_LENGTH })
+      .notNull()
+      .unique('submission_files_object_key_unique'),
+    originalFilename: varchar({ length: SUBMISSION_FILE_NAME_MAX_LENGTH }).notNull(),
+    mimeType: varchar({ length: SUBMISSION_MIME_TYPE_MAX_LENGTH }).notNull(),
+    sizeBytes: integer().notNull(),
+    sha256: varchar({ length: SUBMISSION_SHA256_LENGTH }),
+    pageOrder: integer().notNull().default(1),
+    confirmedAt: timestamp({ withTimezone: true }),
+    deletedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('submission_files_submission_id_page_order_idx').on(table.submissionId, table.pageOrder),
+    check('submission_files_size_bytes_positive', sql`${table.sizeBytes} > 0`),
+    check(
+      'submission_files_confirmed_requires_sha256',
+      sql`${table.confirmedAt} IS NULL OR ${table.sha256} IS NOT NULL`,
+    ),
+  ],
+)
+
+export type Submission = typeof submissions.$inferSelect
+export type SubmissionFile = typeof submissionFiles.$inferSelect

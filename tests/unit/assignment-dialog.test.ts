@@ -112,6 +112,14 @@ registerEndpoint(`/api/assignments/${EMPTY_RUBRIC_ASSIGNMENT_ID}`, {
     return { assignment: { ...(api.assignment ?? freshAssignment()), ...body } }
   },
 })
+registerEndpoint(`/api/assignments/${ASSIGNMENT_ID}/submissions`, {
+  method: 'GET',
+  handler: () => ({ items: [], nextCursor: null }),
+})
+registerEndpoint(`/api/assignments/${EMPTY_RUBRIC_ASSIGNMENT_ID}/submissions`, {
+  method: 'GET',
+  handler: () => ({ items: [], nextCursor: null }),
+})
 registerEndpoint('/api/classes', { method: 'GET', handler: () => ({ classes: api.classes }) })
 registerEndpoint('/api/classes/:classId/assignments', {
   method: 'GET',

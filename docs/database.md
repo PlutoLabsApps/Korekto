@@ -111,6 +111,15 @@ docker compose -f compose.yaml -f compose.prod.yaml exec -T db psql -U korekto -
 
 Restore into an empty database. Do not copy the volume directory while Postgres is running.
 
+## Unit tests and the database
+
+Handler-level tests in `tests/unit/` run against a real PostgreSQL database — the submissions suites exercise drizzle queries end to end. The connection string comes from `NUXT_DATABASE_URL`:
+
+- Locally: from `.env` or `.env.test`. The nuxt vitest environment loads both files (`.env.test` wins on duplicates; shell environment variables win over both).
+- CI: the `check` job provides a `postgres:18-alpine` service on `localhost:5432` and runs `npx drizzle-kit migrate` before `npm run test`.
+
+On a fresh local database run `docker compose up -d db && npm run db:migrate` first; `npm run test` then expects the migrations to be applied.
+
 ## Logs
 
 The server logs to stdout through `useLogger(tag)` from `server/utils/logger.ts`:

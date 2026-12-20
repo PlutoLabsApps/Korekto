@@ -1,6 +1,6 @@
-import { eq } from 'drizzle-orm'
+import { and, eq, isNull } from 'drizzle-orm'
 import { createError, defineEventHandler, getRouterParam, send, setResponseStatus } from 'h3'
-import { assignments } from '../../db/schema'
+import { assignments, submissions } from '../../db/schema'
 import { loadAssignmentWithClass, resolveAssignmentAccess } from '../../utils/assignments'
 import { requireRole } from '../../utils/auth'
 import { isUuid } from '../../utils/classes'
@@ -22,8 +22,16 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, message: 'errors.notFound' })
   }
 
-  // Contract §4: deletion is blocked with 409 once submissions exist. The
-  // submissions table arrives with T13, so the guard lands in that wave.
+  // Contract §4: deletion is blocked with 409 once submissions exist — the
+  // cascade would destroy uploaded work and orphan the stored blobs.
+  const uploaded = await useDb().query.submissions.findFirst({
+    columns: { id: true },
+    where: and(eq(submissions.assignmentId, assignmentId), isNull(submissions.deletedAt)),
+  })
+  if (uploaded) {
+    throw createError({ statusCode: 409, message: 'errors.invalidStateTransition' })
+  }
+
   await useDb().delete(assignments).where(eq(assignments.id, assignmentId))
 
   useLogger('assignments').info('Assignment deleted', { assignmentId, teacherId: user.id })

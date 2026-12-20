@@ -2,7 +2,7 @@ import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { closeDb, isDatabaseReachable, useDb } from '../../server/utils/db'
+import { closeDb, isDatabaseReachable, isUniqueViolation, useDb } from '../../server/utils/db'
 
 const { runtimeConfig, logger, execute, end } = vi.hoisted(() => ({
   runtimeConfig: { database: { url: '' } },
@@ -97,6 +97,35 @@ describe('database utils', () => {
       await closeDb()
 
       expect(end).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('isUniqueViolation', () => {
+    it('detects a 23505 code carried by the error itself', () => {
+      expect(isUniqueViolation(Object.assign(new Error('duplicate key'), { code: '23505' }))).toBe(
+        true,
+      )
+    })
+
+    it('detects a 23505 code on a DrizzleQueryError cause chain', () => {
+      const driverError = Object.assign(new Error('duplicate key value'), { code: '23505' })
+      const queryError = new Error('Failed query', { cause: driverError })
+
+      expect(isUniqueViolation(queryError)).toBe(true)
+    })
+
+    it('returns false for other codes and malformed input', () => {
+      expect(isUniqueViolation(Object.assign(new Error('fk'), { code: '23503' }))).toBe(false)
+      expect(isUniqueViolation(new Error('outer', { cause: new Error('inner') }))).toBe(false)
+      expect(isUniqueViolation(undefined)).toBe(false)
+      expect(isUniqueViolation(null)).toBe(false)
+    })
+
+    it('terminates on a cyclic cause chain', () => {
+      const cyclic: { code?: string; cause?: unknown } = {}
+      cyclic.cause = cyclic
+
+      expect(isUniqueViolation(cyclic)).toBe(false)
     })
   })
 })
