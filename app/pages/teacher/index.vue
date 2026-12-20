@@ -135,8 +135,18 @@ useHead({ title: () => t('teacher.dashboard.title') })
             :assignment="assignment"
           />
         </div>
-        <div class="lg:hidden" data-mobile-assignments>
+        <div class="flex flex-col gap-2 lg:hidden" data-mobile-assignments>
           <AssignmentCard v-if="assignmentCards[0]" :assignment="assignmentCards[0]" mobile />
+          <KButton
+            v-if="assignmentCards.length > 1"
+            to="/teacher/classes"
+            kind="ghost"
+            size="sm"
+            class="self-end"
+            data-mobile-assignments-view-all
+          >
+            {{ t('teacher.viewAll') }}
+          </KButton>
         </div>
       </section>
     </div>

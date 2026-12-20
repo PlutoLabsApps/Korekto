@@ -60,24 +60,31 @@ const assignmentPath = '/teacher/assignments/pythagorova-veta'
     </article>
   </NuxtLink>
 
-  <article
+  <NuxtLink
     v-else
-    class="flex items-center gap-3 rounded-lg border border-border-default bg-surface-primary p-3.5"
-    data-mobile-assignment-card
+    :to="assignment.to ?? assignmentPath"
+    class="block"
+    data-mobile-assignment-link
+    :aria-label="`${assignment.title}, ${assignment.className}`"
   >
-    <span
-      class="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-surface-tertiary"
+    <article
+      class="flex items-center gap-3 rounded-lg border border-border-default bg-surface-primary p-3.5"
+      data-mobile-assignment-card
     >
-      <FileText :size="18" :stroke-width="2" class="text-icon-default" aria-hidden="true" />
-    </span>
-    <div class="min-w-0 flex-1">
-      <h3 class="truncate text-body font-semibold text-text-primary">{{ assignment.title }}</h3>
-      <p class="truncate text-tiny">
-        {{ assignment.className }} ·
-        {{ t('common.submitted', { submitted: assignment.submitted, total: assignment.total }) }}
-        · {{ assignment.dueLabel }}
-      </p>
-    </div>
-    <ChevronRight :size="18" :stroke-width="2" class="text-text-tertiary" aria-hidden="true" />
-  </article>
+      <span
+        class="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-surface-tertiary"
+      >
+        <FileText :size="18" :stroke-width="2" class="text-icon-default" aria-hidden="true" />
+      </span>
+      <div class="min-w-0 flex-1">
+        <h3 class="truncate text-body font-semibold text-text-primary">{{ assignment.title }}</h3>
+        <p class="truncate text-tiny">
+          {{ assignment.className }} ·
+          {{ t('common.submitted', { submitted: assignment.submitted, total: assignment.total }) }}
+          · {{ assignment.dueLabel }}
+        </p>
+      </div>
+      <ChevronRight :size="18" :stroke-width="2" class="text-text-tertiary" aria-hidden="true" />
+    </article>
+  </NuxtLink>
 </template>

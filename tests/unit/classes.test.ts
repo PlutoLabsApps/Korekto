@@ -554,7 +554,7 @@ describe('class invite card', () => {
 })
 
 describe('class assignments', () => {
-  it('renders exact assignment data and only designed links, shortened on mobile', async () => {
+  it('renders exact assignment data and designed links on desktop and mobile', async () => {
     const { default: ClassAssignmentList } =
       await import('../../app/components/classes/ClassAssignmentList.vue')
     const wrapper = await mountSuspended(ClassAssignmentList, {
@@ -562,7 +562,7 @@ describe('class assignments', () => {
     })
 
     expect(wrapper.findAll('[data-desktop-assignments] > *')).toHaveLength(3)
-    expect(wrapper.findAll('[data-mobile-assignments] > *')).toHaveLength(2)
+    expect(wrapper.findAll('[data-mobile-assignments] > *')).toHaveLength(3)
     expect(wrapper.text()).toContain('odevzdáno 24 z 28 · do 14. 3. 2025')
     expect(wrapper.text()).toContain('24 z 28 · do 14. 3. 2025')
     expect(wrapper.text()).toContain('Slovní druhy')
@@ -571,6 +571,9 @@ describe('class assignments', () => {
     expect(links.map((link) => link.attributes('href'))).toEqual([
       '/teacher/assignments/pythagorova-veta',
       '/teacher/assignments/pythagorova-veta',
+      '/teacher/assignments/pythagorova-veta',
+      '/teacher/assignments/pythagorova-veta',
     ])
+    expect(wrapper.findAll('[data-mobile-assignments] a')).toHaveLength(2)
   })
 })
