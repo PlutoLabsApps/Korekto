@@ -1,6 +1,13 @@
 import type { z } from 'zod'
 import type { aiGradingResultSchema } from '../../../shared/utils/ai'
 
+// What a provider can contribute; the orchestrator reads these before delegating.
+export interface AiProviderCapabilities {
+  grading: boolean
+  ocr: boolean
+  vision: boolean
+}
+
 export interface AiGradingCriterionInput {
   criterionId: string
   name: string
@@ -24,13 +31,17 @@ export interface AiGradingInput {
   maxPoints: number
   criteria: AiGradingCriterionInput[]
   files: AiGradingFileInput[]
+  // OCR extraction text (#22) when the submission has one; providers may use it
+  // instead of (or next to) re-reading the images.
+  ocrText?: string | null
 }
 
 export type AiGradingResult = z.infer<typeof aiGradingResultSchema>
 
-// The provider boundary (#15); #23 reuses this interface for queue-driven runs.
+// The provider boundary (#15); #23 hardens it with capabilities and a closed registry.
 export interface AiGradingProvider {
   readonly name: string
   readonly model: string
+  readonly capabilities: AiProviderCapabilities
   grade(input: AiGradingInput): Promise<AiGradingResult>
 }

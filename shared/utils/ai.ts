@@ -1,14 +1,17 @@
 import { z } from 'zod'
 import { SUBMISSION_REJECTION_CODES } from './submission-states'
 
-export const AI_PROVIDERS = ['mock', 'google'] as const
+export const AI_PROVIDERS = ['mock', 'google', 'openai-compatible'] as const
 export type AiProviderName = (typeof AI_PROVIDERS)[number]
 
 export const AI_DEFAULT_MODEL = 'gemini-2.5-flash'
+export const AI_OPENAI_DEFAULT_BASE_URL = 'https://api.openai.com/v1'
 export const AI_PROVIDER_NAME_MAX_LENGTH = 40
 export const AI_MODEL_NAME_MAX_LENGTH = 80
 export const AI_ERROR_CODE_MAX_LENGTH = 64
 export const AI_REJECTION_REASON_MAX_LENGTH = 2000
+// Debug copies of provider payloads stored on failed runs are cut at this length.
+export const AI_RAW_PAYLOAD_MAX_LENGTH = 4096
 
 // Below this confidence a criterion suggestion is stored as uncertain (data model §3.5).
 export const AI_UNCERTAIN_CONFIDENCE_THRESHOLD = 0.7

@@ -72,7 +72,9 @@
     "aiNoConfirmedFiles": "The submission has no confirmed file.",
     "aiRejectionCodeInvalid": "Invalid rejection code.",
     "aiRejectionReasonRequired": "Enter the rejection reason.",
-    "aiRejectionReasonMax": "The rejection reason is too long."
+    "aiRejectionReasonMax": "The rejection reason is too long.",
+    "aiApiKeyMissing": "The AI provider API key is missing.",
+    "aiOpenAiBaseUrlInvalid": "Invalid base URL for the openai-compatible provider."
   },
   "errors": {
     "invalidInput": "Invalid input.",
@@ -96,7 +98,8 @@
     "aiTimeout": "AI grading timed out.",
     "aiQuotaExceeded": "The AI quota was exceeded.",
     "aiProviderFailed": "The AI provider request failed.",
-    "aiInvalidOutput": "The AI provider returned an unreadable result."
+    "aiInvalidOutput": "The AI provider returned an unreadable result.",
+    "aiConfig": "The AI provider is not configured."
   },
   "nav": {
     "login": "Log in",

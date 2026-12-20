@@ -72,7 +72,9 @@
     "aiNoConfirmedFiles": "Prace nemá žádný potvrzený soubor.",
     "aiRejectionCodeInvalid": "Neplatný důvod zamítnutí.",
     "aiRejectionReasonRequired": "Zadejte důvod zamítnutí.",
-    "aiRejectionReasonMax": "Důvod zamítnutí je příliš dlouhý."
+    "aiRejectionReasonMax": "Důvod zamítnutí je příliš dlouhý.",
+    "aiApiKeyMissing": "Chybí API klíč poskytovatele AI.",
+    "aiOpenAiBaseUrlInvalid": "Neplatná základní adresa (base URL) rozhraní openai-compatible."
   },
   "errors": {
     "invalidInput": "Neplatné údaje.",
@@ -96,7 +98,8 @@
     "aiTimeout": "Vyhodnocení AI vypršelo.",
     "aiQuotaExceeded": "Byla vyčerpána kvóta AI.",
     "aiProviderFailed": "Požadavek na poskytovatele AI selhal.",
-    "aiInvalidOutput": "Poskytovatel AI vrátil nečitelný výsledek."
+    "aiInvalidOutput": "Poskytovatel AI vrátil nečitelný výsledek.",
+    "aiConfig": "Poskytovatel AI není nakonfigurován."
   },
   "nav": {
     "login": "Přihlásit se",
