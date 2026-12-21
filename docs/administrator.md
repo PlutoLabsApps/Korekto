@@ -109,7 +109,11 @@ pipeline uses ([Deployment](#9-deployment)).
    environment**, not from a `.env` file on disk — export the variables or wrap the command.
    Requirements: `NUXT_DATABASE_URL` (migrations run on startup; a failure exits with code 1) and
    `NUXT_APP_SECRET` of at least 32 characters. Keep `server/db/migrations/` relative to the
-   working directory, exactly as the `Dockerfile` does.
+   working directory, exactly as the `Dockerfile` does. `npm run build` additionally runs
+   `scripts/prepare-ocr-bundle.ts` (postbuild), which copies the tesseract.js-core WASM binaries
+   that Nitro's tracer cannot see into `.output/server/node_modules` and fails the build when any
+   OCR runtime file is missing; running from the repository root lets the built server find the
+   bundled traineddata through its working-directory fallback.
 
 6. Database tooling (`drizzle.config.ts` reads `NUXT_DATABASE_URL`, loading `.env` itself):
    `npm run db:generate`, `npm run db:migrate`, `npm run db:studio`.
@@ -341,7 +345,7 @@ request, using Node.js 22:
 4. `npm run db:check` (destructive-migration guard)
 5. `npm run typecheck`
 6. `npm run test` (Vitest)
-7. `npm run build`
+7. `npm run build` (its postbuild step also prepares and asserts the OCR runtime bundle)
 8. `npm audit --audit-level=critical`
 9. Compose assertions: the production stack contains exactly the `app` and `db` services, the app
    publishes only container port 3000 on `127.0.0.1`, the production override adds no build
