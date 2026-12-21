@@ -5,12 +5,17 @@ import { fileURLToPath } from 'node:url'
 import { useRuntimeConfig } from '#imports'
 import { OcrEngineError, type OcrEngine, type OcrResult } from './types'
 
-// Committed lang data keeps OCR deterministic and offline; the CDN fallback in
-// tesseract.js only kicks in when this folder is missing (e.g. bundled output).
+// Committed lang data keeps OCR deterministic and offline. Next to this module
+// in dev and tests; bundled output resolves it from the working directory
+// instead (the Dockerfile copies it to <cwd>/server/utils/ocr/tessdata). The
+// CDN fallback in tesseract.js only kicks in when no copy is found.
 function resolveBundledTessdataDir(): string | undefined {
   try {
     const url = new URL('./tessdata/', import.meta.url)
-    if (url.protocol === 'file:') return fileURLToPath(url)
+    if (url.protocol === 'file:') {
+      const directory = fileURLToPath(url)
+      if (existsSync(directory)) return directory
+    }
   } catch {
     // Non-file importer (e.g. the Vitest module graph).
   }
@@ -82,11 +87,10 @@ function averageWordConfidence(words: TesseractWord[] | undefined): number {
   return confidences.reduce((total, value) => total + value, 0) / confidences.length
 }
 
-// Non-literal specifier: the module stays optional at build time, so the seam
-// (and every gate) works before `npm install tesseract.js` lands.
+// Literal specifier: Nitro's externals tracer only sees static import sites, so
+// a variable specifier kept tesseract.js out of `.output/server/node_modules`.
 async function loadTesseract(): Promise<TesseractModule> {
-  const specifier = 'tesseract.js'
-  return (await import(specifier)) as TesseractModule
+  return (await import('tesseract.js')) as unknown as TesseractModule
 }
 
 export function createTesseractEngine(): OcrEngine {
