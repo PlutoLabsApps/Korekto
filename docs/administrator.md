@@ -62,14 +62,15 @@ There are two paths: Docker Compose (identical to what production runs) and plai
    On a host that already runs another Korekto stack or checkout, give this installation its
    own project so they stay apart: `docker compose -p korekto-local up --build`.
 
-4. Verify readiness:
+4. Verify readiness. `.env` feeds Compose, not your shell — if you set a custom `APP_PORT`,
+   export it first; the fallback below mirrors the Compose default:
 
    ```bash
-   curl -fsS "http://localhost:${APP_PORT}/api/health"
+   curl -fsS "http://localhost:${APP_PORT:-3000}/api/health"
    # {"status":"ok","database":"ok"}
    ```
 
-5. Create the first user at `http://localhost:${APP_PORT}/register`
+5. Create the first user at `http://localhost:${APP_PORT:-3000}/register`
    ([Authentication and initial user setup](#6-authentication-and-initial-user-setup)).
 
 Stop the stack with `docker compose down`; add `-v` to also delete the local database volume.
@@ -434,8 +435,8 @@ A deployment starts only after CI for that branch succeeds (`workflow_run`).
 - The runtime image also bundles the committed OCR language data (`server/utils/ocr/tessdata`,
   copied by the `Dockerfile`), so OCR runs offline in every stack ([OCR](#8-ocr)).
 - Every release therefore has an immutable full-SHA tag — this is the release identifier. Git
-  semantic-version tags are cut manually at the release commit (`v0.1.0` is the first such tag and
-  matches the `package.json` version); the pipeline does not cut them automatically.
+  semantic-version tags are cut manually at the release commit (the `package.json` version `0.1.0`
+  maps to tag `v0.1.0`); the pipeline does not cut them automatically.
 
 ## 10. Deployment
 
