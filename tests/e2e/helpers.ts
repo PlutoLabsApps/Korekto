@@ -26,7 +26,7 @@ export function uniqueEmail(role: Role): string {
 
 // Playwright browsers send Accept-Language: en-US, which would win locale detection
 // over the app default; the cookie pins SSR and browser to the same locale.
-const BASE_URL = process.env.E2E_BASE_URL ?? 'http://127.0.0.1:3020'
+export const BASE_URL = process.env.E2E_BASE_URL ?? 'http://127.0.0.1:3020'
 
 export async function primeLocale(page: Page, locale: 'cs' | 'en' = 'cs'): Promise<void> {
   await page.context().addCookies([{ name: 'korekto_locale', value: locale, url: BASE_URL }])
@@ -87,6 +87,12 @@ const KNOWN_NOISE = [
   /net::ERR_ABORTED/,
 ]
 
+// Cold dev servers answer the first document and vite module requests with 503
+// while vite compiles; a 503 on an API route after that is a real error.
+function isColdCompileNoise(text: string, url: string, documentUrl: string): boolean {
+  return /status of 503/.test(text) && (url.includes('/_nuxt/') || url === documentUrl)
+}
+
 export function trackErrors(
   page: Page,
   extraNoise: RegExp[] = [],
@@ -97,7 +103,10 @@ export function trackErrors(
   const errors: string[] = []
   page.on('console', (message) => {
     if (message.type() === 'error') {
-      errors.push(`console: ${message.text()}`)
+      const text = `console: ${message.text()}`
+      if (!isColdCompileNoise(text, message.location().url, page.url())) {
+        errors.push(text)
+      }
     }
   })
   page.on('pageerror', (error) => {
@@ -117,9 +126,10 @@ export function trackErrors(
 }
 
 // Nuxt dev binds its port before the first compile finishes (503s until ready);
-// specs gate on this so first-attempt runs see a warm server.
+// specs gate on this so first-attempt runs see a warm server. The deadline stays
+// below the webServer timeout so this clearer message surfaces first.
 export async function waitServerReady(): Promise<void> {
-  const deadline = Date.now() + 180_000
+  const deadline = Date.now() + 150_000
   for (;;) {
     try {
       const response = await fetch(`${BASE_URL}/api/health`)

@@ -252,8 +252,14 @@ describe('teacher dashboard page', () => {
     )
 
     const mobileAssignment = wrapper.get('[data-mobile-assignment-card]')
-    expect(mobileAssignment.element.closest('a')).toBeNull()
+    expect(mobileAssignment.element.closest('a')).not.toBeNull()
     expect(mobileAssignment.text()).toContain('8. A · odevzdáno 24 z 28 · do 14. 3.')
+    expect(wrapper.get('[data-mobile-assignment-link]').attributes('href')).toBe(
+      '/teacher/assignments/cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+    )
+    expect(wrapper.get('[data-mobile-assignments-view-all]').attributes('href')).toBe(
+      '/teacher/classes',
+    )
 
     const viewAllLink = wrapper.findAll('a').find((link) => link.text() === 'Zobrazit vše')
     expect(viewAllLink).toBeDefined()

@@ -108,6 +108,12 @@ Korekto interacts with external LLMs exclusively through a server-side `AiGradin
 - **Swappable adapters (`NUXT_AI_PROVIDER`):** The `AiGradingProvider` contract isolates prompt construction, schema validation, timeout handling (`AbortSignal.timeout`), and token/cost accounting from the rest of the application (`T23`). Alternative providers (e.g. `openai`) can be added without modifying endpoints or UI.
 - **Deterministic `mock` provider (`NUXT_AI_PROVIDER=mock`):** Used in local development without external API keys, unit tests, and E2E CI workflows (`T15`, `T18`, `T39`).
 
+> **Prototype status (#15):** `server/utils/ai/` ships the factory (`getAiGradingProvider()`),
+> the deterministic `mock` adapter and the `google` Gemini REST adapter behind the interface
+> above. Grading runs synchronously inside `POST /api/submissions/:submissionId/grade`
+> (re-runs create new `ai_grading_runs` versions); the queue worker and `grading_jobs` land
+> with T42 and reuse the same interface.
+
 ### OCR and multimodal pipeline (`T22`, `T24`)
 
 1. **Preprocessing & OCR extraction:** `server/utils/ocr/` normalizes each confirmed image (EXIF orientation, alpha strip, grayscale, autocontrast, long-edge cap) and recognizes text with tesseract.js behind an `OcrEngine` seam (`createTesseractEngine`; lang data bundled in `server/utils/ocr/tessdata`, `NUXT_OCR_LANGUAGES` selects the languages). Results persist per file in `ocr_extractions` (a re-run replaces the row) and the preprocessed PNG is stored in Object Storage under `<originalKey>-ocr.png` — the original object is never overwritten. The multimodal provider reads the newest extraction to fill `ai_grading_runs.recognized_text`; for handwritten/image submissions it can also perform OCR alongside criterion scoring or consume the preprocessed image buffers.

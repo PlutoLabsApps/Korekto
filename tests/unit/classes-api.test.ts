@@ -54,9 +54,9 @@ const { mocks, logger, getUserSession, clearUserSession } = vi.hoisted(() => {
   }
 })
 
-vi.mock('../../../server/utils/db', () => ({
+vi.mock('../../../server/utils/db', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../server/utils/db')>()),
   useDb: () => mocks.db,
-  isUniqueViolation: (error: unknown) => (error as { code?: string } | undefined)?.code === '23505',
 }))
 vi.mock('../../../server/utils/logger', () => ({ useLogger: () => logger }))
 vi.stubGlobal('getUserSession', getUserSession)
@@ -111,6 +111,24 @@ const memberRow = {
   status: 'active' as const,
   joinedAt: new Date('2026-01-02T00:00:00Z'),
   removedAt: null,
+}
+
+function collectSqlNodes(value: unknown, out: unknown[] = [], depth = 0): unknown[] {
+  if (depth > 8 || value === null || typeof value !== 'object') {
+    return out
+  }
+  out.push(value)
+  const chunks = (value as { queryChunks?: unknown[] }).queryChunks
+  if (Array.isArray(chunks)) {
+    for (const chunk of chunks) {
+      collectSqlNodes(chunk, out, depth + 1)
+    }
+  }
+  return out
+}
+
+function hasColumnNode(where: unknown, column: string): boolean {
+  return collectSqlNodes(where).some((node) => (node as { name?: string }).name === column)
 }
 
 function asTeacher() {
@@ -487,11 +505,8 @@ describe('POST /api/classes/join', () => {
   it('inserts a new membership period when rejoining after removal', async () => {
     asStudent()
     query.classes.findFirst.mockResolvedValue(classRow)
-    query.classMembers.findFirst.mockResolvedValue({
-      ...memberRow,
-      status: 'removed',
-      removedAt: new Date('2026-02-01T00:00:00Z'),
-    })
+    // A removed period is invisible to the active-membership filter.
+    query.classMembers.findFirst.mockResolvedValue(undefined)
     insertReturning.mockResolvedValue([{ ...memberRow, id: STUDENT_2.id }])
 
     const response = await callHandler(classesJoin, { joinCode: 'KOR-8A24' })
@@ -524,6 +539,37 @@ describe('POST /api/classes/join', () => {
     const member = await callHandler(classesJoin, { joinCode: 'KOR-8A24' })
     expect(member.status).toBe(409)
     expect(insertValues).not.toHaveBeenCalled()
+  })
+
+  it('maps a drizzle-wrapped duplicate key cause to 409', async () => {
+    asStudent()
+    query.classes.findFirst.mockResolvedValue(classRow)
+    query.classMembers.findFirst.mockResolvedValue(undefined)
+    insertReturning.mockRejectedValue(
+      new Error('Failed query: insert into "class_members" ...', {
+        cause: Object.assign(new Error('duplicate key value violates unique constraint'), {
+          code: '23505',
+        }),
+      }),
+    )
+
+    const response = await callHandler(classesJoin, { joinCode: 'KOR-8A24' })
+
+    expect(response.status).toBe(409)
+    expect(response.body.message).toBe('errors.invalidStateTransition')
+  })
+
+  it('looks up only the active membership period on re-join', async () => {
+    asStudent()
+    query.classes.findFirst.mockResolvedValue(classRow)
+    query.classMembers.findFirst.mockResolvedValue(undefined)
+    insertReturning.mockResolvedValue([memberRow])
+    countGroupBy.mockResolvedValue([{ classId: CLASS_ID, studentCount: 1 }])
+
+    await callHandler(classesJoin, { joinCode: 'KOR-8A24' })
+
+    const where = query.classMembers.findFirst.mock.calls[0]?.[0]?.where
+    expect(hasColumnNode(where, 'status')).toBe(true)
   })
 
   it('validates the code format and role', async () => {
@@ -751,24 +797,6 @@ describe('POST /api/classes/:classId/invite-code/rotate', () => {
 })
 
 describe('classes review hardening', () => {
-  function collectSqlNodes(value: unknown, out: unknown[] = [], depth = 0): unknown[] {
-    if (depth > 8 || value === null || typeof value !== 'object') {
-      return out
-    }
-    out.push(value)
-    const chunks = (value as { queryChunks?: unknown[] }).queryChunks
-    if (Array.isArray(chunks)) {
-      for (const chunk of chunks) {
-        collectSqlNodes(chunk, out, depth + 1)
-      }
-    }
-    return out
-  }
-
-  function hasColumnNode(where: unknown, column: string): boolean {
-    return collectSqlNodes(where).some((node) => (node as { name?: string }).name === column)
-  }
-
   it('maps a concurrent duplicate join to 409', async () => {
     asStudent()
     query.classes.findFirst.mockResolvedValue(classRow)

@@ -24,7 +24,9 @@ function finishClose() {
   const element = dialog.value
   if (element?.open) element.close()
   closing.value = false
-  if (element?.contains(document.activeElement) && previousFocus?.isConnected) previousFocus.focus()
+  // The deferred close can fire after the test environment tears down.
+  const active = typeof document === 'undefined' ? null : document.activeElement
+  if (element?.contains(active) && previousFocus?.isConnected) previousFocus.focus()
   previousFocus = null
 }
 

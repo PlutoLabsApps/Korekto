@@ -220,6 +220,75 @@ describe('assignment dialog save flows', () => {
     expect(api.puts).toHaveLength(0)
   })
 
+  it('runs Zod validation when the submit button is clicked with empty fields', async () => {
+    const wrapper = await mountSuspended(TeacherDashboardPage, { attachTo: document.body })
+    await wrapper.get('[data-new-assignment]').trigger('click')
+    await nextTick()
+    const dialog = wrapper.get('dialog[open]')
+    await vi.waitFor(() => expect(dialog.findAll('#assignment-class option')).toHaveLength(1))
+
+    expect(dialog.get('#create-assignment-form').attributes('novalidate')).toBeDefined()
+
+    await dialog.get('button[type="submit"]').trigger('click')
+    await nextTick()
+
+    expect(dialog.get('#assignment-name-error').text()).toBe('Zadejte název zadání.')
+    expect(dialog.get('#assignment-points-error').text()).toBe('Zadejte maximální počet bodů.')
+    expect(dialog.get('#assignment-name').attributes('aria-invalid')).toBe('true')
+    expect(api.posts).toHaveLength(0)
+  })
+
+  it('formats the over-limit points message per locale', async () => {
+    const wrapper = await mountSuspended(TeacherDashboardPage)
+    await wrapper.get('[data-new-assignment]').trigger('click')
+    await nextTick()
+    const dialog = wrapper.get('dialog[open]')
+    await vi.waitFor(() => expect(dialog.findAll('#assignment-class option')).toHaveLength(1))
+    await dialog.get('#assignment-name').setValue('Rovnice')
+    await dialog.get('#assignment-points').setValue('10000')
+
+    await dialog.get('#create-assignment-form').trigger('submit')
+    await nextTick()
+    const csMax = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 2 }).format(9999.99)
+    expect(dialog.get('#assignment-points-error').text()).toBe(
+      `Maximální počet bodů může být nejvýše ${csMax}.`,
+    )
+
+    await useNuxtApp().$i18n.setLocale('en')
+    await dialog.get('#create-assignment-form').trigger('submit')
+    await nextTick()
+    const enMax = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(9999.99)
+    expect(dialog.get('#assignment-points-error').text()).toBe(
+      `Maximum points can be at most ${enMax}.`,
+    )
+    await useNuxtApp().$i18n.setLocale('cs')
+  })
+
+  it('links the criteria sum error to the criterion points inputs', async () => {
+    const wrapper = await mountSuspended(TeacherDashboardPage)
+    await wrapper.get('[data-new-assignment]').trigger('click')
+    await nextTick()
+    const dialog = wrapper.get('dialog[open]')
+    await vi.waitFor(() => expect(dialog.findAll('#assignment-class option')).toHaveLength(1))
+    await dialog.get('#assignment-name').setValue('Rovnice')
+    await dialog.get('#assignment-points').setValue('20')
+    await dialog.get('[data-criteria-add]').trigger('click')
+    await nextTick()
+    await dialog.get('ol input[type="text"]').setValue('Úloha 1')
+    await dialog.get('ol input[type="number"]').setValue('5')
+    await nextTick()
+
+    await dialog.get('#create-assignment-form').trigger('submit')
+    await nextTick()
+
+    expect(dialog.get('#assignment-criteria-error').text()).toBe(
+      'Součet bodů kritérií musí odpovídat maximálnímu počtu bodů zadání.',
+    )
+    const pointsInput = dialog.get('ol input[type="number"]')
+    expect(pointsInput.attributes('aria-describedby')).toBe('assignment-criteria-error')
+    expect(pointsInput.attributes('aria-invalid')).toBe('true')
+  })
+
   it('sends maxPoints with the replaced rubric when both change', async () => {
     const wrapper = await mountDetail()
     await wrapper.get('[data-edit-assignment]').trigger('click')

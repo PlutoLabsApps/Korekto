@@ -5,7 +5,7 @@ Following it, you should be able to take the application from a bare server to a
 deployment without further verbal instructions.
 
 Developer-facing topics (schema changes, endpoint conventions, coding rules) live in the other
-guides linked in [Further reading](#12-further-reading).
+guides linked in [Further reading](#13-further-reading).
 
 ## 1. Supported versions
 
@@ -40,11 +40,13 @@ There are two paths: Docker Compose (identical to what production runs) and plai
    - `POSTGRES_PASSWORD` — `korekto` is fine locally; use `openssl rand -hex 32` in production.
    - Review `APP_PORT` (the example ships `3000`, the same as the Compose default) and the
      `NUXT_PUBLIC_*` values.
+   - Review `DB_PORT` — the local `db` container publishes `127.0.0.1:5432` by default; change
+     it when another PostgreSQL already listens on the host.
    - `NUXT_OBJECT_STORAGE_*` — only required before using file-backed features
      ([Object storage](#5-object-storage)).
 
    `APP_IMAGE` is not needed for a local run because the image is built from the `Dockerfile`.
-   The production stack requires it ([Deployment](#9-deployment)).
+   The production stack requires it ([Deployment](#10-deployment)).
 
 3. Build and start the stack:
 
@@ -56,14 +58,19 @@ There are two paths: Docker Compose (identical to what production runs) and plai
    for the database health check, applies pending migrations on app startup, and serves the app
    on `127.0.0.1:${APP_PORT}`.
 
-4. Verify readiness:
+   Container names and the `db-data` volume are scoped to the Compose project name (`korekto`).
+   On a host that already runs another Korekto stack or checkout, give this installation its
+   own project so they stay apart: `docker compose -p korekto-local up --build`.
+
+4. Verify readiness. `.env` feeds Compose, not your shell — if you set a custom `APP_PORT`,
+   export it first; the fallback below mirrors the Compose default:
 
    ```bash
-   curl -fsS "http://localhost:${APP_PORT}/api/health"
+   curl -fsS "http://localhost:${APP_PORT:-3000}/api/health"
    # {"status":"ok","database":"ok"}
    ```
 
-5. Create the first user at `http://localhost:${APP_PORT}/register`
+5. Create the first user at `http://localhost:${APP_PORT:-3000}/register`
    ([Authentication and initial user setup](#6-authentication-and-initial-user-setup)).
 
 Stop the stack with `docker compose down`; add `-v` to also delete the local database volume.
@@ -71,7 +78,7 @@ Tail logs with `docker compose logs -f app db`.
 
 The production override `compose.prod.yaml` runs the prebuilt image from `APP_IMAGE`, makes the
 app container read-only, and stops publishing the database port. This is what the deployment
-pipeline uses ([Deployment](#9-deployment)).
+pipeline uses ([Deployment](#10-deployment)).
 
 ### 2.2 Without Docker
 
@@ -108,8 +115,13 @@ pipeline uses ([Deployment](#9-deployment)).
    Unlike the dev server, the built server reads its `NUXT_*` configuration from the **process
    environment**, not from a `.env` file on disk — export the variables or wrap the command.
    Requirements: `NUXT_DATABASE_URL` (migrations run on startup; a failure exits with code 1) and
-   `NUXT_APP_SECRET` of at least 32 characters. Keep `server/db/migrations/` relative to the
-   working directory, exactly as the `Dockerfile` does.
+   `NUXT_APP_SECRET` of at least 32 characters. Keep `server/db/migrations/` and
+   `server/utils/ocr/tessdata/` relative to the working directory, exactly as the `Dockerfile`
+   does. `npm run build` additionally runs `scripts/prepare-ocr-bundle.ts` (postbuild), which
+   copies the tesseract.js-core WASM binaries that Nitro's tracer cannot see into
+   `.output/server/node_modules` and fails the build when any OCR runtime file is missing;
+   running from the repository root lets the built server find the bundled traineddata through
+   its working-directory fallback.
 
 6. Database tooling (`drizzle.config.ts` reads `NUXT_DATABASE_URL`, loading `.env` itself):
    `npm run db:generate`, `npm run db:migrate`, `npm run db:studio`.
@@ -137,35 +149,42 @@ Rules:
 
 ### 3.2 Environment variables
 
-| Variable                                | Required                                          | Default                 | Purpose                                                                                                                                                                                  |
-| --------------------------------------- | ------------------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `APP_IMAGE`                             | Production/dev stacks                             | —                       | Image the stack runs, e.g. `ghcr.io/plutolabsapps/korekto:latest`. The pipeline overwrites it with the full commit SHA on every deploy; `compose.prod.yaml` refuses to start without it. |
-| `APP_PORT`                              | No                                                | `3000`                  | Host port the app publishes on (`127.0.0.1:$APP_PORT:3000`). The development workflow forces `3011`.                                                                                     |
-| `NUXT_PUBLIC_SITE_NAME`                 | No                                                | `Korekto`               | Public site name (`runtimeConfig.public.siteName`).                                                                                                                                      |
-| `NUXT_PUBLIC_SITE_URL`                  | No                                                | `http://localhost:3000` | Public site URL, e.g. `https://korekto.plutolabs.app`.                                                                                                                                   |
-| `NUXT_LOG_LEVEL`                        | No                                                | `info`                  | Logging level: `silent`, `error`, `warn`, `info`, `debug`, `trace` ([Logs](#10-logs)).                                                                                                   |
-| `NUXT_APP_SECRET`                       | Yes in production (dev generates a temporary one) | —                       | At least 32 characters (`openssl rand -hex 32`). Encrypts the session cookie; the app exits on startup when shorter. Rotating it logs every user out.                                    |
-| `POSTGRES_USER`                         | No                                                | `korekto`               | Database user for the `db` container and the connection URL.                                                                                                                             |
-| `POSTGRES_PASSWORD`                     | Yes in production                                 | `korekto`               | Database password. Postgres applies it only when it creates an empty data volume; changing it later does not change the existing password.                                               |
-| `POSTGRES_DB`                           | No                                                | `korekto`               | Database name.                                                                                                                                                                           |
-| `DB_PORT`                               | No                                                | `5432`                  | Host port of the local `db` container. Local development only; the production database publishes no ports.                                                                               |
-| `NUXT_DATABASE_URL`                     | Yes outside Compose                               | —                       | Full PostgreSQL URL used by `npm run dev`, the bare `node .output/server/index.mjs` run, and drizzle-kit.                                                                                |
-| `NUXT_OBJECT_STORAGE_ENDPOINT`          | For file features                                 | —                       | HTTPS endpoint of the bucket location, e.g. `https://fsn1.your-objectstorage.com`.                                                                                                       |
-| `NUXT_OBJECT_STORAGE_REGION`            | For file features                                 | —                       | Bucket location identifier, e.g. `fsn1`.                                                                                                                                                 |
-| `NUXT_OBJECT_STORAGE_BUCKET`            | For file features                                 | —                       | Globally unique private bucket name.                                                                                                                                                     |
-| `NUXT_OBJECT_STORAGE_ACCESS_KEY_ID`     | For file features                                 | —                       | S3 access key generated in the Hetzner Console.                                                                                                                                          |
-| `NUXT_OBJECT_STORAGE_SECRET_ACCESS_KEY` | For file features                                 | —                       | Matching S3 secret key (shown once at generation time).                                                                                                                                  |
-| `NUXT_AI_PROVIDER`                      | No                                                | `google`                | AI provider for the grading pipeline; `mock` selects a deterministic provider that needs no external API key (see [architecture.md](architecture.md), section 4).                        |
-| `NUXT_AI_MODEL`                         | No                                                | `gemini-2.5-flash`      | Model identifier passed to the provider.                                                                                                                                                 |
+| Variable                                | Required                                          | Default                                    | Purpose                                                                                                                                                                                    |
+| --------------------------------------- | ------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `APP_IMAGE`                             | Production/dev stacks                             | —                                          | Image the stack runs, e.g. `ghcr.io/plutolabsapps/korekto:latest`. The pipeline overwrites it with the full commit SHA on every deploy; `compose.prod.yaml` refuses to start without it.   |
+| `APP_PORT`                              | No                                                | `3000`                                     | Host port the app publishes on (`127.0.0.1:$APP_PORT:3000`). The development workflow forces `3011`.                                                                                       |
+| `NUXT_PUBLIC_SITE_NAME`                 | No                                                | `Korekto`                                  | Public site name (`runtimeConfig.public.siteName`).                                                                                                                                        |
+| `NUXT_PUBLIC_SITE_URL`                  | No                                                | `http://localhost:3000`                    | Public site URL, e.g. `https://korekto.plutolabs.app`.                                                                                                                                     |
+| `NUXT_LOG_LEVEL`                        | No                                                | `info`                                     | Logging level: `silent`, `error`, `warn`, `info`, `debug`, `trace` ([Logs](#11-logs)).                                                                                                     |
+| `NUXT_APP_SECRET`                       | Yes in production (dev generates a temporary one) | —                                          | At least 32 characters (`openssl rand -hex 32`). Encrypts the session cookie; the app exits on startup when shorter. Rotating it logs every user out.                                      |
+| `POSTGRES_USER`                         | No                                                | `korekto`                                  | Database user for the `db` container and the connection URL.                                                                                                                               |
+| `POSTGRES_PASSWORD`                     | Yes in production                                 | `korekto`                                  | Database password. Postgres applies it only when it creates an empty data volume; changing it later does not change the existing password.                                                 |
+| `POSTGRES_DB`                           | No                                                | `korekto`                                  | Database name.                                                                                                                                                                             |
+| `DB_PORT`                               | No                                                | `5432`                                     | Host port of the local `db` container. Local development only; the production database publishes no ports.                                                                                 |
+| `NUXT_DATABASE_URL`                     | Yes outside Compose                               | —                                          | Full PostgreSQL URL used by `npm run dev`, the bare `node .output/server/index.mjs` run, and drizzle-kit.                                                                                  |
+| `NUXT_OBJECT_STORAGE_ENDPOINT`          | For file features                                 | —                                          | HTTPS endpoint of the bucket location, e.g. `https://fsn1.your-objectstorage.com`.                                                                                                         |
+| `NUXT_OBJECT_STORAGE_REGION`            | For file features                                 | —                                          | Bucket location identifier, e.g. `fsn1`.                                                                                                                                                   |
+| `NUXT_OBJECT_STORAGE_BUCKET`            | For file features                                 | —                                          | Globally unique private bucket name.                                                                                                                                                       |
+| `NUXT_OBJECT_STORAGE_ACCESS_KEY_ID`     | For file features                                 | —                                          | S3 access key generated in the Hetzner Console.                                                                                                                                            |
+| `NUXT_OBJECT_STORAGE_SECRET_ACCESS_KEY` | For file features                                 | —                                          | Matching S3 secret key (shown once at generation time).                                                                                                                                    |
+| `NUXT_AI_PROVIDER`                      | No                                                | `mock` in code, `google` in `.env.example` | AI provider for the grading pipeline; `mock` selects the deterministic provider that needs no external API key, `google` calls Gemini (see [architecture.md](architecture.md), section 4). |
+| `NUXT_AI_MODEL`                         | No                                                | `gemini-2.5-flash`                         | Model identifier passed to the provider; an empty value falls back to `gemini-2.5-flash`.                                                                                                  |
+| `NUXT_AI_API_KEY`                       | Required when `NUXT_AI_PROVIDER` is `google`      | —                                          | Gemini API key sent as `x-goog-api-key`; a missing key fails the grading run with `errors.aiProviderConfig` instead of crashing the request.                                               |
+| `NUXT_OCR_LANGUAGES`                    | No                                                | `ces+eng`                                  | Tesseract language list for OCR (`runtimeConfig.ocr.languages`); must match the traineddata bundled in `server/utils/ocr/tessdata`.                                                        |
+| `NUXT_OCR_LANG_PATH`                    | No                                                | —                                          | Optional folder with `.traineddata.gz` files (`runtimeConfig.ocr.langPath`); unset uses the lang data bundled in the repository and image.                                                 |
 
 Notes:
 
 - The five `NUXT_OBJECT_STORAGE_*` values map to private `runtimeConfig.objectStorage` fields.
   Configuration is loaded lazily: the app (including `/api/health`) starts without them, and the
   first storage use fails with a configuration error.
-- `NUXT_AI_PROVIDER` / `NUXT_AI_MODEL` map to `runtimeConfig.ai`. The provider adapters are being
-  delivered incrementally (see [architecture.md](architecture.md), section 4); on `main` the
-  values are already wired into the runtime configuration.
+- `NUXT_AI_PROVIDER` / `NUXT_AI_MODEL` / `NUXT_AI_API_KEY` map to `runtimeConfig.ai`. The
+  `mock` and `google` adapters under `server/utils/ai/` are implemented (#15); unknown providers
+  and a missing `NUXT_AI_API_KEY` on `google` surface as a failed `ai_grading_runs` row with
+  `errors.aiProviderConfig`, never as a crashed request (see
+  [architecture.md](architecture.md), section 4).
+- `NUXT_OCR_LANGUAGES` / `NUXT_OCR_LANG_PATH` map to `runtimeConfig.ocr` ([OCR](#8-ocr)). The
+  defaults match the language data committed in the repository, so OCR needs no configuration.
 - In production, `ENV_FILE` must contain `POSTGRES_PASSWORD` and a `NUXT_APP_SECRET` of at least
   32 characters; the deployment stops before building otherwise.
 
@@ -189,6 +208,14 @@ NUXT_OBJECT_STORAGE_REGION=fsn1
 NUXT_OBJECT_STORAGE_BUCKET=replace-with-your-bucket-name
 NUXT_OBJECT_STORAGE_ACCESS_KEY_ID=replace-with-your-access-key
 NUXT_OBJECT_STORAGE_SECRET_ACCESS_KEY=replace-with-your-secret-key
+
+NUXT_AI_PROVIDER=google
+NUXT_AI_MODEL=gemini-2.5-flash
+NUXT_AI_API_KEY=replace-with-your-gemini-key
+
+# OCR (optional; defaults to ces+eng with lang data bundled in the repository)
+NUXT_OCR_LANGUAGES=ces+eng
+NUXT_OCR_LANG_PATH=
 ```
 
 `POSTGRES_USER` and `POSTGRES_DB` default to `korekto`, so they are omitted. The deployment
@@ -236,19 +263,28 @@ npm run db:check      # CI guard: reject unapproved destructive migrations
 
 Take a backup before deploying an approved destructive migration. Prefer additive changes
 (new tables, new nullable or defaulted columns): they keep older releases compatible for
-[rollback](#96-rollback).
+[rollback](#106-rollback).
 
 ### Backup and restoration
 
 ```bash
 cd /opt/korekto
 docker compose -f compose.yaml -f compose.prod.yaml exec -T db pg_dump -U korekto -d korekto > korekto.sql
-docker compose -f compose.yaml -f compose.prod.yaml exec -T db psql -U korekto -d korekto < korekto.sql
 ```
 
-Restore into an empty database; do not copy the volume directory while Postgres is running.
-Schema-change workflow, query examples, and the password-rotation caveat are documented in
-[database.md](database.md).
+Restore into an **empty** database: the dump contains `CREATE TABLE` and `CREATE TYPE`
+statements, so restoring over a populated database fails with `already exists` errors that
+plain `psql` does not stop on. `ON_ERROR_STOP=1` makes a failed restore fail loudly:
+
+```bash
+docker compose -f compose.yaml -f compose.prod.yaml exec -T db psql -U korekto -d postgres -c 'CREATE DATABASE korekto_restore'
+docker compose -f compose.yaml -f compose.prod.yaml exec -T db psql -U korekto -d korekto_restore -v ON_ERROR_STOP=1 < korekto.sql
+```
+
+To serve the app from the restored copy, set `POSTGRES_DB=korekto_restore` in the stack's
+`.env` and restart it — Compose rebuilds `NUXT_DATABASE_URL` from that value. Do not copy the
+volume directory while Postgres is running. Schema-change workflow, query examples, and the
+password-rotation caveat are documented in [database.md](database.md).
 
 ## 5. Object storage
 
@@ -330,7 +366,46 @@ Internals, page middleware, and error-translation helpers are documented in
   (30 attempts × 5 s) and require `"status":"ok"`. On timeout the run prints the last 100 lines
   of the `app` and `db` logs and fails.
 
-## 8. Build and release pipeline
+## 8. OCR
+
+Text extraction for submission images runs server-side with tesseract.js (`server/utils/ocr/`)
+behind a deterministic `OcrEngine` seam. Teachers trigger a run from the submission panel (the
+"Extract text" button opens the extraction dialog); the endpoints are
+`GET /api/submissions/:submissionId/ocr` (persisted results) and `POST` on the same path (run).
+Both are teacher-only and restricted to the assignment owner; `POST` accepts an optional
+`{"fileIds": […]}` filter. A run downloads every confirmed image file of the submission,
+preprocesses it in memory (EXIF orientation, alpha strip, grayscale, autocontrast, long-edge cap),
+recognizes the text, stores the preprocessed PNG in Object Storage under the deterministic
+`<originalKey>-ocr.png` key — the original object is never overwritten — and upserts one
+`ocr_extractions` row per file; a re-run replaces the row in place. The AI grading pipeline reads
+the newest extraction ([architecture.md](architecture.md), section 4); endpoint and schema details
+live in [api-contracts.md](api-contracts.md) and [data-model.md](data-model.md).
+
+Operational facts:
+
+- **Offline by default.** The Tesseract traineddata for `ces+eng` is committed in the repository
+  (`server/utils/ocr/tessdata/*.traineddata.gz`) and copied into the runtime image by the
+  `Dockerfile`; tesseract.js falls back to its CDN only when the bundled folder is missing or
+  `NUXT_OCR_LANG_PATH` overrides it ([3.2](#32-environment-variables)).
+- **Cache.** tesseract.js writes gunzipped lang data under the system temp directory
+  (`/tmp/korekto-ocr-cache`). The production app container has a read-only root filesystem with
+  `/tmp` as tmpfs, so the cache is ephemeral: it is discarded with the container and never written
+  to the image or the bucket.
+- **Scope.** Confirmed image files only (JPEG, PNG, WebP). PDFs return
+  `409 errors.ocrPdfUnsupported` until the multimodal grading path (#23) covers them.
+- **Failure behavior.** Every failure is a typed error surfaced as a translated API error in the
+  dialog — `409 errors.ocrNoFiles` (no confirmed images in scope), `409 errors.ocrPdfUnsupported`,
+  `400 errors.ocrUnreadable` (stored object unreadable or corrupt), `400 errors.invalidInput`,
+  `500 errors.ocrFailed` (engine failure) — and logged under the `ocr` tag; the app itself keeps
+  running ([Logs](#11-logs)).
+- **When a run fails**, check in order: the error message in the dialog; `ocr` log lines
+  (`OCR extraction stored`, `OCR run finished`, `OCR engine failed` with the cause); that the image
+  ships `server/utils/ocr/tessdata` (an image built without the `Dockerfile` COPY loses it); that
+  `NUXT_OCR_LANGUAGES` matches the bundled data (another language needs its own traineddata); and
+  Object Storage reachability for `errors.ocrUnreadable`
+  ([Troubleshooting](#12-troubleshooting)).
+
+## 9. Build and release pipeline
 
 CI (`.github/workflows/ci.yml`) runs on pushes to `main` and `development` and on every pull
 request, using Node.js 22:
@@ -340,13 +415,15 @@ request, using Node.js 22:
 3. `npm run lint` (ESLint)
 4. `npm run db:check` (destructive-migration guard)
 5. `npm run typecheck`
-6. `npm run test` (Vitest)
-7. `npm run build`
-8. `npm audit --audit-level=critical`
-9. Compose assertions: the production stack contains exactly the `app` and `db` services, the app
-   publishes only container port 3000 on `127.0.0.1`, the production override adds no build
-   section, and the database publishes no ports; the development stack is the isolated project
-   `korekto-dev` publishing only `127.0.0.1:3011`.
+6. Migrate the CI database: `npx drizzle-kit migrate` against a `postgres:18-alpine` service
+   container on `localhost:5432`
+7. `npm run test` (Vitest)
+8. `npm run build` (its postbuild step also prepares and asserts the OCR runtime bundle)
+9. `npm audit --audit-level=critical`
+10. Compose assertions: the production stack contains exactly the `app` and `db` services, the app
+    publishes only container port 3000 on `127.0.0.1`, the production override adds no build
+    section, and the database publishes no ports; the development stack is the isolated project
+    `korekto-dev` publishing only `127.0.0.1:3011`.
 
 A deployment starts only after CI for that branch succeeds (`workflow_run`).
 
@@ -355,11 +432,13 @@ A deployment starts only after CI for that branch succeeds (`workflow_run`).
 - The release job builds multi-arch images (`linux/amd64`, `linux/arm64`) and pushes them to GitHub
   Container Registry as `ghcr.io/plutolabsapps/korekto:<full-commit-sha>`, plus a floating tag:
   `latest` for production, `dev` for the development stack.
-- Every release therefore has an immutable full-SHA tag — this is the release identifier. No Git
-  tags are cut by the pipeline yet; a semantic version tag (`v0.1.0`, matching the `package.json`
-  version) is planned.
+- The runtime image also bundles the committed OCR language data (`server/utils/ocr/tessdata`,
+  copied by the `Dockerfile`), so OCR runs offline in every stack ([OCR](#8-ocr)).
+- Every release therefore has an immutable full-SHA tag — this is the release identifier. Git
+  semantic-version tags are cut manually at the release commit (the `package.json` version `0.1.0`
+  maps to tag `v0.1.0`); the pipeline does not cut them automatically.
 
-## 9. Deployment
+## 10. Deployment
 
 Two stacks run on the same Hetzner server, driven by the same reusable workflow
 `.github/workflows/deploy-stack.yml`:
@@ -369,13 +448,13 @@ Two stacks run on the same Hetzner server, driven by the same reusable workflow
 | Production  | `main`        | `/opt/korekto`     | `korekto`       | `compose.yaml`, `compose.prod.yaml`                     | `127.0.0.1:3000` (`APP_PORT`) | `latest`     |
 | Development | `development` | `/opt/korekto-dev` | `korekto-dev`   | `compose.yaml`, `compose.prod.yaml`, `compose.dev.yaml` | `127.0.0.1:3011` (forced)     | `dev`        |
 
-### 9.1 Server preparation (once)
+### 10.1 Server preparation (once)
 
 Follow [deployment.md](deployment.md) step 1: current Ubuntu LTS, Docker Engine + Compose plugin
 ≥ 2.24.4, `curl`, `tar`, a dedicated `korekto` user in the `docker` group, and `/opt/korekto`.
 `/opt/korekto-dev` and its database volume are created by the first development deployment.
 
-### 9.2 GitHub repository secrets
+### 10.2 GitHub repository secrets
 
 Settings → Secrets and variables → Actions. Both stacks share the `HETZNER_*` and `GHCR_*`
 secrets; the environment files are the only difference:
@@ -395,7 +474,7 @@ secrets; the environment files are the only difference:
 Without `DEV_ENV_FILE`, the **Deploy development** run fails before building. Fingerprint and
 token details are in [deployment.md](deployment.md) step 2.
 
-### 9.3 First production deployment
+### 10.3 First production deployment
 
 1. Merge or push the desired commit into `main` (after CI succeeded).
 2. In **Actions**, wait for **CI** and then **Deploy** to finish. For a run outside the normal
@@ -407,7 +486,7 @@ token details are in [deployment.md](deployment.md) step 2.
    curl -fsS http://127.0.0.1:3000/api/health
    ```
 
-### 9.4 Development stack
+### 10.4 Development stack
 
 Push to `development`, wait for **CI**, then **Deploy development** (or run the workflow
 manually). The stack runs from `/opt/korekto-dev` on port `3011` and publishes `:<full-commit-sha>`
@@ -420,7 +499,7 @@ Note: `workflow_run` triggers always execute the workflow files from the **defau
 `deploy.yml`, `deploy-dev.yml`, and `deploy-stack.yml` must reach `main` before a push to
 `development` deploys anything.
 
-### 9.5 What a deployment does
+### 10.5 What a deployment does
 
 `.github/workflows/deploy-stack.yml` runs three jobs:
 
@@ -440,7 +519,7 @@ Note: `workflow_run` triggers always execute the workflow files from the **defau
 `scripts/remote-deploy.sh` is the current deployment mechanism — it is shipped and executed by
 `deploy-stack.yml` on every release.
 
-### 9.6 Rollback
+### 10.6 Rollback
 
 Find the previous release's full commit SHA in Actions or GHCR, then on the server:
 
@@ -459,7 +538,7 @@ command; the health check is on port `3011`. A later deployment replaces `APP_IM
 migrations added since the previous release are additive. If a release dropped or renamed columns,
 restore a backup taken before it instead ([database.md](database.md#production)).
 
-### 9.7 Rotating secrets
+### 10.7 Rotating secrets
 
 - **Application values:** update `ENV_FILE` (or `DEV_ENV_FILE`); the next deployment replaces that
   stack's `.env` with mode `600`.
@@ -474,7 +553,7 @@ restore a backup taken before it instead ([database.md](database.md#production))
 
 Full commands for each rotation are in [deployment.md](deployment.md) "Rotate secrets".
 
-## 10. Logs
+## 11. Logs
 
 ### Mechanism and levels
 
@@ -515,26 +594,29 @@ rule). Examples from the current code:
   `NUXT_APP_SECRET` startup error.
 - `database`: `Migrations are up to date (N ms).`; `Migrations failed:` with the error;
   `Database is unreachable:` with the error; Postgres notices at `debug` level.
+- `ocr`: `OCR extraction stored` with `{ submissionId, fileId, confidence, characters }`;
+  `OCR run finished` with `{ submissionId, teacherId, files }`; `OCR engine failed` with the cause.
 
-## 11. Troubleshooting
+## 12. Troubleshooting
 
-| Symptom                                                                       | Diagnosis and recovery                                                                                                                                                                                          |
-| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A deploy workflow never starts, no run, no error                              | GitHub only triggers workflows whose files exist on the **default branch** (`main`). Merge `deploy.yml` / `deploy-stack.yml` (and `deploy-dev.yml`) into `main`; check `gh workflow list`.                      |
-| App exits on startup: `NUXT_APP_SECRET must be set to at least 32 characters` | Set `NUXT_APP_SECRET` (`openssl rand -hex 32`) in `.env` or `ENV_FILE` and restart/redeploy. Only the dev server is exempt.                                                                                     |
-| `Migrations failed` in the logs, deployment fails                             | Database unreachable or credentials wrong. Check `docker compose ps` (`db` healthy) and that `NUXT_DATABASE_URL` / `POSTGRES_*` agree. The app exits with code 1 in production; health returns 503 until fixed. |
-| `/api/health` returns 503                                                     | The database is unreachable from the app container: `db` down, wrong password, or wrong network. Inspect `docker compose logs db`.                                                                              |
-| `password authentication failed`                                              | The volume was created with a different password. Locally: `docker compose down -v` (deletes local data). Production: `ALTER USER` first, then update `ENV_FILE` and deploy.                                    |
-| Port already in use                                                           | Identify the owner with `sudo ss -ltnp '( sport = :3000 )'` and `docker ps --filter publish=3000`. Change `APP_PORT` (app) or `DB_PORT` (local database).                                                       |
-| Compose error `Set APP_IMAGE in .env` / `Set POSTGRES_PASSWORD in .env`       | The production override requires both values. Add them to `.env` (local) or the `ENV_FILE` secret.                                                                                                              |
-| Image pull denied                                                             | Check GHCR package permissions, `GHCR_USERNAME`, and that `GHCR_READ_TOKEN` has the `read:packages` scope (an unset `GHCR_READ_TOKEN` falls back to the workflow's own run token).                              |
-| Deploy health-check timeout                                                   | The run prints the last 100 lines of `app` and `db` logs. Look for migration errors; confirm `APP_PORT` in `.env` matches the port the script probes.                                                           |
-| Login works over `http://<ip>` but the cookie is not kept                     | The session cookie is `Secure`; browsers keep it on `localhost` or HTTPS only. Use an SSH tunnel or HTTPS.                                                                                                      |
-| First file operation fails with a storage error                               | One of the five `NUXT_OBJECT_STORAGE_*` variables is missing, blank, or invalid. Startup succeeds (lazy config); the error appears on first use.                                                                |
-| `npm run db:check` fails                                                      | A migration contains a destructive statement. Make it additive, or add `-- allow-destructive: <reason>` at the top of the file and take a backup before deploying.                                              |
-| SSH fingerprint mismatch                                                      | The workflow pins the Ed25519 host key and refuses mismatches. Verify the host identity out of band, then update `HETZNER_HOST_FINGERPRINT`. Never bypass host verification.                                    |
+| Symptom                                                                       | Diagnosis and recovery                                                                                                                                                                                                                                                          |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A deploy workflow never starts, no run, no error                              | GitHub only triggers workflows whose files exist on the **default branch** (`main`). Merge `deploy.yml` / `deploy-stack.yml` (and `deploy-dev.yml`) into `main`; check `gh workflow list`.                                                                                      |
+| App exits on startup: `NUXT_APP_SECRET must be set to at least 32 characters` | Set `NUXT_APP_SECRET` (`openssl rand -hex 32`) in `.env` or `ENV_FILE` and restart/redeploy. Only the dev server is exempt.                                                                                                                                                     |
+| `Migrations failed` in the logs, deployment fails                             | Database unreachable or credentials wrong. Check `docker compose ps` (`db` healthy) and that `NUXT_DATABASE_URL` / `POSTGRES_*` agree. The app exits with code 1 in production; health returns 503 until fixed.                                                                 |
+| `/api/health` returns 503                                                     | The database is unreachable from the app container: `db` down, wrong password, or wrong network. Inspect `docker compose logs db`.                                                                                                                                              |
+| `password authentication failed`                                              | The volume was created with a different password. Locally: `docker compose down -v` (deletes local data). Production: `ALTER USER` first, then update `ENV_FILE` and deploy.                                                                                                    |
+| Port already in use                                                           | Identify the owner with `sudo ss -ltnp '( sport = :3000 )'` and `docker ps --filter publish=3000`. Change `APP_PORT` (app) or `DB_PORT` (local database).                                                                                                                       |
+| Compose error `Set APP_IMAGE in .env` / `Set POSTGRES_PASSWORD in .env`       | The production override requires both values. Add them to `.env` (local) or the `ENV_FILE` secret.                                                                                                                                                                              |
+| Image pull denied                                                             | Check GHCR package permissions, `GHCR_USERNAME`, and that `GHCR_READ_TOKEN` has the `read:packages` scope (an unset `GHCR_READ_TOKEN` falls back to the workflow's own run token).                                                                                              |
+| Deploy health-check timeout                                                   | The run prints the last 100 lines of `app` and `db` logs. Look for migration errors; confirm `APP_PORT` in `.env` matches the port the script probes.                                                                                                                           |
+| Login works over `http://<ip>` but the cookie is not kept                     | The session cookie is `Secure`; browsers keep it on `localhost` or HTTPS only. Use an SSH tunnel or HTTPS.                                                                                                                                                                      |
+| First file operation fails with a storage error                               | One of the five `NUXT_OBJECT_STORAGE_*` variables is missing, blank, or invalid. Startup succeeds (lazy config); the error appears on first use.                                                                                                                                |
+| OCR run fails in the submission dialog                                        | Read the error message (`errors.ocrNoFiles`, `errors.ocrPdfUnsupported`, `errors.ocrUnreadable`, `errors.invalidInput`, `errors.ocrFailed`), then check `ocr`-tagged log lines, the bundled `server/utils/ocr/tessdata` in the image, and `NUXT_OCR_LANGUAGES` ([OCR](#8-ocr)). |
+| `npm run db:check` fails                                                      | A migration contains a destructive statement. Make it additive, or add `-- allow-destructive: <reason>` at the top of the file and take a backup before deploying.                                                                                                              |
+| SSH fingerprint mismatch                                                      | The workflow pins the Ed25519 host key and refuses mismatches. Verify the host identity out of band, then update `HETZNER_HOST_FINGERPRINT`. Never bypass host verification.                                                                                                    |
 
-## 12. Further reading
+## 13. Further reading
 
 | Document                               | Contents                                                                                   |
 | -------------------------------------- | ------------------------------------------------------------------------------------------ |
@@ -545,3 +627,4 @@ rule). Examples from the current code:
 | [database.md](database.md)             | Schema changes, migration rules, configuration, logs, backups                              |
 | [object-storage.md](object-storage.md) | Bucket setup, storage interface, security and operational rules                            |
 | [deployment.md](deployment.md)         | Full Hetzner deployment runbook: server setup, secrets, releases, logs, rollback, rotation |
+| [e2e.md](e2e.md)                       | Playwright end-to-end tests against the dev server; not part of the PR gates               |

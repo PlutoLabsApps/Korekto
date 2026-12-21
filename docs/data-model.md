@@ -252,6 +252,8 @@ Indexes: `(status, next_run_at)`, `(submission_id, created_at)`, and partial uni
 
 Constraints & indexes: `UNIQUE (submission_id, version)`, `UNIQUE (grading_job_id)`, index on `(created_at)`. A run must belong to the same submission as its grading job, enforced by the fenced worker transaction.
 
+> **Implementation note (#15, migration `0006_add_ai_grading`):** prototype grading runs synchronously, so `grading_jobs` and the `grading_job_id` column are deferred to T42; the run table carries every other column above.
+
 #### `ai_criterion_suggestions`
 
 | Column               | Type           | Constraints / Default                                  | Notes                               |

@@ -1,0 +1,117 @@
+import { z } from 'zod'
+import { SUBMISSION_REJECTION_CODES } from './submission-states'
+
+export const AI_PROVIDERS = ['mock', 'google'] as const
+export type AiProviderName = (typeof AI_PROVIDERS)[number]
+
+export const AI_DEFAULT_MODEL = 'gemini-2.5-flash'
+export const AI_PROVIDER_NAME_MAX_LENGTH = 40
+export const AI_MODEL_NAME_MAX_LENGTH = 80
+export const AI_ERROR_CODE_MAX_LENGTH = 64
+export const AI_REJECTION_REASON_MAX_LENGTH = 2000
+
+// Below this confidence a criterion suggestion is stored as uncertain (data model §3.5).
+export const AI_UNCERTAIN_CONFIDENCE_THRESHOLD = 0.7
+// i18n key stored in ai_criterion_suggestions.uncertainty_reason for flagged suggestions.
+export const AI_UNCERTAIN_REASON_KEY = 'ai.lowConfidence'
+
+export const aiProviderSchema = z.enum(AI_PROVIDERS)
+
+export const aiCriterionSuggestionSchema = z.object({
+  criterionId: z.uuid('validation.aiCriterionIdInvalid'),
+  name: z.string('validation.aiCriterionNameInvalid'),
+  maxPoints: z.number('validation.aiScoreInvalid').min(0, 'validation.aiScoreInvalid'),
+  score: z.number('validation.aiScoreInvalid').min(0, 'validation.aiScoreInvalid'),
+  feedback: z.string('validation.aiFeedbackInvalid'),
+  confidence: z
+    .number('validation.aiConfidenceInvalid')
+    .min(0, 'validation.aiConfidenceInvalid')
+    .max(1, 'validation.aiConfidenceInvalid'),
+})
+
+export const aiGradingResultSchema = z
+  .object({
+    provider: z.string('validation.aiProviderInvalid').min(1, 'validation.aiProviderInvalid'),
+    model: z.string('validation.aiModelInvalid').min(1, 'validation.aiModelInvalid'),
+    recognizedText: z.string('validation.aiRecognizedTextInvalid').nullable(),
+    overallFeedback: z.string('validation.aiFeedbackInvalid'),
+    criteria: z.array(aiCriterionSuggestionSchema),
+    createdAt: z.iso.datetime('validation.aiCreatedAtInvalid'),
+    usage: z
+      .object({
+        promptTokens: z
+          .number('validation.aiUsageInvalid')
+          .int('validation.aiUsageInvalid')
+          .min(0, 'validation.aiUsageInvalid'),
+        completionTokens: z
+          .number('validation.aiUsageInvalid')
+          .int('validation.aiUsageInvalid')
+          .min(0, 'validation.aiUsageInvalid'),
+      })
+      .optional(),
+  })
+  .superRefine((result, ctx) => {
+    result.criteria.forEach((criterion, index) => {
+      if (criterion.score > criterion.maxPoints) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'validation.aiScoreExceedsCriterion',
+          path: ['criteria', index],
+        })
+      }
+    })
+  })
+
+export const approveCriterionScoreSchema = z.object({
+  criterionId: z.uuid('validation.aiCriterionIdInvalid'),
+  score: z.number('validation.aiScoreInvalid').min(0, 'validation.aiScoreInvalid'),
+})
+
+// An empty or absent criteria list makes approval validate the latest successful run.
+export const approveSubmissionSchema = z.object({
+  criteria: z.array(approveCriterionScoreSchema).optional(),
+})
+
+export const rejectSubmissionSchema = z.object({
+  code: z.enum(SUBMISSION_REJECTION_CODES, 'validation.aiRejectionCodeInvalid'),
+  reason: z
+    .string('validation.aiRejectionReasonRequired')
+    .trim()
+    .min(1, 'validation.aiRejectionReasonRequired')
+    .max(AI_REJECTION_REASON_MAX_LENGTH, 'validation.aiRejectionReasonMax'),
+})
+
+export type AiCriterionSuggestionOutput = z.infer<typeof aiCriterionSuggestionSchema>
+export type AiGradingResultOutput = z.infer<typeof aiGradingResultSchema>
+export type ApproveSubmissionInput = z.infer<typeof approveSubmissionSchema>
+export type RejectSubmissionInput = z.infer<typeof rejectSubmissionSchema>
+
+export interface AiRunCriterionDto {
+  criterionId: string
+  name: string
+  maxPoints: number
+  score: number
+  feedback: string
+  uncertain: boolean
+  uncertaintyReason: string | null
+}
+
+// Wire shape of ai_grading_runs with nested suggestions (data model §3.5);
+// shared by the server dto helpers and the review UI.
+export interface AiRunDto {
+  id: string
+  submissionId: string
+  version: number
+  provider: string
+  model: string
+  status: 'succeeded' | 'failed'
+  recognizedText: string
+  overallFeedback: string
+  promptTokens: number
+  completionTokens: number
+  estimatedCostCents: number
+  latencyMs: number | null
+  errorCode: string | null
+  createdAt: string
+  criteria: AiRunCriterionDto[]
+}

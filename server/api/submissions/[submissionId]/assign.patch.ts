@@ -63,7 +63,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 409, message: 'errors.invalidStateTransition' })
   }
 
-  // enqueueGrading joins the grading_jobs insertion in #15 (migration 0005).
+  // enqueueGrading joins the grading_jobs insertion in #15 (migration 0006).
   useLogger('submissions').info('Submission assigned', {
     submissionId: updated.id,
     assignmentId: updated.assignmentId,

@@ -114,9 +114,17 @@ describe('database utils', () => {
       expect(isUniqueViolation(queryError)).toBe(true)
     })
 
+    it('detects a 23505 code nested three levels deep', () => {
+      const driverError = Object.assign(new Error('duplicate key value'), { code: '23505' })
+      const nested = new Error('outer', { cause: new Error('mid', { cause: driverError }) })
+
+      expect(isUniqueViolation(nested)).toBe(true)
+    })
+
     it('returns false for other codes and malformed input', () => {
       expect(isUniqueViolation(Object.assign(new Error('fk'), { code: '23503' }))).toBe(false)
       expect(isUniqueViolation(new Error('outer', { cause: new Error('inner') }))).toBe(false)
+      expect(isUniqueViolation('23505')).toBe(false)
       expect(isUniqueViolation(undefined)).toBe(false)
       expect(isUniqueViolation(null)).toBe(false)
     })

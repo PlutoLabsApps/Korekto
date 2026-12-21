@@ -1,0 +1,200 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { eq } from 'drizzle-orm'
+import rejectHandler from '../../../server/api/submissions/[submissionId]/reject.post'
+import { submissions } from '../../../server/db/schema'
+import { closeDb, useDb } from '../../../server/utils/db'
+import {
+  callJson,
+  cleanupSubmissionFixture,
+  clearAssignmentSubmissions,
+  createStorageStub,
+  seedSubmissionFixture,
+  type StorageStub,
+  type SubmissionFixture,
+} from '../submissions/helpers'
+import { seedAiCriteria, seedAiSubmission, type AiFixtureCriteria } from './helpers'
+
+const { getUserSession, clearUserSession } = vi.hoisted(() => ({
+  getUserSession: vi.fn(),
+  clearUserSession: vi.fn(),
+}))
+const storageStub: StorageStub = createStorageStub()
+
+vi.mock('../../../server/utils/object-storage', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useObjectStorage: () => storageStub.storage,
+}))
+vi.mock('../../../server/utils/logger', () => ({
+  useLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }),
+}))
+vi.stubGlobal('getUserSession', getUserSession)
+vi.stubGlobal('clearUserSession', clearUserSession)
+
+let fixture: SubmissionFixture
+let criteria: AiFixtureCriteria
+
+function asTeacher() {
+  getUserSession.mockResolvedValue({
+    user: {
+      id: fixture.teacher.id,
+      name: fixture.teacher.name,
+      email: fixture.teacher.email,
+      role: 'teacher',
+    },
+    secure: { sessionVersion: 1 },
+  })
+}
+function asGuest() {
+  getUserSession.mockResolvedValue({})
+}
+function asStudent() {
+  getUserSession.mockResolvedValue({
+    user: {
+      id: fixture.student.id,
+      name: fixture.student.name,
+      email: fixture.student.email,
+      role: 'student',
+    },
+    secure: { sessionVersion: 1 },
+  })
+}
+function asOtherTeacher() {
+  getUserSession.mockResolvedValue({
+    user: {
+      id: fixture.otherTeacher.id,
+      name: fixture.otherTeacher.name,
+      email: fixture.otherTeacher.email,
+      role: 'teacher',
+    },
+    secure: { sessionVersion: 1 },
+  })
+}
+
+const params = (submissionId: string) => ({ params: { submissionId } })
+
+async function rejection(submissionId: string, body: unknown = {}) {
+  return callJson(rejectHandler, body, params(submissionId))
+}
+
+beforeAll(async () => {
+  fixture = await seedSubmissionFixture()
+  criteria = await seedAiCriteria(fixture.assignment.id)
+})
+afterAll(async () => {
+  await cleanupSubmissionFixture(fixture)
+  await closeDb()
+})
+beforeEach(async () => {
+  storageStub.objects.clear()
+  await clearAssignmentSubmissions(fixture.assignment.id)
+})
+
+describe('POST /api/submissions/:submissionId/reject', () => {
+  it('rejects a needs_review submission with code and reason', async () => {
+    asTeacher()
+    const seeded = await seedAiSubmission({
+      assignmentId: fixture.assignment.id,
+      uploadedById: fixture.teacher.id,
+      status: 'needs_review',
+      criteria,
+      storage: storageStub,
+    })
+
+    const response = await rejection(seeded.submissionId, {
+      code: 'file_quality',
+      reason: 'Skan je nečitelný.',
+    })
+    expect(response.status).toBe(200)
+    expect(response.body.submission).toMatchObject({
+      id: seeded.submissionId,
+      status: 'rejected',
+      rejectionCode: 'file_quality',
+      rejectionReason: 'Skan je nečitelný.',
+    })
+
+    const row = await useDb().query.submissions.findFirst({
+      where: eq(submissions.id, seeded.submissionId),
+    })
+    expect(row?.rejectionCode).toBe('file_quality')
+  })
+
+  it('rejects an approved submission', async () => {
+    asTeacher()
+    const seeded = await seedAiSubmission({
+      assignmentId: fixture.assignment.id,
+      uploadedById: fixture.teacher.id,
+      status: 'approved',
+      criteria,
+      storage: storageStub,
+    })
+
+    const response = await rejection(seeded.submissionId, {
+      code: 'evaluation',
+      reason: 'Přeškrtáno po kontrole.',
+    })
+    expect(response.status).toBe(200)
+    expect(response.body.submission.status).toBe('rejected')
+  })
+
+  it('returns 409 from uploaded', async () => {
+    asTeacher()
+    const seeded = await seedAiSubmission({
+      assignmentId: fixture.assignment.id,
+      uploadedById: fixture.teacher.id,
+      criteria,
+      storage: storageStub,
+    })
+
+    const response = await rejection(seeded.submissionId, {
+      code: 'wrong_assignment',
+      reason: 'Jinak zadání.',
+    })
+    expect(response.status).toBe(409)
+    expect(response.body.message).toBe('errors.invalidStateTransition')
+  })
+
+  it('validates code and reason', async () => {
+    asTeacher()
+    const seeded = await seedAiSubmission({
+      assignmentId: fixture.assignment.id,
+      uploadedById: fixture.teacher.id,
+      status: 'needs_review',
+      criteria,
+      storage: storageStub,
+    })
+
+    const invalid = await rejection(seeded.submissionId, { code: 'nope', reason: '  ' })
+    expect(invalid.status).toBe(400)
+    expect(invalid.body).toMatchObject({
+      message: 'errors.invalidInput',
+      data: {
+        fieldErrors: {
+          code: ['validation.aiRejectionCodeInvalid'],
+          reason: ['validation.aiRejectionReasonRequired'],
+        },
+      },
+    })
+
+    const missing = await rejection(seeded.submissionId, { code: 'evaluation' })
+    expect(missing.status).toBe(400)
+  })
+
+  it('enforces the teacher role matrix', async () => {
+    const seeded = await seedAiSubmission({
+      assignmentId: fixture.assignment.id,
+      uploadedById: fixture.teacher.id,
+      status: 'needs_review',
+      criteria,
+      storage: storageStub,
+    })
+
+    asGuest()
+    expect(await rejection(seeded.submissionId)).toMatchObject({ status: 401 })
+
+    asStudent()
+    expect(await rejection(seeded.submissionId)).toMatchObject({ status: 403 })
+
+    asOtherTeacher()
+    expect(await rejection(seeded.submissionId)).toMatchObject({ status: 404 })
+  })
+})

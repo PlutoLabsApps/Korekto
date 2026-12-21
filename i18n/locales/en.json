@@ -55,7 +55,24 @@
     "submissionListLimitMax": "Page size can be at most {listLimitMax}.",
     "submissionBatchMax": "At most {maxBatchFiles} files can be uploaded at once.",
     "submissionCursorInvalid": "Invalid pagination cursor.",
-    "submissionFileSizeMax": "The file exceeds the maximum size of {maxFileSizeBytes} bytes."
+    "submissionFileSizeMax": "The file exceeds the maximum size of {maxFileSizeBytes} bytes.",
+    "aiCriterionIdInvalid": "Invalid criterion id.",
+    "aiCriterionNameInvalid": "Invalid criterion name.",
+    "aiScoreInvalid": "Invalid point score.",
+    "aiFeedbackInvalid": "Invalid feedback text.",
+    "aiConfidenceInvalid": "Invalid confidence value.",
+    "aiScoreExceedsCriterion": "The score exceeds the criterion maximum.",
+    "aiTotalExceedsMax": "The total points exceed the assignment maximum.",
+    "aiUnknownCriterion": "The criterion does not belong to the assignment.",
+    "aiProviderInvalid": "Invalid AI provider.",
+    "aiModelInvalid": "Invalid AI model.",
+    "aiRecognizedTextInvalid": "Invalid recognized text.",
+    "aiCreatedAtInvalid": "Invalid creation timestamp.",
+    "aiUsageInvalid": "Invalid token usage.",
+    "aiNoConfirmedFiles": "The submission has no confirmed file.",
+    "aiRejectionCodeInvalid": "Invalid rejection code.",
+    "aiRejectionReasonRequired": "Enter the rejection reason.",
+    "aiRejectionReasonMax": "The rejection reason is too long."
   },
   "errors": {
     "invalidInput": "Invalid input.",
@@ -69,11 +86,17 @@
     "unexpected": "Something went wrong. Please try again.",
     "notFound": "Not found.",
     "invalidStateTransition": "Invalid state transition.",
+    "criteriaLocked": "The rubric of this assignment is already referenced by AI grading suggestions. Create a new assignment for changed grading semantics.",
     "fileTooLarge": "The file exceeds the maximum size of {maxFileSizeBytes} bytes.",
     "ocrUnreadable": "The image could not be read. Please upload a sharper photo or scan.",
     "ocrFailed": "Text recognition failed. Please try again.",
     "ocrPdfUnsupported": "PDF is not supported yet — upload the pages as images.",
-    "ocrNoFiles": "The submission has no confirmed images to extract text from."
+    "ocrNoFiles": "The submission has no confirmed images to extract text from.",
+    "aiProviderConfig": "The AI provider is not configured.",
+    "aiTimeout": "AI grading timed out.",
+    "aiQuotaExceeded": "The AI quota was exceeded.",
+    "aiProviderFailed": "The AI provider request failed.",
+    "aiInvalidOutput": "The AI provider returned an unreadable result."
   },
   "nav": {
     "login": "Log in",
@@ -343,7 +366,17 @@
     },
     "type": "Type",
     "kindTest": "Test",
-    "kindHomework": "Homework"
+    "kindHomework": "Homework",
+    "approve": "Approve",
+    "approveConfirmTitle": "Approve the result?",
+    "approveConfirmBody": "The AI suggestion and its proposed points are approved and the submission moves to Approved.",
+    "approveConfirmSubmit": "Approve result",
+    "rejectDialogTitle": "Reject the submission",
+    "rejectCode": "Rejection reason",
+    "rejectReason": "Description for the student",
+    "rejectSubmit": "Reject",
+    "approvedBanner": "The result was approved.",
+    "rejectedBanner": "The submission was rejected."
   },
   "student": {
     "greeting": "Hello, {name}",
@@ -413,5 +446,23 @@
     "title": "Dashboard",
     "greeting": "Hello, {name}.",
     "role": "Your role: {role}"
+  },
+  "ai": {
+    "uncertain": "Uncertain",
+    "confident": "Confident",
+    "lowConfidence": "The model flagged this suggestion as uncertain.",
+    "recognizedText": "Recognized text",
+    "overallFeedback": "Overall AI feedback",
+    "criteria": "Criterion score suggestions",
+    "runVersion": "Run {version}",
+    "empty": "AI grading has not run for this submission yet.",
+    "grade": "Run AI grading",
+    "reGrade": "Re-run AI grading",
+    "gradeSuccess": "AI grading finished."
+  },
+  "rejectionCode": {
+    "file_quality": "File quality",
+    "wrong_assignment": "Wrong assignment",
+    "evaluation": "Evaluation"
   }
 }
