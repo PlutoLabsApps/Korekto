@@ -115,8 +115,9 @@ jobs:
           tags: |
             ${{ env.image_name }}:${{ steps.release.outputs.sha }}
             ${{ env.image_name }}:${{ inputs.moving_tag }}
+          # Read-only gha cache: export reservations are denied on workflow_run tokens
+          # ("cache write denied: token has no writable scopes") and fail the build.
           cache-from: type=gha
-          cache-to: type=gha,mode=max
 
   deploy:
     needs: build
