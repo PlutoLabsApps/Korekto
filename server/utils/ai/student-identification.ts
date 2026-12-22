@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, ne } from 'drizzle-orm'
+import { and, desc, eq, isNull, ne } from 'drizzle-orm'
 import { createError } from 'h3'
 import { z } from 'zod'
 import {
@@ -7,15 +7,13 @@ import {
   pendingStudents,
   submissions,
   users,
-  type AiStudentIdentification,
   type PendingStudent,
 } from '../../db/schema'
 import { isActiveMember } from '../assignments'
-import { useDb } from '../db'
+import { isUniqueViolation, useDb } from '../db'
 import { useLogger } from '../logger'
 import { loadSubmissionOcr } from '../ocr/service'
 import { loadSubmissionContext } from '../submissions'
-import { isUniqueViolation } from '../db'
 
 export const STUDENT_IDENTIFICATION_AUTO_ASSIGN_THRESHOLD = 0.85
 export const STUDENT_IDENTIFICATION_STANDALONE_NAME_CONFIDENCE_FACTOR = 0.8
@@ -24,9 +22,7 @@ export const resolveStudentIdentificationSchema = z.object({
   studentId: z.uuid('validation.submissionStudentIdInvalid'),
 })
 
-export type ResolveStudentIdentificationInput = z.infer<
-  typeof resolveStudentIdentificationSchema
->
+export type ResolveStudentIdentificationInput = z.infer<typeof resolveStudentIdentificationSchema>
 
 export type StudentIdentificationDecision =
   | 'auto_assigned'
@@ -70,11 +66,7 @@ export interface StudentIdentificationDetail {
 
 export interface StudentIdentificationOutcome {
   decision:
-    | StudentIdentificationDecision
-    | 'already_assigned'
-    | 'no_source'
-    | 'invalid_state'
-    | 'not_found'
+    StudentIdentificationDecision | 'already_assigned' | 'no_source' | 'invalid_state' | 'not_found'
   studentId?: string
   matchedStudentId?: string
   pendingStudentId?: string
@@ -101,7 +93,10 @@ export function normalizeStudentName(value: string): string {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
-  return stripped.replace(/[^a-z0-9]+/g, ' ').trim().replace(/\s+/g, ' ')
+  return stripped
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .replace(/\s+/g, ' ')
 }
 
 function isPersonNameCandidate(value: string): boolean {
@@ -117,7 +112,9 @@ export function extractStudentNameFromOcr(
   const firstPage = files
     .slice()
     .sort((a, b) => a.pageOrder - b.pageOrder)
-    .find((file) => file.pageOrder === files.reduce((min, f) => Math.min(min, f.pageOrder), Infinity))
+    .find(
+      (file) => file.pageOrder === files.reduce((min, f) => Math.min(min, f.pageOrder), Infinity),
+    )
   if (!firstPage) return null
   const lines = firstPage.text.split(/\r?\n/).slice(0, 15)
   for (const line of lines) {
@@ -132,7 +129,8 @@ export function extractStudentNameFromOcr(
     if (isPersonNameCandidate(line.trim())) {
       return {
         name: line.trim(),
-        confidence: (firstPage.confidence / 100) * STUDENT_IDENTIFICATION_STANDALONE_NAME_CONFIDENCE_FACTOR,
+        confidence:
+          (firstPage.confidence / 100) * STUDENT_IDENTIFICATION_STANDALONE_NAME_CONFIDENCE_FACTOR,
       }
     }
   }
@@ -266,7 +264,11 @@ export async function identifySubmissionStudent(
   const match = matchStudentName(normalized, members)
 
   if (match.kind === 'none') {
-    const pending = await createOrReusePendingStudent(submissionId, context.assignment.classId, extraction)
+    const pending = await createOrReusePendingStudent(
+      submissionId,
+      context.assignment.classId,
+      extraction,
+    )
     await recordIdentification({
       submissionId,
       classId: context.assignment.classId,
@@ -289,7 +291,11 @@ export async function identifySubmissionStudent(
     }
   }
 
-  if (match.candidates.length !== 1 || match.kind !== 'exact' || extraction.confidence < STUDENT_IDENTIFICATION_AUTO_ASSIGN_THRESHOLD) {
+  if (
+    match.candidates.length !== 1 ||
+    match.kind !== 'exact' ||
+    extraction.confidence < STUDENT_IDENTIFICATION_AUTO_ASSIGN_THRESHOLD
+  ) {
     await recordIdentification({
       submissionId,
       classId: context.assignment.classId,
@@ -306,7 +312,9 @@ export async function identifySubmissionStudent(
     })
     return {
       decision: 'needs_confirmation',
-      matchedStudentId: match.candidates.length === 1 ? match.candidates[0]!.id : null,
+      ...(match.candidates.length === 1
+        ? { matchedStudentId: match.candidates[0]!.id }
+        : {}),
       extractedName: extraction.name,
       confidence: extraction.confidence,
     }
@@ -325,7 +333,12 @@ export async function identifySubmissionStudent(
       actorId: options.actorId,
       confidence: auditConfidence(extraction.confidence),
     })
-    return { decision: 'needs_confirmation', matchedStudentId: target.id, extractedName: extraction.name, confidence: extraction.confidence }
+    return {
+      decision: 'needs_confirmation',
+      matchedStudentId: target.id,
+      extractedName: extraction.name,
+      confidence: extraction.confidence,
+    }
   }
   await recordIdentification({
     submissionId,
@@ -341,7 +354,13 @@ export async function identifySubmissionStudent(
     submissionId,
     studentId: target.id,
   })
-  return { decision: 'auto_assigned', studentId: target.id, matchedStudentId: target.id, extractedName: extraction.name, confidence: extraction.confidence }
+  return {
+    decision: 'auto_assigned',
+    studentId: target.id,
+    matchedStudentId: target.id,
+    extractedName: extraction.name,
+    confidence: extraction.confidence,
+  }
 }
 
 async function createOrReusePendingStudent(
@@ -384,7 +403,11 @@ async function attemptAutoAssign(
   try {
     const result = await useDb().transaction(async (tx) => {
       const [locked] = await tx
-        .select({ id: submissions.id, studentId: submissions.studentId, assignmentId: submissions.assignmentId })
+        .select({
+          id: submissions.id,
+          studentId: submissions.studentId,
+          assignmentId: submissions.assignmentId,
+        })
         .from(submissions)
         .where(and(eq(submissions.id, submissionId), isNull(submissions.deletedAt)))
         .for('update')
@@ -464,7 +487,11 @@ export async function resolveStudentIdentification(
 
   await useDb().transaction(async (tx) => {
     const [locked] = await tx
-      .select({ id: submissions.id, studentId: submissions.studentId, assignmentId: submissions.assignmentId })
+      .select({
+        id: submissions.id,
+        studentId: submissions.studentId,
+        assignmentId: submissions.assignmentId,
+      })
       .from(submissions)
       .where(and(eq(submissions.id, submissionId), isNull(submissions.deletedAt)))
       .for('update')

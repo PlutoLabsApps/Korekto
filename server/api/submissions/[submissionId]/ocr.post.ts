@@ -54,7 +54,12 @@ export default defineEventHandler(async (event) => {
         ) {
           const detail = await loadStudentIdentificationDetail(submissionId)
           if (detail) {
-            return { submissionId, files, identification: detail.identification, pending: detail.pending }
+            return {
+              submissionId,
+              files,
+              identification: detail.identification,
+              pending: detail.pending,
+            }
           }
         }
       } catch (error) {

@@ -3,6 +3,7 @@ import { ScanText } from '@lucide/vue'
 import type { OcrExtractionFileDto, SubmissionOcrResponse } from '~/types/ocr'
 import KButton from '../ui/KButton.vue'
 import KDialog from '../ui/KDialog.vue'
+import StudentIdentificationPanel from './StudentIdentificationPanel.vue'
 
 const props = defineProps<{
   open: boolean
@@ -11,6 +12,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   close: []
+  done: []
 }>()
 
 const { t, locale } = useI18n()
@@ -20,6 +22,7 @@ const files = ref<OcrExtractionFileDto[]>([])
 const loading = ref(false)
 const pending = ref(false)
 const formError = ref<string | null>(null)
+const identificationRun = ref(0)
 
 async function loadExtractions() {
   loading.value = true
@@ -53,6 +56,8 @@ async function runOcr() {
       body: {},
     })
     files.value = data.files
+    identificationRun.value += 1
+    emit('done')
   } catch (error) {
     formError.value = fromFetchError(error).formError
   } finally {
@@ -104,6 +109,11 @@ function formatTimestamp(value: string): string {
           data-ocr-text
           >{{ file.text }}</pre>
       </article>
+      <StudentIdentificationPanel
+        :key="`identification-${identificationRun}`"
+        :submission-id="props.submissionId"
+        @resolved="emit('done')"
+      />
       <p v-if="formError" class="text-tiny text-status-danger" data-ocr-error>
         {{ formError }}
       </p>

@@ -11,6 +11,7 @@ import KChip from '../ui/KChip.vue'
 import KDialog from '../ui/KDialog.vue'
 import KField from '../ui/KField.vue'
 import KSelect from '../ui/KSelect.vue'
+import StudentIdentificationPanel from './StudentIdentificationPanel.vue'
 
 const props = defineProps<{
   run: AiRunDto | null
@@ -104,6 +105,12 @@ function submitReject() {
       />
       <p class="text-small text-text-secondary">{{ t('teacher.aiNotice') }}</p>
     </div>
+
+    <StudentIdentificationPanel
+      v-if="props.run"
+      :key="props.run.id"
+      :submission-id="props.run.submissionId"
+    />
 
     <p
       v-if="props.actionError"
