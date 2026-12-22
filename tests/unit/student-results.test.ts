@@ -8,9 +8,10 @@ const SUBMISSION_ID = '11111111-1111-4111-8111-111111111111'
 
 const { api } = vi.hoisted(() => ({
   api: {
-    listMode: 'list' as 'list' | 'empty' | 'error',
+    listMode: 'list' as 'list' | 'empty' | 'error' | 'paginated' | 'page2-error',
     detailMode: 'detail' as 'detail' | 'appeal' | 'not-found',
     appealCalls: [] as unknown[],
+    listCalls: 0,
   },
 }))
 
@@ -57,12 +58,44 @@ registerEndpoint(`/api/student/results/${SUBMISSION_ID}`, {
 registerEndpoint('/api/student/results', {
   method: 'GET',
   handler: () => {
-    if (api.listMode === 'error') {
+    if (api.listMode === 'error' || (api.listMode === 'page2-error' && api.listCalls > 0)) {
       throw createError({ statusCode: 500, message: 'errors.unexpected' })
     }
     if (api.listMode === 'empty') {
       return { items: [], nextCursor: null }
     }
+    if (api.listMode === 'paginated' || api.listMode === 'page2-error') {
+      if (api.listCalls > 0) {
+        return {
+          items: [
+            {
+              submissionId: '22222222-2222-4222-8222-222222222222',
+              title: 'Kvadratické rovnice',
+              totalPoints: 4,
+              maxPoints: 10,
+              publishedAt: '2025-01-01T00:00:00.000Z',
+              publicationVersion: 1,
+            },
+          ],
+          nextCursor: null,
+        }
+      }
+      api.listCalls += 1
+      return {
+        items: [
+          {
+            submissionId: SUBMISSION_ID,
+            title: 'Pythagorova věta',
+            totalPoints: 16,
+            maxPoints: 20,
+            publishedAt: '2026-03-13T09:41:00.000Z',
+            publicationVersion: 1,
+          },
+        ],
+        nextCursor: 'cursor-1',
+      }
+    }
+    api.listCalls += 1
     return {
       items: [
         {
@@ -94,6 +127,7 @@ beforeEach(async () => {
   api.listMode = 'list'
   api.detailMode = 'detail'
   api.appealCalls = []
+  api.listCalls = 0
 })
 
 describe('student results list', () => {
@@ -112,6 +146,38 @@ describe('student results list', () => {
 
     expect(wrapper.get('main').text()).toContain('Zatím žádné zveřejněné výsledky')
     expect(wrapper.get('a[href="/join"]').text()).toContain('Připojit se k třídě')
+  })
+
+  it('loads the next page on load-more', async () => {
+    api.listMode = 'paginated'
+    const wrapper = await mountSuspended(StudentPage)
+
+    expect(wrapper.text()).toContain('Pythagorova věta')
+    const loadMore = wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Načíst další výsledky'))
+    expect(loadMore).toBeTruthy()
+    await loadMore!.trigger('click')
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain('Kvadratické rovnice')
+    })
+  })
+
+  it('keeps loaded results and shows an inline error when load-more fails', async () => {
+    api.listMode = 'page2-error'
+    const wrapper = await mountSuspended(StudentPage)
+
+    expect(wrapper.text()).toContain('Pythagorova věta')
+    const loadMore = wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Načíst další výsledky'))
+    expect(loadMore).toBeTruthy()
+    await loadMore!.trigger('click')
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain('Další výsledky se nepodařilo načíst')
+    })
+    expect(wrapper.text()).toContain('Pythagorova věta')
+    expect(wrapper.findAll('button').find((b) => b.text().includes('Zkuste to znovu'))).toBeTruthy()
   })
 
   it('shows an error state and recovers on retry', async () => {

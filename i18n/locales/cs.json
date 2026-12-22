@@ -475,7 +475,9 @@
     },
     "appealStatusNote": "Pro tento výsledek už je námitka podána.",
     "appealReasonRequired": "Uveďte důvod námitky.",
-    "loadMore": "Načíst další výsledky"
+    "loadMore": "Načíst další výsledky",
+    "loadMoreErrorTitle": "Další výsledky se nepodařilo načíst",
+    "loadMoreErrorText": "Při načítání dalších výsledků došlo k chybě. Již načtené výsledky zůstávají k dispozici."
   },
   "submissionStatus": {
     "uploaded": "Nahráno",

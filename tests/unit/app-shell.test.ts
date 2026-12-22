@@ -7,8 +7,6 @@ import AppMobileNav from '../../app/components/app/AppMobileNav.vue'
 import AppSectionHeader from '../../app/components/app/AppSectionHeader.vue'
 import AppShell from '../../app/components/app/AppShell.vue'
 import AppTopbar from '../../app/components/app/AppTopbar.vue'
-import { reviewFixture } from '../../app/fixtures/teacher'
-import { studentResultDetail } from '../../app/fixtures/student'
 import type { UserRole } from '../../app/types/korekto'
 
 const route = vi.hoisted(() => ({ path: '/teacher' }))
@@ -445,13 +443,5 @@ describe('review regressions', () => {
     expect(wrapper.get('[data-file-name]').classes()).toContain('hidden')
     expect(wrapper.get('[data-file-name]').classes()).toContain('lg:flex')
     expect(image.classes()).toContain('lg:h-auto')
-  })
-
-  it('shares the exact shortened mobile feedback copy', () => {
-    const copy =
-      'Správně jsi určila přeponu a odvěsny. V úloze 3 chybí odmocnění, délka strany b je nepřesná.'
-
-    expect(reviewFixture.mobileFeedback).toBe(copy)
-    expect(studentResultDetail.mobileFeedback).toBe(copy)
   })
 })

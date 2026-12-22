@@ -21,6 +21,7 @@ interface ResultPage {
 const results = ref<StudentResultSummary[]>([])
 const nextCursor = ref<string | null>(null)
 const loadError = ref(false)
+const loadMoreError = ref(false)
 const loadingMore = ref(false)
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -63,8 +64,12 @@ function parseResultPage(payload: unknown): ResultPage | null {
 }
 
 async function loadResults(cursor: string | null, append: boolean): Promise<void> {
-  if (cursor) loadingMore.value = true
-  else loadError.value = false
+  if (append) {
+    loadingMore.value = true
+    loadMoreError.value = false
+  } else {
+    loadError.value = false
+  }
   try {
     const headers = useRequestHeaders(['cookie'])
     const payload = await $fetch<unknown>('/api/student/results', {
@@ -73,18 +78,22 @@ async function loadResults(cursor: string | null, append: boolean): Promise<void
     })
     const page = parseResultPage(payload)
     if (!page) {
-      loadError.value = true
+      if (append) loadMoreError.value = true
+      else loadError.value = true
       return
     }
     if (append) {
       results.value = [...results.value, ...page.items]
+      nextCursor.value = page.nextCursor
+      loadMoreError.value = false
     } else {
       results.value = page.items
+      nextCursor.value = page.nextCursor
+      loadError.value = false
     }
-    nextCursor.value = page.nextCursor
-    loadError.value = false
   } catch {
-    loadError.value = true
+    if (append) loadMoreError.value = true
+    else loadError.value = true
   } finally {
     loadingMore.value = false
   }
@@ -132,7 +141,26 @@ await loadResults(null, false)
       <ResultCard v-for="result in results" :key="result.id" :result="result" />
     </div>
 
-    <div v-if="results.length > 0 && nextCursor" class="mt-8 text-center">
+    <div
+      v-if="loadMoreError && results.length > 0"
+      class="mt-8 rounded-2xl border border-status-danger bg-status-danger-bg p-6"
+    >
+      <h2 class="text-lg font-semibold text-status-danger">
+        {{ t('student.loadMoreErrorTitle') }}
+      </h2>
+      <p class="mt-2 text-sm text-status-danger">{{ t('student.loadMoreErrorText') }}</p>
+      <button
+        v-if="nextCursor"
+        type="button"
+        class="mt-4 rounded-lg bg-status-danger px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60"
+        :disabled="loadingMore"
+        @click="loadResults(nextCursor, true)"
+      >
+        {{ t('student.errorRetry') }}
+      </button>
+    </div>
+
+    <div v-if="results.length > 0 && nextCursor && !loadMoreError" class="mt-8 text-center">
       <button
         type="button"
         class="rounded-lg border border-border-default bg-surface-primary px-4 py-2 text-sm font-semibold text-text-primary hover:border-status-danger disabled:opacity-60"

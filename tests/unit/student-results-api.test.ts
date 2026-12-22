@@ -136,8 +136,40 @@ beforeAll(async () => {
     feedback: 'Zkouška doplněna.',
   })
 
-  // Expose the seeded submission id for the tests below.
+  // A second published submission for the same student, on a different
+  // assignment, with an older publication date: it must surface only on the
+  // second page of a cursor-paginated list.
+  const [secondSubmission] = await db
+    .insert(submissions)
+    .values({
+      assignmentId: fixture.archivedAssignment.id,
+      studentId: fixture.student.id,
+      uploadedById: fixture.teacher.id,
+      status: 'published',
+      publishedAt: new Date('2025-01-01T00:00:00Z'),
+      publicationVersion: 1,
+    })
+    .returning()
+  if (!secondSubmission) throw new Error('failed to seed second published submission')
+
+  const [secondSnapshot] = await db
+    .insert(publishedEvaluations)
+    .values({
+      submissionId: secondSubmission.id,
+      publicationVersion: 1,
+      totalPoints: 4,
+      maxPoints: 10,
+      overallFeedback: 'Starší zveřejněný výsledek.',
+      publishedById: fixture.teacher.id,
+      publishedAt: new Date('2025-01-01T00:00:00Z'),
+    })
+    .returning()
+  if (!secondSnapshot) throw new Error('failed to seed second published evaluation')
+
+  // Expose the seeded submission ids for the tests below.
   ;(fixture as unknown as { publishedSubmissionId: string }).publishedSubmissionId = submission.id
+  ;(fixture as unknown as { secondPublishedSubmissionId: string }).secondPublishedSubmissionId =
+    secondSubmission.id
 })
 
 afterAll(async () => {
@@ -158,18 +190,56 @@ describe('GET /api/student/results', () => {
     asStudent()
     const response = await callJson(studentResultsGet, undefined, { method: 'GET' })
     expect(response.status).toBe(200)
-    expect(response.body).toMatchObject({
-      items: [
-        {
-          submissionId: (fixture as unknown as { publishedSubmissionId: string })
-            .publishedSubmissionId,
-          title: 'Lineární rovnice',
-          totalPoints: 9,
-          maxPoints: 10,
-          publicationVersion: 2,
-        },
-      ],
+    expect(response.body.items).toHaveLength(2)
+    expect(response.body.items[0]).toMatchObject({
+      submissionId: (fixture as unknown as { publishedSubmissionId: string }).publishedSubmissionId,
+      title: 'Lineární rovnice',
+      totalPoints: 9,
+      maxPoints: 10,
+      publicationVersion: 2,
     })
+    expect(response.body.items[1]).toMatchObject({
+      submissionId: (fixture as unknown as { secondPublishedSubmissionId: string })
+        .secondPublishedSubmissionId,
+      title: 'Kvadratické rovnice',
+      publicationVersion: 1,
+    })
+    expect(
+      response.body.items.filter(
+        (item: { submissionId: string }) =>
+          item.submissionId ===
+          (fixture as unknown as { publishedSubmissionId: string }).publishedSubmissionId,
+      ),
+    ).toHaveLength(1)
+  })
+
+  it('paginates with a cursor, returning the older publication only on the second page', async () => {
+    asStudent()
+    const first = await callJson(studentResultsGet, undefined, {
+      method: 'GET',
+      query: { limit: '1' },
+    })
+    expect(first.status).toBe(200)
+    expect(first.body.items).toHaveLength(1)
+    expect(first.body.items[0]).toMatchObject({
+      submissionId: (fixture as unknown as { publishedSubmissionId: string }).publishedSubmissionId,
+      publicationVersion: 2,
+    })
+    expect(typeof first.body.nextCursor).toBe('string')
+
+    const second = await callJson(studentResultsGet, undefined, {
+      method: 'GET',
+      query: { cursor: first.body.nextCursor, limit: '1' },
+    })
+    expect(second.status).toBe(200)
+    expect(second.body.items).toHaveLength(1)
+    expect(second.body.items[0]).toMatchObject({
+      submissionId: (fixture as unknown as { secondPublishedSubmissionId: string })
+        .secondPublishedSubmissionId,
+      title: 'Kvadratické rovnice',
+      publicationVersion: 1,
+    })
+    expect(second.body.nextCursor).toBeNull()
   })
 
   it('returns no results for other students and rejects teachers', async () => {

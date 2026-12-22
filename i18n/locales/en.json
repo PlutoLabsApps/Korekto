@@ -475,7 +475,9 @@
     },
     "appealStatusNote": "An appeal for this result is already on file.",
     "appealReasonRequired": "Enter a reason for the appeal.",
-    "loadMore": "Load more results"
+    "loadMore": "Load more results",
+    "loadMoreErrorTitle": "Additional results could not be loaded",
+    "loadMoreErrorText": "Something went wrong while loading additional results. The results already loaded remain available."
   },
   "submissionStatus": {
     "uploaded": "Uploaded",
