@@ -1,21 +1,12 @@
 import { eq } from 'drizzle-orm'
 import { createError, defineEventHandler, getRouterParam, setResponseStatus } from 'h3'
-import { NAME_MAX_LENGTH } from '../../../../../shared/utils/auth'
+import { createPendingStudentSchema } from '../../../../../shared/utils/classes'
 import { classes, pendingStudents } from '../../../../db/schema'
 import { requireRole } from '../../../../utils/auth'
 import { isUuid } from '../../../../utils/classes'
 import { isUniqueViolation, useDb } from '../../../../utils/db'
 import { useLogger } from '../../../../utils/logger'
 import { readValidatedJson } from '../../../../utils/validation'
-import { z } from 'zod'
-
-const createPendingStudentSchema = z.object({
-  name: z
-    .string('validation.nameRequired')
-    .trim()
-    .min(1, 'validation.nameRequired')
-    .max(NAME_MAX_LENGTH, 'validation.nameMax'),
-})
 
 export default defineEventHandler(async (event) => {
   const user = await requireRole(event, 'teacher')
@@ -39,10 +30,7 @@ export default defineEventHandler(async (event) => {
 
   let pending
   try {
-    ;[pending] = await db
-      .insert(pendingStudents)
-      .values({ classId, name: input.name })
-      .returning()
+    ;[pending] = await db.insert(pendingStudents).values({ classId, name: input.name }).returning()
   } catch (error) {
     if (isUniqueViolation(error)) {
       throw createError({ statusCode: 409, message: 'errors.invalidStateTransition' })

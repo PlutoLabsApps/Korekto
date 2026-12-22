@@ -6,6 +6,7 @@ import AppSectionHeader from '../../../components/app/AppSectionHeader.vue'
 import ClassAssignmentList from '../../../components/classes/ClassAssignmentList.vue'
 import ClassInviteCard from '../../../components/classes/ClassInviteCard.vue'
 import EditClassDialog from '../../../components/classes/EditClassDialog.vue'
+import PendingStudentsSection from '../../../components/classes/PendingStudentsSection.vue'
 import StudentTable from '../../../components/classes/StudentTable.vue'
 import KButton from '../../../components/ui/KButton.vue'
 import KDialog from '../../../components/ui/KDialog.vue'
@@ -78,6 +79,10 @@ async function onClassEdited() {
 
 async function onInviteChanged() {
   await refreshClass()
+}
+
+async function onPendingLinked() {
+  await Promise.all([refreshMembers(), refreshClass()])
 }
 
 const cancelOpen = ref(false)
@@ -204,6 +209,8 @@ async function confirmRemove() {
           </p>
           <StudentTable v-else :members="members" @remove="openRemove" />
         </section>
+
+        <PendingStudentsSection :class-id="classId" @linked="onPendingLinked" />
 
         <section class="flex flex-col gap-3" aria-labelledby="class-assignments-title">
           <AppSectionHeader

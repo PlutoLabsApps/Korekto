@@ -74,7 +74,9 @@
     "aiRejectionReasonRequired": "Zadejte důvod zamítnutí.",
     "aiRejectionReasonMax": "Důvod zamítnutí je příliš dlouhý.",
     "aiApiKeyMissing": "Chybí API klíč poskytovatele AI.",
-    "aiOpenAiBaseUrlInvalid": "Neplatná základní adresa (base URL) rozhraní openai-compatible."
+    "aiOpenAiBaseUrlInvalid": "Neplatná základní adresa (base URL) rozhraní openai-compatible.",
+    "studentIdInvalid": "Neplatné ID žáka.",
+    "linkConfirmationRequired": "Potvrďte spárování žáka."
   },
   "errors": {
     "invalidInput": "Neplatné údaje.",
@@ -258,7 +260,26 @@
     "columnAverage": "Průměr",
     "columnStatus": "Stav",
     "columnJoined": "Ve třídě od",
-    "columnActions": "Akce"
+    "columnActions": "Akce",
+    "pendingStudents": "Nepřipojení žáci",
+    "pendingStudentsHint": "Zde můžete zapsat žáky, kteří se do třídy teprve připojí. Po připojení je spárujte s jejich účtem.",
+    "pendingStudentsEmpty": "Žádní nepřipojení žáci. Zapsané osoby se zobrazí zde, dokud se nepřipojí.",
+    "pendingStudentName": "Jméno nepřipojeného žáka",
+    "pendingAdd": "Zapsat nepřipojeného žáka",
+    "pendingAddSubmit": "Zapsat žáka",
+    "pendingStudentStatus": "Nepřipojený",
+    "pendingLink": "Spárovat s účtem žáka",
+    "pendingLinkConfirm": "Spárovat {name} s účtem žáka?",
+    "pendingLinkConfirmHint": "Spárování přidá žáka do třídy, pokud ještě není členem. Pokračujte jen po ověření, že jde o správnou osobu.",
+    "pendingLinkStudentId": "ID účtu žáka",
+    "pendingLinkConfirmation": "Potvrzuji, že jde o správného žáka a spárování souhlasím.",
+    "pendingLinkSubmit": "Spárovat",
+    "pendingLinkSuccess": "Žák byl spárován a přidán do třídy.",
+    "pendingRemove": "Odebrat záznam",
+    "pendingRemoveConfirm": "Odebrat záznam o {name}?",
+    "pendingRemoveConfirmHint": "Záznam bude odstraněn a nelze jej obnovit.",
+    "pendingRemoveSubmit": "Odebrat záznam",
+    "pendingCreatedSuccess": "Záznam o nepřipojeném žákovi byl vytvořen."
   },
   "assignments": {
     "statusActive": "Aktivní",

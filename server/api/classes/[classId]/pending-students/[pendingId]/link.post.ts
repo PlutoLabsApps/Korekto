@@ -1,19 +1,12 @@
 import { and, eq } from 'drizzle-orm'
 import { createError, defineEventHandler, getRouterParam } from 'h3'
-import { classMembers, classes, pendingStudents, users } from '../../../../../../db/schema'
-import { requireRole } from '../../../../../../utils/auth'
-import { isUuid, toClassMember } from '../../../../../../utils/classes'
-import { isUniqueViolation, useDb } from '../../../../../../utils/db'
-import { useLogger } from '../../../../../../utils/logger'
-import { readValidatedJson } from '../../../../../../utils/validation'
-import { z } from 'zod'
-
-const linkPendingStudentSchema = z.object({
-  studentId: z.string().refine((value) => isUuid(value), {
-    message: 'validation.studentIdInvalid',
-  }),
-  confirm: z.literal(true, { message: 'validation.linkConfirmationRequired' }),
-})
+import { linkPendingStudentSchema } from '../../../../../../shared/utils/classes'
+import { classMembers, classes, pendingStudents, users } from '../../../../../db/schema'
+import { requireRole } from '../../../../../utils/auth'
+import { isUuid, toClassMember } from '../../../../../utils/classes'
+import { isUniqueViolation, useDb } from '../../../../../utils/db'
+import { useLogger } from '../../../../../utils/logger'
+import { readValidatedJson } from '../../../../../utils/validation'
 
 export default defineEventHandler(async (event) => {
   const user = await requireRole(event, 'teacher')
@@ -65,7 +58,43 @@ export default defineEventHandler(async (event) => {
     ),
   })
   if (existingMember) {
-    throw createError({ statusCode: 409, message: 'errors.invalidStateTransition' })
+    // The student already joined: link the pending record to that membership
+    // instead of creating a duplicate one.
+    const [linked] = await db
+      .update(pendingStudents)
+      .set({
+        status: 'linked',
+        linkedStudentId: input.studentId,
+        linkedMemberId: existingMember.id,
+        linkedById: user.id,
+        linkedAt: new Date(),
+      })
+      .where(and(eq(pendingStudents.id, pendingId), eq(pendingStudents.status, 'pending')))
+      .returning()
+    if (!linked) {
+      throw createError({ statusCode: 409, message: 'errors.invalidStateTransition' })
+    }
+    useLogger('classes').info('Pending student linked', {
+      classId,
+      pendingStudentId: pendingId,
+      memberId: existingMember.id,
+      studentId: input.studentId,
+      teacherId: user.id,
+    })
+    return {
+      member: toClassMember(existingMember, target),
+      pendingStudent: {
+        id: linked.id,
+        classId: linked.classId,
+        name: linked.name,
+        status: linked.status,
+        linkedStudentId: linked.linkedStudentId,
+        linkedMemberId: linked.linkedMemberId,
+        linkedAt: linked.linkedAt,
+        removedAt: linked.removedAt,
+        createdAt: linked.createdAt,
+      },
+    }
   }
 
   try {
