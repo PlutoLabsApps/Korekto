@@ -97,6 +97,7 @@ beforeAll(async () => {
       submissionId: submission.id,
       publicationVersion: 1,
       totalPoints: 8,
+      maxPoints: 10,
       overallFeedback: 'Správný postup, chybí zkouška.',
       publishedById: fixture.teacher.id,
     })
@@ -106,8 +107,33 @@ beforeAll(async () => {
   await db.insert(publishedCriterionEvaluations).values({
     publishedEvaluationId: snapshot.id,
     criterionId: criterion.id,
+    name: 'Úloha 1',
+    maxPoints: 10,
     points: 8,
     feedback: 'Chybí zkouška.',
+  })
+
+  // A second, newer publication version for the same submission: list and
+  // detail must only surface the latest one.
+  const [snapshotV2] = await db
+    .insert(publishedEvaluations)
+    .values({
+      submissionId: submission.id,
+      publicationVersion: 2,
+      totalPoints: 9,
+      maxPoints: 10,
+      overallFeedback: 'Opravená verze: zkouška doplněna.',
+      publishedById: fixture.teacher.id,
+    })
+    .returning()
+  if (!snapshotV2) throw new Error('failed to seed second published evaluation')
+  await db.insert(publishedCriterionEvaluations).values({
+    publishedEvaluationId: snapshotV2.id,
+    criterionId: criterion.id,
+    name: 'Úloha 1',
+    maxPoints: 10,
+    points: 9,
+    feedback: 'Zkouška doplněna.',
   })
 
   // Expose the seeded submission id for the tests below.
@@ -138,8 +164,9 @@ describe('GET /api/student/results', () => {
           submissionId: (fixture as unknown as { publishedSubmissionId: string })
             .publishedSubmissionId,
           title: 'Lineární rovnice',
-          totalPoints: 8,
+          totalPoints: 9,
           maxPoints: 10,
+          publicationVersion: 2,
         },
       ],
     })
@@ -171,9 +198,9 @@ describe('GET /api/student/results/:submissionId', () => {
     expect(response.body).toMatchObject({
       submissionId: (fixture as unknown as { publishedSubmissionId: string }).publishedSubmissionId,
       title: 'Lineární rovnice',
-      totalPoints: 8,
-      overallFeedback: 'Správný postup, chybí zkouška.',
-      criteria: [{ criterionId: expect.any(String), points: 8, maxPoints: 10 }],
+      totalPoints: 9,
+      overallFeedback: 'Opravená verze: zkouška doplněna.',
+      criteria: [{ criterionId: expect.any(String), points: 9, maxPoints: 10 }],
       appeal: null,
     })
   })

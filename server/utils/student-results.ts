@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNull, lt, or } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull } from 'drizzle-orm'
 import {
   appeals,
   assignments,
@@ -61,14 +61,6 @@ export function decodePublishedResultCursor(value: string): PublishedResultCurso
   }
 }
 
-function cursorCondition(cursor: PublishedResultCursor) {
-  const cursorDate = new Date(cursor.publishedAt)
-  return or(
-    lt(publishedEvaluations.publishedAt, cursorDate),
-    and(eq(publishedEvaluations.publishedAt, cursorDate), gt(publishedEvaluations.id, cursor.id)),
-  )
-}
-
 export async function loadLatestPublishedEvaluation(
   submissionId: string,
 ): Promise<PublishedEvaluation | null> {
@@ -98,13 +90,12 @@ export async function loadAppealForSubmission(submissionId: string): Promise<App
 export function toStudentResultSummary(
   snapshot: PublishedEvaluation,
   title: string,
-  maxPoints: number,
 ): StudentResultSummaryDto {
   return {
     submissionId: snapshot.submissionId,
     title,
     totalPoints: snapshot.totalPoints,
-    maxPoints,
+    maxPoints: snapshot.maxPoints,
     publishedAt: snapshot.publishedAt.toISOString(),
     publicationVersion: snapshot.publicationVersion,
   }
@@ -113,7 +104,6 @@ export function toStudentResultSummary(
 export function toStudentResultDetail(
   snapshot: PublishedEvaluation,
   title: string,
-  maxPoints: number,
   criteria: StudentResultDetailDto['criteria'],
   appeal: Appeal | null,
 ): StudentResultDetailDto {
@@ -121,7 +111,7 @@ export function toStudentResultDetail(
     submissionId: snapshot.submissionId,
     title,
     totalPoints: snapshot.totalPoints,
-    maxPoints,
+    maxPoints: snapshot.maxPoints,
     overallFeedback: snapshot.overallFeedback,
     publishedAt: snapshot.publishedAt.toISOString(),
     publicationVersion: snapshot.publicationVersion,
@@ -135,31 +125,56 @@ export async function listPublishedResultsForStudent(
   cursor: PublishedResultCursor | null,
   limit: number,
 ): Promise<{ items: StudentResultSummaryDto[]; nextCursor: string | null }> {
+  const candidateIds = await useDb()
+    .select({
+      id: publishedEvaluations.id,
+      submissionId: publishedEvaluations.submissionId,
+      publishedAt: publishedEvaluations.publishedAt,
+    })
+    .from(publishedEvaluations)
+    .innerJoin(submissions, eq(publishedEvaluations.submissionId, submissions.id))
+    .where(and(eq(submissions.studentId, studentId), isNull(submissions.deletedAt)))
+    .orderBy(desc(publishedEvaluations.publishedAt), desc(publishedEvaluations.id))
+
+  const seen = new Set<string>()
+  const latest = candidateIds.filter((row) => {
+    if (seen.has(row.submissionId)) return false
+    seen.add(row.submissionId)
+    return true
+  })
+  const afterCursor = cursor
+    ? latest.filter((row) => {
+        const cursorDate = new Date(cursor.publishedAt).getTime()
+        const rowDate = row.publishedAt.getTime()
+        return rowDate < cursorDate || (rowDate === cursorDate && row.id < cursor.id)
+      })
+    : latest
+
+  if (afterCursor.length === 0) {
+    return { items: [], nextCursor: null }
+  }
+
+  const pageCandidates = afterCursor.slice(0, limit + 1)
   const rows = await useDb()
     .select({
       snapshot: publishedEvaluations,
       assignmentTitle: assignments.title,
-      assignmentMaxPoints: assignments.maxPoints,
     })
     .from(publishedEvaluations)
     .innerJoin(submissions, eq(publishedEvaluations.submissionId, submissions.id))
     .innerJoin(assignments, eq(submissions.assignmentId, assignments.id))
     .where(
-      and(
-        eq(submissions.studentId, studentId),
-        isNull(submissions.deletedAt),
-        cursor ? cursorCondition(cursor) : undefined,
+      inArray(
+        publishedEvaluations.id,
+        pageCandidates.map((row) => row.id),
       ),
     )
     .orderBy(desc(publishedEvaluations.publishedAt), desc(publishedEvaluations.id))
-    .limit(limit + 1)
 
   const page = rows.slice(0, limit)
-  const hasMore = rows.length > limit
+  const hasMore = afterCursor.length > limit
   return {
-    items: page.map((row) =>
-      toStudentResultSummary(row.snapshot, row.assignmentTitle, row.assignmentMaxPoints),
-    ),
+    items: page.map((row) => toStudentResultSummary(row.snapshot, row.assignmentTitle)),
     nextCursor:
       hasMore && page.length > 0
         ? encodePublishedResultCursor({

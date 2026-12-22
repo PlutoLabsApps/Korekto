@@ -6,6 +6,7 @@ import { isUniqueViolation, useDb } from '../../../../utils/db'
 import { readValidatedJson } from '../../../../utils/validation'
 import { appealCreateSchema } from '../../../../../shared/utils/appeals'
 import { requireRole } from '../../../../utils/auth'
+import { loadLatestPublishedEvaluation } from '../../../../utils/student-results'
 import { loadSubmissionContext } from '../../../../utils/submissions'
 
 export default defineEventHandler(async (event) => {
@@ -21,6 +22,10 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, message: 'errors.notFound' })
   }
   if (context.submission.status !== 'published') {
+    throw createError({ statusCode: 409, message: 'errors.invalidStateTransition' })
+  }
+  const snapshot = await loadLatestPublishedEvaluation(submissionId)
+  if (!snapshot) {
     throw createError({ statusCode: 409, message: 'errors.invalidStateTransition' })
   }
 

@@ -348,6 +348,7 @@ export const publishedEvaluations = pgTable(
     recognizedText: text().notNull().default(''),
     overallFeedback: text().notNull().default(''),
     totalPoints: numeric({ precision: 6, scale: 2, mode: 'number' }).notNull(),
+    maxPoints: numeric({ precision: 6, scale: 2, mode: 'number' }).notNull().default(0),
     publishedById: uuid().references(() => users.id, { onDelete: 'set null' }),
     publishedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
@@ -373,6 +374,8 @@ export const publishedCriterionEvaluations = pgTable(
     criterionId: uuid()
       .notNull()
       .references(() => assignmentCriteria.id, { onDelete: 'restrict' }),
+    name: text().notNull().default(''),
+    maxPoints: numeric({ precision: 6, scale: 2, mode: 'number' }).notNull().default(0),
     points: numeric({ precision: 6, scale: 2, mode: 'number' }).notNull(),
     feedback: text().notNull().default(''),
   },
