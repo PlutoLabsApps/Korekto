@@ -71,6 +71,10 @@ it('creates a class from the direct new-class route and navigates to it', async 
   await nextTick()
   expect(wrapper.get('dialog').attributes('open')).toBeDefined()
 
+  const formInputs = wrapper.findAll('dialog form[data-new-class-form] input')
+  await formInputs[0]!.setValue('9. B')
+  await formInputs[1]!.setValue('Kybernetika a robotika')
+  await formInputs[2]!.setValue('2099/2100')
   await wrapper.get('dialog form[data-new-class-form]').trigger('submit')
   await vi.waitFor(() => expect(navigateTo).toHaveBeenCalledWith('/teacher/classes/class-9'))
 })

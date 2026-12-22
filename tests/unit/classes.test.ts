@@ -352,10 +352,16 @@ describe('teacher class list', () => {
     await nextTick()
 
     const form = wrapper.get('form[data-new-class-form]')
+    const inputs = form.findAll('input')
+    await inputs[0]!.setValue('9. B')
+    await inputs[1]!.setValue('Kybernetika a robotika')
+    await inputs[2]!.setValue('2099/2100')
     await form.trigger('submit')
     await vi.waitFor(() => expect(navigateTo).toHaveBeenCalledWith('/teacher/classes/class-9'))
 
-    expect(api.creates).toEqual([{ name: '8. A', subject: 'Matematika', schoolYear: '2024/25' }])
+    expect(api.creates).toEqual([
+      { name: '9. B', subject: 'Kybernetika a robotika', schoolYear: '2099/2100' },
+    ])
   })
 
   it('keeps the dialog open and shows the API error when creation fails', async () => {
@@ -364,6 +370,10 @@ describe('teacher class list', () => {
     await wrapper.get('[data-desktop-new-class]').trigger('click')
     await nextTick()
 
+    const formInputs = wrapper.findAll('form[data-new-class-form] input')
+    await formInputs[0]!.setValue('9. B')
+    await formInputs[1]!.setValue('Kybernetika a robotika')
+    await formInputs[2]!.setValue('2099/2100')
     await wrapper.get('form[data-new-class-form]').trigger('submit')
     await vi.waitFor(() => expect(wrapper.find('dialog [role="alert"]').exists()).toBe(true))
 
@@ -379,28 +389,29 @@ describe('new class form and dialog', () => {
   it('validates with the shared schema and posts the cleaned payload', async () => {
     const { default: NewClassForm } = await import('../../app/components/classes/NewClassForm.vue')
     const wrapper = await mountSuspended(NewClassForm)
-    const nameInput = wrapper.get('input')
-    const subjectSelect = wrapper.findAll('select')[0]!
-    const yearSelect = wrapper.findAll('select')[1]!
+    const inputs = wrapper.findAll('form input')
 
-    expect(nameInput.attributes('id')).toMatch(/\S+/)
-    expect((nameInput.element as HTMLInputElement).value).toBe('8. A')
-    expect(wrapper.get(`label[for="${nameInput.attributes('id')}"]`).text()).toBe('Název třídy')
-    expect((subjectSelect.element as HTMLSelectElement).value).toBe('Matematika')
-    expect(subjectSelect.element.tagName).toBe('SELECT')
-    expect((yearSelect.element as HTMLSelectElement).value).toBe('2024/25')
+    expect(inputs).toHaveLength(3)
+    expect(wrapper.findAll('select')).toHaveLength(0)
+    for (const input of inputs) {
+      expect((input.element as HTMLInputElement).value).toBe('')
+      expect(wrapper.get(`label[for="${input.attributes('id')}"]`).exists()).toBe(true)
+    }
+    expect(wrapper.get(`label[for="${inputs[0]!.attributes('id')}"]`).text()).toBe('Název třídy')
     expect(wrapper.text()).toContain(
       'Po vytvoření třídy se vygeneruje přístupový kód, kterým se žáci připojí.',
     )
     expect(wrapper.text()).toContain('Zrušit')
 
-    await nameInput.setValue(' 9. B ')
-    await subjectSelect.setValue('Český jazyk')
-    await yearSelect.setValue('2025/26')
+    await inputs[0]!.setValue(' 9. B ')
+    await inputs[1]!.setValue('Kybernetika a robotika')
+    await inputs[2]!.setValue('2099/2100')
     await wrapper.get('form').trigger('submit')
     await vi.waitFor(() => expect(wrapper.emitted('created')).toBeTruthy())
 
-    expect(api.creates).toEqual([{ name: '9. B', subject: 'Český jazyk', schoolYear: '2025/26' }])
+    expect(api.creates).toEqual([
+      { name: '9. B', subject: 'Kybernetika a robotika', schoolYear: '2099/2100' },
+    ])
     expect(wrapper.emitted('created')).toEqual([[createdClass]])
   })
 
@@ -428,6 +439,10 @@ describe('new class form and dialog', () => {
     const cancel = wrapper.findAll('button').find((button) => button.text() === 'Zrušit')!
     await cancel.trigger('click')
     expect(wrapper.emitted('close')).toHaveLength(1)
+    const formInputs = wrapper.findAll('form input')
+    await formInputs[0]!.setValue('9. B')
+    await formInputs[1]!.setValue('Kybernetika a robotika')
+    await formInputs[2]!.setValue('2099/2100')
     await wrapper.get('form').trigger('submit')
     await vi.waitFor(() => expect(wrapper.emitted('created')).toHaveLength(1))
 
@@ -447,10 +462,16 @@ describe('new class form and dialog', () => {
     expect(wrapper.findComponent(NewClassForm).props('mobile')).toBe(true)
     expect(wrapper.text()).not.toContain('Zrušit')
     expect(wrapper.get('[data-mobile-create-class]').classes()).toContain('w-full')
+    const formInputs = wrapper.findAll('form input')
+    await formInputs[0]!.setValue('9. B')
+    await formInputs[1]!.setValue('Kybernetika a robotika')
+    await formInputs[2]!.setValue('2099/2100')
     await wrapper.get('form').trigger('submit')
     await vi.waitFor(() => expect(navigateTo).toHaveBeenCalledWith('/teacher/classes/class-9'))
 
-    expect(api.creates).toEqual([{ name: '8. A', subject: 'Matematika', schoolYear: '2024/25' }])
+    expect(api.creates).toEqual([
+      { name: '9. B', subject: 'Kybernetika a robotika', schoolYear: '2099/2100' },
+    ])
   })
 })
 

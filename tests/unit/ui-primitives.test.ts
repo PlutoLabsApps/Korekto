@@ -201,6 +201,32 @@ describe('form primitives', () => {
     expect(wrapper.get(`[id="${describedBy}"]`).text()).toBe('Použijte krátký název.')
   })
 
+  it('surfaces a select field error with aria-invalid and an error description', async () => {
+    const wrapper = await mountSuspended(KSelect, {
+      props: { id: 'class-select-error', label: 'Třída', error: 'Vyberte třídu.' },
+      slots: { default: '<option value="8A">8. A</option>' },
+    })
+    const select = wrapper.get('select')
+
+    expect(select.attributes('aria-invalid')).toBe('true')
+    expect(wrapper.get(`[id="${select.attributes('aria-describedby')}"]`).text()).toBe(
+      'Vyberte třídu.',
+    )
+  })
+
+  it('renders a datetime-local field with the shared field chrome and label', async () => {
+    const wrapper = await mountSuspended(KField, {
+      props: { id: 'assignment-due', label: 'Termín odevzdání', type: 'datetime-local' },
+    })
+    const input = wrapper.get('input')
+
+    expect(input.attributes('type')).toBe('datetime-local')
+    expect(input.attributes('id')).toBe('assignment-due')
+    expect(wrapper.get('label').attributes('for')).toBe('assignment-due')
+    expect(input.classes()).toContain('h-10')
+    expect(input.classes()).toContain('rounded-[10px]')
+  })
+
   it('associates a select hint through a nonempty aria-describedby relationship', async () => {
     const wrapper = await mountSuspended(KSelect, {
       props: { label: 'Třída', hint: 'Vyberte jednu třídu.' },

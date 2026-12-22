@@ -25,9 +25,9 @@ const emit = defineEmits<{
 }>()
 
 const baseId = `new-class-${useId()}`
-const name = ref('8. A')
-const subject = ref('Matematika')
-const schoolYear = ref('2024/25')
+const name = ref('')
+const subject = ref('')
+const schoolYear = ref('')
 const fieldErrors = ref<FieldErrors>({})
 const formError = ref<string | null>(null)
 const pending = ref(false)
