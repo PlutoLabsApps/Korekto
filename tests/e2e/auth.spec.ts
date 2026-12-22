@@ -50,7 +50,7 @@ test.describe('auth', () => {
     await expect(sidebar).toContainText(user.name)
     await expect(sidebar).toContainText('Žák')
     await expect(sidebar.locator('a[aria-current="page"]')).toHaveText('Výsledky')
-    await expect(page.getByRole('heading', { name: 'Nové výsledky' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Moje výsledky' })).toBeVisible()
 
     errors.expectNoErrors()
   })
