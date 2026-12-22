@@ -35,6 +35,7 @@ const { mocks, logger, getUserSession, clearUserSession } = vi.hoisted(() => {
       insertValues,
       updateReturning,
       updateSet,
+      updateWhere,
     },
     logger: { info: vi.fn(), warn: vi.fn() },
     getUserSession: vi.fn(),
@@ -50,7 +51,7 @@ vi.mock('../../server/utils/logger', () => ({ useLogger: () => logger }))
 vi.stubGlobal('getUserSession', getUserSession)
 vi.stubGlobal('clearUserSession', clearUserSession)
 
-const { db, insertReturning, insertValues, updateReturning, updateSet } = mocks
+const { db, insertReturning, insertValues, updateReturning, updateSet, updateWhere } = mocks
 const { query } = db
 
 const TEACHER = {
@@ -145,6 +146,28 @@ function asOtherTeacher() {
 function asGuest() {
   getUserSession.mockResolvedValue({})
   query.users.findFirst.mockResolvedValue(undefined)
+}
+
+function collectSqlNodes(value: unknown, out: unknown[] = [], depth = 0): unknown[] {
+  if (depth > 8 || value === null || typeof value !== 'object') {
+    return out
+  }
+  out.push(value)
+  const chunks = (value as { queryChunks?: unknown[] }).queryChunks
+  if (Array.isArray(chunks)) {
+    for (const chunk of chunks) {
+      collectSqlNodes(chunk, out, depth + 1)
+    }
+  }
+  return out
+}
+
+function hasClassIdPredicate(where: unknown): boolean {
+  return collectSqlNodes(where).some(
+    (node) =>
+      (node as { name?: string }).name === 'classId' ||
+      (node as { name?: string }).name === 'class_id',
+  )
 }
 
 const pendingParams = { classId: CLASS_ID, pendingId: PENDING_ID }
@@ -459,5 +482,20 @@ describe('DELETE /api/classes/:classId/pending-students/:pendingId', () => {
       params: pendingParams,
     })
     expect(raced.status).toBe(409)
+  })
+
+  it('scopes the removal update to the requested class', async () => {
+    asTeacher()
+    query.classes.findFirst.mockResolvedValue(classRow)
+    updateReturning.mockResolvedValue([])
+
+    const response = await callHandler(pendingDelete, undefined, {
+      method: 'DELETE',
+      params: pendingParams,
+    })
+
+    expect(response.status).toBe(409)
+    const where = updateWhere.mock.calls.at(-1)?.[0]
+    expect(hasClassIdPredicate(where)).toBe(true)
   })
 })

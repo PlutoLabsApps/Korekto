@@ -25,7 +25,13 @@ export default defineEventHandler(async (event) => {
   const [updated] = await db
     .update(pendingStudents)
     .set({ status: 'removed', removedAt: new Date() })
-    .where(and(eq(pendingStudents.id, pendingId), eq(pendingStudents.status, 'pending')))
+    .where(
+      and(
+        eq(pendingStudents.id, pendingId),
+        eq(pendingStudents.classId, classId),
+        eq(pendingStudents.status, 'pending'),
+      ),
+    )
     .returning()
   if (!updated) {
     throw createError({ statusCode: 409, message: 'errors.invalidStateTransition' })
