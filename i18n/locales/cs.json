@@ -76,7 +76,9 @@
     "aiApiKeyMissing": "Chybí API klíč poskytovatele AI.",
     "aiOpenAiBaseUrlInvalid": "Neplatná základní adresa (base URL) rozhraní openai-compatible.",
     "studentIdInvalid": "Neplatné ID žáka.",
-    "linkConfirmationRequired": "Potvrďte spárování žáka."
+    "linkConfirmationRequired": "Potvrďte spárování žáka.",
+    "appealReasonRequired": "Uveďte důvod námitky.",
+    "appealReasonMax": "Důvod námitky může mít nejvýše {appealReasonMax} znaků."
   },
   "errors": {
     "invalidInput": "Neplatné údaje.",

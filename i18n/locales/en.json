@@ -76,7 +76,9 @@
     "aiApiKeyMissing": "The AI provider API key is missing.",
     "aiOpenAiBaseUrlInvalid": "Invalid base URL for the openai-compatible provider.",
     "studentIdInvalid": "Invalid student ID.",
-    "linkConfirmationRequired": "Confirm linking the student."
+    "linkConfirmationRequired": "Confirm linking the student.",
+    "appealReasonRequired": "Enter a reason for the appeal.",
+    "appealReasonMax": "The appeal reason can be at most {appealReasonMax} characters."
   },
   "errors": {
     "invalidInput": "Invalid input.",

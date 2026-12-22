@@ -71,6 +71,13 @@
       "when": 1797975312185,
       "tag": "0009_thick_madripoor",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797975312186,
+      "tag": "0010_known_william_stryker",
+      "breakpoints": true
     }
   ]
 }
