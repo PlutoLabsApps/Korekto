@@ -355,3 +355,46 @@ export const aiCriterionSuggestions = pgTable(
 
 export type AiGradingRun = typeof aiGradingRuns.$inferSelect
 export type AiCriterionSuggestion = typeof aiCriterionSuggestions.$inferSelect
+
+export const aiStudentIdentificationDecision = pgEnum('ai_student_identification_decision', [
+  'auto_assigned',
+  'needs_confirmation',
+  'pending_created',
+  'pending_reused',
+  'no_name_found',
+  'teacher_confirmed',
+  'teacher_corrected',
+])
+
+// Audit trail for every student-identification attempt (#100): auto-assigns,
+// teacher confirmations and corrections included. Never a source for grading.
+export const aiStudentIdentifications = pgTable(
+  'ai_student_identifications',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    submissionId: uuid()
+      .notNull()
+      .references(() => submissions.id, { onDelete: 'cascade' }),
+    classId: uuid()
+      .notNull()
+      .references(() => classes.id, { onDelete: 'cascade' }),
+    extractedName: varchar({ length: NAME_MAX_LENGTH }),
+    normalizedName: varchar({ length: NAME_MAX_LENGTH }),
+    matchedStudentId: uuid().references(() => users.id, { onDelete: 'set null' }),
+    pendingStudentId: uuid().references(() => pendingStudents.id, { onDelete: 'set null' }),
+    previousStudentId: uuid().references(() => users.id, { onDelete: 'set null' }),
+    actorId: uuid().references(() => users.id, { onDelete: 'set null' }),
+    decision: aiStudentIdentificationDecision().notNull(),
+    confidence: numeric({ precision: 5, scale: 2, mode: 'number' }),
+    source: varchar({ length: 32 }),
+    provider: varchar({ length: AI_PROVIDER_NAME_MAX_LENGTH }),
+    model: varchar({ length: AI_MODEL_NAME_MAX_LENGTH }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('ai_student_identifications_submission_id_idx').on(table.submissionId),
+    index('ai_student_identifications_class_id_idx').on(table.classId),
+  ],
+)
+
+export type AiStudentIdentification = typeof aiStudentIdentifications.$inferSelect
