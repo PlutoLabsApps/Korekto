@@ -312,9 +312,7 @@ export async function identifySubmissionStudent(
     })
     return {
       decision: 'needs_confirmation',
-      ...(match.candidates.length === 1
-        ? { matchedStudentId: match.candidates[0]!.id }
-        : {}),
+      ...(match.candidates.length === 1 ? { matchedStudentId: match.candidates[0]!.id } : {}),
       extractedName: extraction.name,
       confidence: extraction.confidence,
     }
