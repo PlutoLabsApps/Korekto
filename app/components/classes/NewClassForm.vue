@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import { Plus } from '@lucide/vue'
-import { CLASS_NAME_MAX_LENGTH, createClassSchema } from '#shared/utils/classes'
+import {
+  CLASS_NAME_MAX_LENGTH,
+  SCHOOL_YEAR_MAX_LENGTH,
+  SUBJECT_MAX_LENGTH,
+  createClassSchema,
+} from '#shared/utils/classes'
 import type { FieldErrors } from '~/composables/useApiError'
 import type { ApiClassDetail } from '../../types/korekto'
 import KButton from '../ui/KButton.vue'
 import KField from '../ui/KField.vue'
 import KHint from '../ui/KHint.vue'
-import KSelect from '../ui/KSelect.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -21,9 +25,9 @@ const emit = defineEmits<{
 }>()
 
 const baseId = `new-class-${useId()}`
-const name = ref('8. A')
-const subject = ref('Matematika')
-const schoolYear = ref('2024/25')
+const name = ref('')
+const subject = ref('')
+const schoolYear = ref('')
 const fieldErrors = ref<FieldErrors>({})
 const formError = ref<string | null>(null)
 const pending = ref(false)
@@ -36,7 +40,7 @@ async function createClass() {
   const result = createClassSchema.safeParse({
     name: name.value,
     subject: subject.value,
-    schoolYear: schoolYear.value,
+    schoolYear: schoolYear.value.trim() ? schoolYear.value : undefined,
   })
   if (!result.success) {
     fieldErrors.value = fromZodError(result.error)
@@ -85,14 +89,22 @@ async function createClass() {
         required
       />
       <div class="grid grid-cols-2 gap-3">
-        <KSelect :id="`${baseId}-subject`" v-model="subject" :label="t('classes.subject')">
-          <option value="Matematika">{{ t('classes.subjectMath') }}</option>
-          <option value="Český jazyk">{{ t('classes.subjectCzech') }}</option>
-        </KSelect>
-        <KSelect :id="`${baseId}-year`" v-model="schoolYear" :label="t('classes.schoolYear')">
-          <option value="2024/25">2024/25</option>
-          <option value="2025/26">2025/26</option>
-        </KSelect>
+        <KField
+          :id="`${baseId}-subject`"
+          v-model="subject"
+          :label="t('classes.subject')"
+          :hint="t('classes.subjectCustomHint')"
+          :error="fieldErrors.subject"
+          :maxlength="SUBJECT_MAX_LENGTH"
+        />
+        <KField
+          :id="`${baseId}-year`"
+          v-model="schoolYear"
+          :label="t('classes.schoolYear')"
+          :hint="t('classes.schoolYearCustomHint')"
+          :error="fieldErrors.schoolYear"
+          :maxlength="SCHOOL_YEAR_MAX_LENGTH"
+        />
       </div>
       <KHint>{{ t('classes.createHint') }}</KHint>
     </div>

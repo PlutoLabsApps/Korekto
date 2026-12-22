@@ -79,7 +79,9 @@ test.describe('main scenario (issue #18)', () => {
     const dialog = openDialog(page)
     await expect(dialog).toBeVisible()
     await expect(dialog.locator('h2')).toHaveText('Nová třída')
-    await dialog.locator('[data-new-class-form] input').first().fill(className)
+    await dialog.locator('[data-new-class-form] input').nth(0).fill(className)
+    await dialog.locator('[data-new-class-form] input').nth(1).fill('Kybernetika a robotika')
+    await dialog.locator('[data-new-class-form] input').nth(2).fill('2099/2100')
     await dialog.locator('[data-new-class-form] button[type="submit"]').click()
 
     await page.waitForURL(new RegExp(`/teacher/classes/${UUID_PATTERN}`))

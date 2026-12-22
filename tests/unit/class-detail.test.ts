@@ -222,16 +222,26 @@ describe('class detail page', () => {
 
     const dialog = wrapper.get('dialog[open]')
     expect(dialog.text()).toContain('Upravit třídu')
-    expect(dialog.get<HTMLInputElement>('input').element.value).toBe('8. A')
-    expect(dialog.get<HTMLSelectElement>('select').element.value).toBe('Matematika')
+    const editInputs = dialog.findAll('form input')
+    expect(editInputs).toHaveLength(3)
+    expect((editInputs[0]!.element as HTMLInputElement).value).toBe('8. A')
+    expect((editInputs[1]!.element as HTMLInputElement).value).toBe('Matematika')
+    expect((editInputs[2]!.element as HTMLInputElement).value).toBe('2024/25')
     expect(dialog.get('[data-toggle-join-code]').attributes('aria-checked')).toBe('true')
 
-    await dialog.get('input').setValue('9. B')
+    await editInputs[0]!.setValue('9. B')
+    await editInputs[1]!.setValue('Kybernetika a robotika')
+    await editInputs[2]!.setValue('2099/2100')
     await dialog.get('[data-toggle-join-code]').trigger('click')
     await dialog.get('form').trigger('submit')
     await vi.waitFor(() =>
       expect(state.patches).toEqual([
-        { name: '9. B', subject: 'Matematika', schoolYear: '2024/25', joinCodeEnabled: false },
+        {
+          name: '9. B',
+          subject: 'Kybernetika a robotika',
+          schoolYear: '2099/2100',
+          joinCodeEnabled: false,
+        },
       ]),
     )
     await vi.waitFor(() =>

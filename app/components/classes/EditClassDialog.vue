@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { updateClassSchema } from '#shared/utils/classes'
+import {
+  SCHOOL_YEAR_MAX_LENGTH,
+  SUBJECT_MAX_LENGTH,
+  updateClassSchema,
+} from '#shared/utils/classes'
 import type { FieldErrors } from '~/composables/useApiError'
 import type { ApiClassDetail } from '../../types/korekto'
 import KButton from '../ui/KButton.vue'
 import KDialog from '../ui/KDialog.vue'
 import KField from '../ui/KField.vue'
-import KSelect from '../ui/KSelect.vue'
 import KSwitch from '../ui/KSwitch.vue'
 
 const props = defineProps<{
@@ -43,24 +46,6 @@ watch(
     formError.value = null
   },
 )
-
-const subjectOptions = computed(() => {
-  const options = ['Matematika', 'Český jazyk']
-  if (subject.value && !options.includes(subject.value)) options.push(subject.value)
-  return options
-})
-
-const schoolYearOptions = computed(() => {
-  const options = ['2024/25', '2025/26']
-  if (schoolYear.value && !options.includes(schoolYear.value)) options.push(schoolYear.value)
-  return options
-})
-
-function subjectLabel(value: string): string {
-  if (value === 'Matematika') return t('classes.subjectMath')
-  if (value === 'Český jazyk') return t('classes.subjectCzech')
-  return value
-}
 
 async function submit() {
   formError.value = null
@@ -108,17 +93,22 @@ async function submit() {
         required
       />
       <div class="grid grid-cols-2 gap-3">
-        <KSelect :id="`${baseId}-subject`" v-model="subject" :label="t('classes.subject')">
-          <option v-for="option in subjectOptions" :key="option" :value="option">
-            {{ subjectLabel(option) }}
-          </option>
-        </KSelect>
-        <KSelect :id="`${baseId}-year`" v-model="schoolYear" :label="t('classes.schoolYear')">
-          <option value="">{{ t('classes.schoolYearNone') }}</option>
-          <option v-for="option in schoolYearOptions" :key="option" :value="option">
-            {{ option }}
-          </option>
-        </KSelect>
+        <KField
+          :id="`${baseId}-subject`"
+          v-model="subject"
+          :label="t('classes.subject')"
+          :hint="t('classes.subjectCustomHint')"
+          :error="fieldErrors.subject"
+          :maxlength="SUBJECT_MAX_LENGTH"
+        />
+        <KField
+          :id="`${baseId}-year`"
+          v-model="schoolYear"
+          :label="t('classes.schoolYear')"
+          :hint="t('classes.schoolYearCustomHint')"
+          :error="fieldErrors.schoolYear"
+          :maxlength="SCHOOL_YEAR_MAX_LENGTH"
+        />
       </div>
       <KSwitch
         v-model="joinCodeEnabled"

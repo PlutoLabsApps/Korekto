@@ -27,6 +27,7 @@ const subjectSchema = z
 const schoolYearSchema = z
   .string('validation.schoolYearInvalid')
   .trim()
+  .min(1, 'validation.schoolYearInvalid')
   .max(SCHOOL_YEAR_MAX_LENGTH, 'validation.schoolYearMax')
 
 export const createClassSchema = z.object({

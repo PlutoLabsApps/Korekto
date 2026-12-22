@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import classDelete from '../../../server/api/classes/[classId].delete'
-import classGet from '../../../server/api/classes/[classId].get'
-import classPatch from '../../../server/api/classes/[classId].patch'
-import memberDelete from '../../../server/api/classes/[classId]/members/[memberId].delete'
-import membersGet from '../../../server/api/classes/[classId]/members/index.get'
-import rotatePost from '../../../server/api/classes/[classId]/invite-code/rotate.post'
-import classesIndexGet from '../../../server/api/classes/index.get'
-import classesIndexPost from '../../../server/api/classes/index.post'
-import classesJoin from '../../../server/api/classes/join.post'
-import { generateJoinCode } from '../../../server/utils/join-code'
-import { joinClassSchema } from '../../../shared/utils/classes'
+import classDelete from '../../server/api/classes/[classId].delete'
+import classGet from '../../server/api/classes/[classId].get'
+import classPatch from '../../server/api/classes/[classId].patch'
+import memberDelete from '../../server/api/classes/[classId]/members/[memberId].delete'
+import membersGet from '../../server/api/classes/[classId]/members/index.get'
+import rotatePost from '../../server/api/classes/[classId]/invite-code/rotate.post'
+import classesIndexGet from '../../server/api/classes/index.get'
+import classesIndexPost from '../../server/api/classes/index.post'
+import classesJoin from '../../server/api/classes/join.post'
+import { generateJoinCode } from '../../server/utils/join-code'
+import { joinClassSchema } from '../../shared/utils/classes'
 import { callHandler } from './auth/helpers'
 
 const { mocks, logger, getUserSession, clearUserSession } = vi.hoisted(() => {
@@ -54,11 +54,11 @@ const { mocks, logger, getUserSession, clearUserSession } = vi.hoisted(() => {
   }
 })
 
-vi.mock('../../../server/utils/db', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../../server/utils/db')>()),
+vi.mock('../../server/utils/db', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../server/utils/db')>()),
   useDb: () => mocks.db,
 }))
-vi.mock('../../../server/utils/logger', () => ({ useLogger: () => logger }))
+vi.mock('../../server/utils/logger', () => ({ useLogger: () => logger }))
 vi.stubGlobal('getUserSession', getUserSession)
 vi.stubGlobal('clearUserSession', clearUserSession)
 
@@ -205,6 +205,29 @@ describe('POST /api/classes', () => {
     })
 
     expect(insertValues.mock.calls[0]?.[0]).toMatchObject({ schoolYear: '2025/26' })
+  })
+
+  it('stores a custom subject and a custom school year not in any preset list', async () => {
+    asTeacher()
+    query.classes.findFirst.mockResolvedValue(undefined)
+    insertReturning.mockResolvedValue([
+      { ...classRow, subject: 'Kybernetika a robotika', schoolYear: '2099/2100' },
+    ])
+
+    const response = await callHandler(classesIndexPost, {
+      name: '9. C',
+      subject: 'Kybernetika a robotika',
+      schoolYear: '2099/2100',
+    })
+
+    expect(response.status).toBe(201)
+    expect(insertValues).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: '9. C',
+        subject: 'Kybernetika a robotika',
+        schoolYear: '2099/2100',
+      }),
+    )
   })
 
   it('rejects students and guests', async () => {
@@ -383,6 +406,26 @@ describe('PATCH /api/classes/:classId', () => {
 
     expect(response.status).toBe(200)
     expect(updateSet).toHaveBeenCalledWith({ schoolYear: null })
+  })
+
+  it('updates to a custom subject and a custom school year', async () => {
+    asTeacher()
+    query.classes.findFirst.mockResolvedValue(classRow)
+    updateReturning.mockResolvedValue([
+      { ...classRow, subject: 'Kybernetika a robotika', schoolYear: '2099/2100' },
+    ])
+
+    const response = await callHandler(
+      classPatch,
+      { subject: 'Kybernetika a robotika', schoolYear: '2099/2100' },
+      { method: 'PATCH', params: classParams },
+    )
+
+    expect(response.status).toBe(200)
+    expect(updateSet).toHaveBeenCalledWith({
+      subject: 'Kybernetika a robotika',
+      schoolYear: '2099/2100',
+    })
   })
 
   it('returns the current class for an empty body without writing', async () => {
