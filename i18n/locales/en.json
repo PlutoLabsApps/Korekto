@@ -74,7 +74,9 @@
     "aiRejectionReasonRequired": "Enter the rejection reason.",
     "aiRejectionReasonMax": "The rejection reason is too long.",
     "aiApiKeyMissing": "The AI provider API key is missing.",
-    "aiOpenAiBaseUrlInvalid": "Invalid base URL for the openai-compatible provider."
+    "aiOpenAiBaseUrlInvalid": "Invalid base URL for the openai-compatible provider.",
+    "studentIdInvalid": "Invalid student ID.",
+    "linkConfirmationRequired": "Confirm linking the student."
   },
   "errors": {
     "invalidInput": "Invalid input.",
@@ -258,7 +260,26 @@
     "columnAverage": "Average",
     "columnStatus": "Status",
     "columnJoined": "Joined",
-    "columnActions": "Actions"
+    "columnActions": "Actions",
+    "pendingStudents": "Unjoined students",
+    "pendingStudentsHint": "Record students here who have not joined the class yet. Link them to their account once they join.",
+    "pendingStudentsEmpty": "No unjoined students. Recorded people appear here until they join.",
+    "pendingStudentName": "Name of unjoined student",
+    "pendingAdd": "Record unjoined student",
+    "pendingAddSubmit": "Record student",
+    "pendingStudentStatus": "Not joined",
+    "pendingLink": "Link to student account",
+    "pendingLinkConfirm": "Link {name} to a student account?",
+    "pendingLinkConfirmHint": "Linking adds the student to the class if they are not a member yet. Continue only after verifying this is the right person.",
+    "pendingLinkStudentId": "Student account ID",
+    "pendingLinkConfirmation": "I confirm this is the right student and I agree to link them.",
+    "pendingLinkSubmit": "Link",
+    "pendingLinkSuccess": "The student was linked and added to the class.",
+    "pendingRemove": "Remove record",
+    "pendingRemoveConfirm": "Remove the record for {name}?",
+    "pendingRemoveConfirmHint": "The record will be deleted and cannot be restored.",
+    "pendingRemoveSubmit": "Remove record",
+    "pendingCreatedSuccess": "The unjoined-student record was created."
   },
   "assignments": {
     "statusActive": "Active",

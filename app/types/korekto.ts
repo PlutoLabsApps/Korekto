@@ -202,3 +202,15 @@ export interface ApiClassMember {
   joinedAt: string
   removedAt: string | null
 }
+
+export interface ApiPendingStudent {
+  id: string
+  classId: string
+  name: string
+  status: 'pending' | 'linked' | 'removed'
+  linkedStudentId: string | null
+  linkedMemberId: string | null
+  linkedAt: string | null
+  removedAt: string | null
+  createdAt: string
+}

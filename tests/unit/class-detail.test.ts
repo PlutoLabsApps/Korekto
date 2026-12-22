@@ -114,6 +114,10 @@ registerEndpoint('/api/classes/class-1/members/member-1', {
     return { member: member ?? null }
   },
 })
+registerEndpoint('/api/classes/class-1/pending-students', {
+  method: 'GET',
+  handler: () => ({ pendingStudents: [] }),
+})
 registerEndpoint('/api/classes/class-1/invite-code/rotate', {
   method: 'POST',
   handler: (event) => {
@@ -146,7 +150,11 @@ async function mountLoadedDetailPage() {
 
 beforeEach(() => {
   // useFetch caches asyncData per nuxt app; drop it so each test fetches fresh.
-  clearNuxtData(['class-detail-class-1', 'class-detail-members-class-1'])
+  clearNuxtData([
+    'class-detail-class-1',
+    'class-detail-members-class-1',
+    'pending-students-class-1',
+  ])
   state.classRow = {
     id: 'class-1',
     name: '8. A',
