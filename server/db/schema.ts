@@ -42,6 +42,11 @@ import {
 
 export const userRole = pgEnum('user_role', USER_ROLES)
 export const classMemberStatus = pgEnum('class_member_status', ['active', 'removed'])
+export const pendingStudentStatus = pgEnum('pending_student_status', [
+  'pending',
+  'linked',
+  'removed',
+])
 
 export const users = pgTable('users', {
   id: uuid().primaryKey().defaultRandom(),
@@ -103,8 +108,38 @@ export const classMembers = pgTable(
   ],
 )
 
+export const pendingStudents = pgTable(
+  'pending_students',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    classId: uuid()
+      .notNull()
+      .references(() => classes.id, { onDelete: 'cascade' }),
+    name: varchar({ length: NAME_MAX_LENGTH }).notNull(),
+    status: pendingStudentStatus().notNull().default('pending'),
+    // Set only when a teacher links the pending record to a real student account.
+    linkedStudentId: uuid().references(() => users.id, { onDelete: 'set null' }),
+    linkedMemberId: uuid().references(() => classMembers.id, { onDelete: 'set null' }),
+    linkedById: uuid().references(() => users.id, { onDelete: 'set null' }),
+    linkedAt: timestamp({ withTimezone: true }),
+    removedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [
+    uniqueIndex('pending_students_class_id_name_pending_idx')
+      .on(table.classId, sql`lower(${table.name})`)
+      .where(sql`${table.status} = 'pending'`),
+    index('pending_students_class_id_status_idx').on(table.classId, table.status),
+  ],
+)
+
 export type Class = typeof classes.$inferSelect
 export type ClassMember = typeof classMembers.$inferSelect
+export type PendingStudent = typeof pendingStudents.$inferSelect
 
 export const assignments = pgTable(
   'assignments',
