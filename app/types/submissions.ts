@@ -63,7 +63,7 @@ export interface PendingStudentDto {
   extractedName: string
   normalizedName: string
   confidence: number | null
-  status: 'pending' | 'resolved'
+  status: 'pending'
 }
 
 export interface StudentIdentificationDetail {

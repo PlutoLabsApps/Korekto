@@ -182,6 +182,7 @@ describe('student identification endpoints', () => {
   })
   beforeEach(async () => {
     await clearAssignmentSubmissions(fixture.assignment.id)
+    await useDb().delete(pendingStudents).where(eq(pendingStudents.classId, fixture.classRow.id))
   })
 
   it('auto-assigns a reliable unique match and audits it', async () => {
@@ -266,7 +267,7 @@ describe('student identification endpoints', () => {
     const pendingRows = await useDb().query.pendingStudents.findMany({
       where: and(
         eq(pendingStudents.classId, fixture.classRow.id),
-        eq(pendingStudents.normalizedName, 'novy zak'),
+        eq(pendingStudents.status, 'pending'),
       ),
     })
     expect(pendingRows).toHaveLength(1)
@@ -279,8 +280,8 @@ describe('student identification endpoints', () => {
       .select()
       .from(pendingStudents)
       .where(eq(pendingStudents.id, pendingRows[0]!.id))
-    expect(pendingAfter!.status).toBe('resolved')
-    expect(pendingAfter!.pairedStudentId).toBe(fixture.student.id)
+    expect(pendingAfter!.status).toBe('linked')
+    expect(pendingAfter!.linkedStudentId).toBe(fixture.student.id)
   })
 
   it('refuses identification without OCR source and for already assigned submissions', async () => {

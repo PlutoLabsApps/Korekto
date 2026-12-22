@@ -53,7 +53,7 @@ export interface PendingStudentDto {
   extractedName: string
   normalizedName: string
   confidence: number | null
-  status: 'pending' | 'resolved'
+  status: 'pending'
 }
 
 export interface StudentIdentificationDetail {
@@ -264,11 +264,7 @@ export async function identifySubmissionStudent(
   const match = matchStudentName(normalized, members)
 
   if (match.kind === 'none') {
-    const pending = await createOrReusePendingStudent(
-      submissionId,
-      context.assignment.classId,
-      extraction,
-    )
+    const pending = await createOrReusePendingStudent(context.assignment.classId, extraction)
     await recordIdentification({
       submissionId,
       classId: context.assignment.classId,
@@ -361,36 +357,37 @@ export async function identifySubmissionStudent(
   }
 }
 
+async function findPendingStudentByName(
+  classId: string,
+  normalizedName: string,
+): Promise<PendingStudent | null> {
+  const rows = await useDb().query.pendingStudents.findMany({
+    where: and(eq(pendingStudents.classId, classId), eq(pendingStudents.status, 'pending')),
+  })
+  return rows.find((row) => normalizeStudentName(row.name) === normalizedName) ?? null
+}
+
 async function createOrReusePendingStudent(
-  submissionId: string,
   classId: string,
   extraction: ExtractedStudentName,
 ): Promise<{ created: boolean; record: PendingStudent }> {
+  const existing = await findPendingStudentByName(classId, normalizeStudentName(extraction.name))
+  if (existing) return { created: false, record: existing }
   try {
     const [record] = await useDb()
       .insert(pendingStudents)
-      .values({
-        classId,
-        submissionId,
-        extractedName: extraction.name,
-        normalizedName: normalizeStudentName(extraction.name),
-        confidence: auditConfidence(extraction.confidence),
-        source: 'ocr',
-      })
+      .values({ classId, name: extraction.name })
       .returning()
     if (!record) throw new Error('Pending student record was not created')
     return { created: true, record }
   } catch (error) {
     if (!isUniqueViolation(error)) throw error
-    const existing = await useDb().query.pendingStudents.findFirst({
-      where: and(
-        eq(pendingStudents.classId, classId),
-        eq(pendingStudents.normalizedName, normalizeStudentName(extraction.name)),
-        eq(pendingStudents.status, 'pending'),
-      ),
-    })
-    if (!existing) throw error
-    return { created: false, record: existing }
+    const existingAfterRace = await findPendingStudentByName(
+      classId,
+      normalizeStudentName(extraction.name),
+    )
+    if (!existingAfterRace) throw error
+    return { created: false, record: existingAfterRace }
   }
 }
 
@@ -468,12 +465,12 @@ export async function resolveStudentIdentification(
     where: eq(aiStudentIdentifications.submissionId, submissionId),
     orderBy: [desc(aiStudentIdentifications.createdAt), desc(aiStudentIdentifications.id)],
   })
-  const pending = await useDb().query.pendingStudents.findFirst({
-    where: and(
-      eq(pendingStudents.submissionId, submissionId),
-      eq(pendingStudents.status, 'pending'),
-    ),
-  })
+  const pendingRecord = latest?.pendingStudentId
+    ? await useDb().query.pendingStudents.findFirst({
+        where: eq(pendingStudents.id, latest.pendingStudentId),
+      })
+    : null
+  const pending = pendingRecord?.status === 'pending' ? pendingRecord : null
   if (!latest && !pending) {
     throw createError({ statusCode: 409, message: 'errors.invalidStateTransition' })
   }
@@ -508,15 +505,30 @@ export async function resolveStudentIdentification(
       throw createError({ statusCode: 409, message: 'errors.invalidStateTransition' })
     }
     if (pending) {
-      await tx
+      const member = await tx.query.classMembers.findFirst({
+        where: and(
+          eq(classMembers.classId, context.assignment.classId),
+          eq(classMembers.studentId, studentId),
+          eq(classMembers.status, 'active'),
+        ),
+      })
+      if (!member) {
+        throw createError({ statusCode: 409, message: 'errors.invalidStateTransition' })
+      }
+      const [linked] = await tx
         .update(pendingStudents)
         .set({
-          status: 'resolved',
-          pairedStudentId: studentId,
-          pairedById: actorId,
-          pairedAt: new Date(),
+          status: 'linked',
+          linkedStudentId: studentId,
+          linkedMemberId: member.id,
+          linkedById: actorId,
+          linkedAt: new Date(),
         })
-        .where(eq(pendingStudents.id, pending.id))
+        .where(and(eq(pendingStudents.id, pending.id), eq(pendingStudents.status, 'pending')))
+        .returning()
+      if (!linked) {
+        throw createError({ statusCode: 409, message: 'errors.invalidStateTransition' })
+      }
     }
     const [updated] = await tx
       .update(submissions)
@@ -558,12 +570,12 @@ export async function loadStudentIdentificationDetail(
     where: eq(aiStudentIdentifications.submissionId, submissionId),
     orderBy: [desc(aiStudentIdentifications.createdAt), desc(aiStudentIdentifications.id)],
   })
-  const pending = await useDb().query.pendingStudents.findFirst({
-    where: and(
-      eq(pendingStudents.submissionId, submissionId),
-      eq(pendingStudents.status, 'pending'),
-    ),
-  })
+  const pendingRecord = latest?.pendingStudentId
+    ? await useDb().query.pendingStudents.findFirst({
+        where: eq(pendingStudents.id, latest.pendingStudentId),
+      })
+    : null
+  const pending = pendingRecord?.status === 'pending' ? pendingRecord : null
   const members = await loadActiveClassMembers(context.assignment.classId)
   return {
     submissionId,
@@ -587,10 +599,10 @@ export async function loadStudentIdentificationDetail(
     pending: pending
       ? {
           id: pending.id,
-          extractedName: pending.extractedName,
-          normalizedName: pending.normalizedName,
-          confidence: pending.confidence,
-          status: pending.status,
+          extractedName: pending.name,
+          normalizedName: normalizeStudentName(pending.name),
+          confidence: null,
+          status: 'pending',
         }
       : null,
     members,
