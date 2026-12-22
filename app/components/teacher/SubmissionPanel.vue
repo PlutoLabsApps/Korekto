@@ -78,6 +78,12 @@ function onAssigned() {
   assignTarget.value = null
   emit('changed')
 }
+
+function onOcrDone() {
+  // OCR may have auto-assigned the submission or a pairing may have resolved;
+  // refresh the list, but leave the dialog open so the identification panel stays visible.
+  emit('changed')
+}
 </script>
 
 <template>
@@ -245,6 +251,7 @@ function onAssigned() {
       :open="ocrTarget !== null"
       :submission-id="ocrTarget.id"
       @close="ocrTarget = null"
+      @done="onOcrDone"
     />
   </section>
 </template>

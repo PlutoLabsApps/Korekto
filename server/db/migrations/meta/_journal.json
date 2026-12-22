@@ -64,6 +64,13 @@
       "when": 1797901785614,
       "tag": "0008_bright_ricochet",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797975312185,
+      "tag": "0009_thick_madripoor",
+      "breakpoints": true
     }
   ]
 }

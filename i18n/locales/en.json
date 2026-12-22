@@ -386,6 +386,22 @@
       "ocrEngine": "Engine",
       "ocrPage": "Page {page}"
     },
+    "identification": {
+      "title": "Student identification",
+      "aiOrigin": "Assignment came from AI",
+      "extractedName": "Recognized name",
+      "confidence": "Identification confidence",
+      "aiAssigned": "AI assigned this work to {name}.",
+      "aiAssignedCorrectionHint": "If the assignment is wrong, select a different student.",
+      "needsConfirmation": "AI suggested assigning this work to {name}, but it is not reliable enough. Confirm or correct it.",
+      "needsConfirmationNoCandidate": "The recognized name does not reliably match any student in the class. Select the correct student.",
+      "pendingWarning": "The recognized name does not match any student in the class. We created a record for pairing — no account was created.",
+      "pair": "Pair with student",
+      "confirm": "Confirm assignment",
+      "correct": "Correct assignment",
+      "resolved": "The teacher assigned this work to {name}.",
+      "changeStudent": "Select a different student"
+    },
     "type": "Type",
     "kindTest": "Test",
     "kindHomework": "Homework",

@@ -386,6 +386,22 @@
       "ocrEngine": "Motor",
       "ocrPage": "Strana {page}"
     },
+    "identification": {
+      "title": "Rozpoznání žáka",
+      "aiOrigin": "Přiřazení pochází z AI",
+      "extractedName": "Rozpoznané jméno",
+      "confidence": "Spolehlivost rozpoznání",
+      "aiAssigned": "AI přiřadila práci žákovi {name}.",
+      "aiAssignedCorrectionHint": "Pokud je přiřazení špatně, vyberte jiného žáka.",
+      "needsConfirmation": "AI navrhla přiřazení práce žákovi {name}, ale není dost spolehlivé. Potvrďte nebo opravte.",
+      "needsConfirmationNoCandidate": "Rozpoznané jméno neodpovídá spolehlivě žádnému žákovi ve třídě. Vyberte správného žáka.",
+      "pendingWarning": "Rozpoznané jméno neodpovídá žádnému žákovi ve třídě. Vytvořili jsme záznam pro párování — nebyl vytvořen žádný účet.",
+      "pair": "Spárovat s žákem",
+      "confirm": "Potvrdit přiřazení",
+      "correct": "Opravit přiřazení",
+      "resolved": "Přiřazení k žákovi {name} provedl učitel.",
+      "changeStudent": "Vybrat jiného žáka"
+    },
     "type": "Typ",
     "kindTest": "Test",
     "kindHomework": "Domácí úkol",
