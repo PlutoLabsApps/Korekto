@@ -76,7 +76,9 @@
     "aiApiKeyMissing": "Chybí API klíč poskytovatele AI.",
     "aiOpenAiBaseUrlInvalid": "Neplatná základní adresa (base URL) rozhraní openai-compatible.",
     "studentIdInvalid": "Neplatné ID žáka.",
-    "linkConfirmationRequired": "Potvrďte spárování žáka."
+    "linkConfirmationRequired": "Potvrďte spárování žáka.",
+    "appealReasonRequired": "Uveďte důvod námitky.",
+    "appealReasonMax": "Důvod námitky může mít nejvýše {appealReasonMax} znaků."
   },
   "errors": {
     "invalidInput": "Neplatné údaje.",
@@ -441,7 +443,41 @@
       "subject": "Předmět",
       "points": "Body",
       "status": "Stav"
-    }
+    },
+    "resultsIntro": "Zveřejněné výsledky vašich prací. Zde se zobrazují jen výsledky, které učitel zkontroloval a zveřejnil.",
+    "emptyTitle": "Zatím žádné zveřejněné výsledky",
+    "emptyText": "Jakmile učitel výsledek zveřejní, objeví se zde.",
+    "emptyJoin": "Připojit se k třídě",
+    "errorTitle": "Výsledky se nepodařilo načíst",
+    "errorText": "Při načítání výsledků došlo k chybě.",
+    "errorRetry": "Zkuste to znovu",
+    "loading": "Načítají se výsledky…",
+    "detailNotFoundTitle": "Výsledek nebyl nalezen",
+    "detailNotFoundText": "Tento výsledek není dostupný. Ještě nebyl zveřejněn nebo patří jinému žákovi.",
+    "detailBack": "Zpět na moje výsledky",
+    "score": "{points} / {maxPoints}",
+    "scorePointsOnly": "Hodnocení: {points}",
+    "publishedAt": "Zveřejněno {date}",
+    "publicationVersion": "Verze zveřejnění {version}",
+    "feedbackTitle": "Zpětná vazba učitele",
+    "criteriaTitle": "Kritéria",
+    "appealTitle": "Námitka proti výsledku",
+    "appealText": "Zveřejněný výsledek můžete napadnout jednou. Učitel námitku posoudí.",
+    "appealReasonLabel": "Důvod námitky",
+    "appealSubmit": "Odeslat námitku",
+    "appealSubmitted": "Námitka byla odeslána. Učitel ji posoudí.",
+    "appealFailed": "Odeslání námitky se nezdařilo. Zkuste to prosím znovu.",
+    "appealStatus": {
+      "open": "Námitka odeslána",
+      "under_review": "Námitka se posuzuje",
+      "accepted": "Námitka byla akceptována",
+      "dismissed": "Námitka byla zamítnuta"
+    },
+    "appealStatusNote": "Pro tento výsledek už je námitka podána.",
+    "appealReasonRequired": "Uveďte důvod námitky.",
+    "loadMore": "Načíst další výsledky",
+    "loadMoreErrorTitle": "Další výsledky se nepodařilo načíst",
+    "loadMoreErrorText": "Při načítání dalších výsledků došlo k chybě. Již načtené výsledky zůstávají k dispozici."
   },
   "submissionStatus": {
     "uploaded": "Nahráno",

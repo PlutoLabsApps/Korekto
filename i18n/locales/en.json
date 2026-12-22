@@ -76,7 +76,9 @@
     "aiApiKeyMissing": "The AI provider API key is missing.",
     "aiOpenAiBaseUrlInvalid": "Invalid base URL for the openai-compatible provider.",
     "studentIdInvalid": "Invalid student ID.",
-    "linkConfirmationRequired": "Confirm linking the student."
+    "linkConfirmationRequired": "Confirm linking the student.",
+    "appealReasonRequired": "Enter a reason for the appeal.",
+    "appealReasonMax": "The appeal reason can be at most {appealReasonMax} characters."
   },
   "errors": {
     "invalidInput": "Invalid input.",
@@ -441,7 +443,41 @@
       "subject": "Subject",
       "points": "Points",
       "status": "Status"
-    }
+    },
+    "resultsIntro": "Published results for your work. Only results your teacher has reviewed and published are shown here.",
+    "emptyTitle": "No published results yet",
+    "emptyText": "When your teacher publishes a result, it will appear here.",
+    "emptyJoin": "Join a class",
+    "errorTitle": "Results could not be loaded",
+    "errorText": "Something went wrong while loading your results.",
+    "errorRetry": "Try again",
+    "loading": "Loading results…",
+    "detailNotFoundTitle": "Result not found",
+    "detailNotFoundText": "This result is not available. It may not have been published yet, or it belongs to another student.",
+    "detailBack": "Back to my results",
+    "score": "{points} / {maxPoints}",
+    "scorePointsOnly": "Score: {points}",
+    "publishedAt": "Published {date}",
+    "publicationVersion": "Publication version {version}",
+    "feedbackTitle": "Teacher feedback",
+    "criteriaTitle": "Criteria",
+    "appealTitle": "Appeal this result",
+    "appealText": "You can appeal a published result once. Your teacher will review the appeal.",
+    "appealReasonLabel": "Reason for the appeal",
+    "appealSubmit": "Submit appeal",
+    "appealSubmitted": "Your appeal was submitted. Your teacher will review it.",
+    "appealFailed": "Submitting the appeal failed. Please try again.",
+    "appealStatus": {
+      "open": "Appeal submitted",
+      "under_review": "Appeal under review",
+      "accepted": "Appeal accepted",
+      "dismissed": "Appeal dismissed"
+    },
+    "appealStatusNote": "An appeal for this result is already on file.",
+    "appealReasonRequired": "Enter a reason for the appeal.",
+    "loadMore": "Load more results",
+    "loadMoreErrorTitle": "Additional results could not be loaded",
+    "loadMoreErrorText": "Something went wrong while loading additional results. The results already loaded remain available."
   },
   "submissionStatus": {
     "uploaded": "Uploaded",

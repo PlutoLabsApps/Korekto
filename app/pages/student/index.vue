@@ -1,110 +1,174 @@
 <script setup lang="ts">
-import type { UserRole } from '#shared/utils/auth'
-import AppSectionHeader from '../../components/app/AppSectionHeader.vue'
 import AppShell from '../../components/app/AppShell.vue'
 import ResultCard from '../../components/student/ResultCard.vue'
-import ResultsList from '../../components/student/ResultsList.vue'
-import KAvatar from '../../components/ui/KAvatar.vue'
-import KChip from '../../components/ui/KChip.vue'
-import { studentFixture } from '../../fixtures/student'
+import type { StudentResultSummary } from '../../components/student/ResultCard.vue'
 
 definePageMeta({ middleware: ['auth', 'role'], role: 'student' })
 
 const { t } = useI18n()
 const { user } = useUserSession()
-const shellRole = computed(() => (user.value?.role as UserRole | undefined) ?? 'student')
-
-const greeting = computed(() => {
-  const name = user.value?.name?.trim()
-  return name ? t('student.greeting', { name: name.split(/\s+/)[0] }) : t('student.greetingAnon')
-})
-
-const initials = computed(() => {
-  const name = user.value?.name?.trim()
-  if (!name) {
-    return ''
-  }
-  return name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
-    .join('')
-})
+const shellRole = computed(
+  () => (user.value?.role as 'student' | 'teacher' | undefined) ?? 'student',
+)
 
 useHead({ title: () => t('student.results') })
+
+interface ResultPage {
+  items: StudentResultSummary[]
+  nextCursor: string | null
+}
+
+const results = ref<StudentResultSummary[]>([])
+const nextCursor = ref<string | null>(null)
+const loadError = ref(false)
+const loadMoreError = ref(false)
+const loadingMore = ref(false)
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
+function parseResult(item: unknown): StudentResultSummary | null {
+  if (!isRecord(item)) return null
+  const id = typeof item.submissionId === 'string' ? item.submissionId : item.id
+  const title = typeof item.title === 'string' ? item.title : item.assignmentTitle
+  const points = typeof item.totalPoints === 'number' ? item.totalPoints : item.points
+  const maxPoints = typeof item.maxPoints === 'number' ? item.maxPoints : undefined
+  if (
+    typeof id !== 'string' ||
+    typeof title !== 'string' ||
+    typeof points !== 'number' ||
+    typeof maxPoints !== 'number'
+  ) {
+    return null
+  }
+  return {
+    id,
+    title,
+    points,
+    maxPoints,
+    publishedAt: typeof item.publishedAt === 'string' ? item.publishedAt : null,
+  }
+}
+
+function parseResultPage(payload: unknown): ResultPage | null {
+  const itemsRaw = isRecord(payload) ? payload.items : undefined
+  if (!Array.isArray(itemsRaw)) return null
+  const items = itemsRaw.flatMap((item) => {
+    const parsed = parseResult(item)
+    return parsed ? [parsed] : []
+  })
+  const cursor =
+    isRecord(payload) && typeof payload.nextCursor === 'string' ? payload.nextCursor : null
+  return { items, nextCursor: cursor }
+}
+
+async function loadResults(cursor: string | null, append: boolean): Promise<void> {
+  if (append) {
+    loadingMore.value = true
+    loadMoreError.value = false
+  } else {
+    loadError.value = false
+  }
+  try {
+    const headers = useRequestHeaders(['cookie'])
+    const payload = await $fetch<unknown>('/api/student/results', {
+      headers,
+      query: cursor ? { cursor } : undefined,
+    })
+    const page = parseResultPage(payload)
+    if (!page) {
+      if (append) loadMoreError.value = true
+      else loadError.value = true
+      return
+    }
+    if (append) {
+      results.value = [...results.value, ...page.items]
+      nextCursor.value = page.nextCursor
+      loadMoreError.value = false
+    } else {
+      results.value = page.items
+      nextCursor.value = page.nextCursor
+      loadError.value = false
+    }
+  } catch {
+    if (append) loadMoreError.value = true
+    else loadError.value = true
+  } finally {
+    loadingMore.value = false
+  }
+}
+
+await loadResults(null, false)
 </script>
 
 <template>
-  <AppShell :role="shellRole" :title="t('student.results')" class="student-results-shell">
-    <header class="flex items-center gap-3 px-5 pt-2 lg:hidden">
-      <div class="min-w-0 flex-1">
-        <h1 class="text-h1">{{ greeting }}</h1>
-        <p class="mt-0.5 text-small">
-          {{ t('student.newResultsCount', { count: studentFixture.newResults.length }) }}
-        </p>
-      </div>
-      <KAvatar :initials="initials" />
-    </header>
+  <AppShell :role="shellRole" :title="t('student.results')">
+    <h1 class="text-3xl font-bold tracking-tight text-text-primary">{{ t('student.results') }}</h1>
+    <p class="mt-3 max-w-2xl leading-7 text-text-secondary">{{ t('student.resultsIntro') }}</p>
 
-    <div class="flex flex-col gap-6 px-5 pt-4 pb-3 lg:px-8 lg:py-7">
-      <h1 class="hidden text-h1 lg:block">{{ greeting }}</h1>
+    <div
+      v-if="loadError"
+      class="mt-8 rounded-2xl border border-status-danger bg-status-danger-bg p-6"
+    >
+      <h2 class="text-lg font-semibold text-status-danger">{{ t('student.errorTitle') }}</h2>
+      <p class="mt-2 text-sm text-status-danger">{{ t('student.errorText') }}</p>
+      <button
+        type="button"
+        class="mt-4 rounded-lg bg-status-danger px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60"
+        :disabled="loadingMore"
+        @click="loadResults(null, false)"
+      >
+        {{ t('student.errorRetry') }}
+      </button>
+    </div>
 
-      <section aria-labelledby="new-results-title" class="flex flex-col gap-3">
-        <AppSectionHeader id="new-results-title" :title="t('student.newResults')" />
-        <div class="grid gap-4 lg:grid-cols-2">
-          <ResultCard
-            v-for="result in studentFixture.newResults"
-            :key="result.id"
-            :result="result"
-          />
-        </div>
-      </section>
+    <div
+      v-else-if="results.length === 0"
+      class="mt-8 rounded-2xl border border-border-default bg-surface-primary p-6 shadow-sm"
+    >
+      <h2 class="text-lg font-semibold text-text-primary">{{ t('student.emptyTitle') }}</h2>
+      <p class="mt-2 text-sm text-text-secondary">{{ t('student.emptyText') }}</p>
+      <NuxtLink
+        to="/join"
+        class="mt-4 inline-block rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800"
+      >
+        {{ t('student.emptyJoin') }}
+      </NuxtLink>
+    </div>
 
-      <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
-        <section aria-labelledby="all-results-title" class="flex min-w-0 flex-1 flex-col gap-3">
-          <AppSectionHeader id="all-results-title" :title="t('student.allResults')" />
-          <ResultsList
-            :results="studentFixture.results"
-            :mobile-links="studentFixture.mobileResultLinks"
-          />
-        </section>
+    <div v-else class="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <ResultCard v-for="result in results" :key="result.id" :result="result" />
+    </div>
 
-        <section
-          aria-labelledby="objections-title"
-          class="hidden w-[340px] shrink-0 flex-col gap-3 lg:flex"
-        >
-          <AppSectionHeader id="objections-title" :title="t('student.appeals')" />
-          <article
-            data-objection-summary
-            class="flex flex-col gap-2.5 rounded-lg border border-border-default bg-surface-primary p-4"
-          >
-            <div class="flex items-center justify-between gap-3">
-              <KChip tone="warning">{{ studentFixture.objection.statusLabel }}</KChip>
-              <time class="text-tiny">{{ studentFixture.objection.date }}</time>
-            </div>
-            <h3 class="text-body font-semibold">{{ studentFixture.objection.title }}</h3>
-            <p class="text-small">{{ studentFixture.objection.text }}</p>
-            <p class="border-t border-border-default pt-2.5 text-tiny">
-              {{ studentFixture.objection.note }}
-            </p>
-          </article>
-        </section>
-      </div>
+    <div
+      v-if="loadMoreError && results.length > 0"
+      class="mt-8 rounded-2xl border border-status-danger bg-status-danger-bg p-6"
+    >
+      <h2 class="text-lg font-semibold text-status-danger">
+        {{ t('student.loadMoreErrorTitle') }}
+      </h2>
+      <p class="mt-2 text-sm text-status-danger">{{ t('student.loadMoreErrorText') }}</p>
+      <button
+        v-if="nextCursor"
+        type="button"
+        class="mt-4 rounded-lg bg-status-danger px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60"
+        :disabled="loadingMore"
+        @click="loadResults(nextCursor, true)"
+      >
+        {{ t('student.errorRetry') }}
+      </button>
+    </div>
+
+    <div v-if="results.length > 0 && nextCursor && !loadMoreError" class="mt-8 text-center">
+      <button
+        type="button"
+        class="rounded-lg border border-border-default bg-surface-primary px-4 py-2 text-sm font-semibold text-text-primary hover:border-status-danger disabled:opacity-60"
+        :disabled="loadingMore"
+        @click="loadResults(nextCursor, true)"
+      >
+        {{ t('student.loadMore') }}
+      </button>
     </div>
   </AppShell>
 </template>
-
-<style scoped>
-@media (width >= 1024px) {
-  .student-results-shell :deep([data-app-topbar] > span.relative)::after {
-    position: absolute;
-    top: 0.125rem;
-    right: 0.125rem;
-    width: 0.625rem;
-    height: 0.625rem;
-    border-radius: 9999px;
-    background: var(--color-status-danger);
-    content: '';
-  }
-}
-</style>

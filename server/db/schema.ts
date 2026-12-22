@@ -330,6 +330,90 @@ export const aiGradingRuns = pgTable(
   ],
 )
 
+export const appealStatus = pgEnum('appeal_status', [
+  'open',
+  'under_review',
+  'accepted',
+  'dismissed',
+])
+
+export const publishedEvaluations = pgTable(
+  'published_evaluations',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    submissionId: uuid()
+      .notNull()
+      .references(() => submissions.id, { onDelete: 'cascade' }),
+    publicationVersion: integer().notNull(),
+    recognizedText: text().notNull().default(''),
+    overallFeedback: text().notNull().default(''),
+    totalPoints: numeric({ precision: 6, scale: 2, mode: 'number' }).notNull(),
+    maxPoints: numeric({ precision: 6, scale: 2, mode: 'number' }).notNull().default(0),
+    publishedById: uuid().references(() => users.id, { onDelete: 'set null' }),
+    publishedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('published_evaluations_submission_id_publication_version_idx').on(
+      table.submissionId,
+      table.publicationVersion,
+    ),
+    index('published_evaluations_submission_id_published_at_idx').on(
+      table.submissionId,
+      table.publishedAt,
+    ),
+  ],
+)
+
+export const publishedCriterionEvaluations = pgTable(
+  'published_criterion_evaluations',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    publishedEvaluationId: uuid()
+      .notNull()
+      .references(() => publishedEvaluations.id, { onDelete: 'cascade' }),
+    criterionId: uuid()
+      .notNull()
+      .references(() => assignmentCriteria.id, { onDelete: 'restrict' }),
+    name: text().notNull().default(''),
+    maxPoints: numeric({ precision: 6, scale: 2, mode: 'number' }).notNull().default(0),
+    points: numeric({ precision: 6, scale: 2, mode: 'number' }).notNull(),
+    feedback: text().notNull().default(''),
+  },
+  (table) => [
+    uniqueIndex('published_criterion_evaluations_published_evaluation_id_criterion_id_idx').on(
+      table.publishedEvaluationId,
+      table.criterionId,
+    ),
+  ],
+)
+
+export const appeals = pgTable(
+  'appeals',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    submissionId: uuid()
+      .notNull()
+      .references(() => submissions.id, { onDelete: 'cascade' }),
+    studentId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    status: appealStatus().notNull().default('open'),
+    reason: text().notNull(),
+    teacherResponse: text(),
+    resolvedById: uuid().references(() => users.id, { onDelete: 'set null' }),
+    resolvedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [
+    uniqueIndex('appeals_submission_id_idx').on(table.submissionId),
+    index('appeals_student_id_status_idx').on(table.studentId, table.status),
+  ],
+)
+
 export const aiCriterionSuggestions = pgTable(
   'ai_criterion_suggestions',
   {
@@ -398,3 +482,7 @@ export const aiStudentIdentifications = pgTable(
 )
 
 export type AiStudentIdentification = typeof aiStudentIdentifications.$inferSelect
+
+export type PublishedEvaluation = typeof publishedEvaluations.$inferSelect
+export type PublishedCriterionEvaluation = typeof publishedCriterionEvaluations.$inferSelect
+export type Appeal = typeof appeals.$inferSelect
