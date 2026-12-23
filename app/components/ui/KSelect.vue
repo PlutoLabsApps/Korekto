@@ -18,6 +18,8 @@ const props = withDefaults(
     disabled?: boolean
     placeholder?: string
     options?: KSelectOption[]
+    freeText?: boolean
+    maxlength?: number
   }>(),
   {
     id: undefined,
@@ -26,6 +28,8 @@ const props = withDefaults(
     disabled: false,
     placeholder: undefined,
     options: () => [],
+    freeText: false,
+    maxlength: undefined,
   },
 )
 
@@ -45,10 +49,119 @@ const describedBy = computed(() => {
 
 const root = ref<HTMLElement | null>(null)
 const trigger = ref<HTMLButtonElement | null>(null)
+const comboboxInput = ref<HTMLInputElement | null>(null)
 const open = ref(false)
 const activeIndex = ref(-1)
 
 const isDisabled = computed(() => props.disabled)
+const isFreeText = computed(() => props.freeText)
+
+function normalizeForSearch(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+}
+
+const filteredOptions = computed<KSelectOption[]>(() => {
+  if (!isFreeText.value) return []
+  const query = normalizeForSearch(String(model.value ?? ''))
+  return props.options.filter((option) => {
+    if (option.disabled) return false
+    if (!query) return true
+    return (
+      normalizeForSearch(option.label).includes(query) ||
+      normalizeForSearch(String(option.value)).includes(query)
+    )
+  })
+})
+
+const comboboxValue = computed(() =>
+  model.value === '' || model.value === null || model.value === undefined
+    ? ''
+    : String(model.value),
+)
+
+const suppressComboboxFocusOpen = ref(false)
+
+function selectComboboxOption(option: KSelectOption) {
+  if (option.disabled || isDisabled.value) return
+  model.value = option.value
+  open.value = false
+  activeIndex.value = -1
+  suppressComboboxFocusOpen.value = true
+  comboboxInput.value?.focus()
+  suppressComboboxFocusOpen.value = false
+}
+
+function onComboboxInput(event: Event) {
+  if (isDisabled.value) return
+  const value = (event.target as HTMLInputElement).value
+  model.value = value
+  activeIndex.value = -1
+  open.value = filteredOptions.value.length > 0 && value.trim() !== ''
+}
+
+function onComboboxFocus() {
+  if (isDisabled.value) return
+  if (suppressComboboxFocusOpen.value) return
+  if (filteredOptions.value.length > 0) {
+    open.value = true
+    activeIndex.value = -1
+  }
+}
+
+function onComboboxBlur(event: FocusEvent) {
+  const related = event.relatedTarget as Node | null
+  if (related && root.value?.contains(related)) return
+  open.value = false
+  activeIndex.value = -1
+}
+
+function onComboboxKeydown(event: KeyboardEvent) {
+  if (isDisabled.value) return
+  const key = event.key
+  if (key === 'Escape') {
+    event.preventDefault()
+    open.value = false
+    activeIndex.value = -1
+    return
+  }
+  if (key === 'Tab') {
+    open.value = false
+    activeIndex.value = -1
+    return
+  }
+  if (key === 'ArrowDown' || key === 'ArrowUp') {
+    if (filteredOptions.value.length === 0) return
+    event.preventDefault()
+    open.value = true
+    const delta = key === 'ArrowDown' ? 1 : -1
+    if (activeIndex.value < 0) {
+      activeIndex.value = delta === 1 ? 0 : filteredOptions.value.length - 1
+    } else {
+      activeIndex.value =
+        (activeIndex.value + delta + filteredOptions.value.length) %
+        filteredOptions.value.length
+    }
+    return
+  }
+  if (key === 'Home' || key === 'End') {
+    if (filteredOptions.value.length === 0) return
+    event.preventDefault()
+    open.value = true
+    activeIndex.value = key === 'Home' ? 0 : filteredOptions.value.length - 1
+    return
+  }
+  if (key === 'Enter' && activeIndex.value >= 0) {
+    const target = filteredOptions.value[activeIndex.value]
+    if (target) {
+      event.preventDefault()
+      selectComboboxOption(target)
+    }
+    return
+  }
+}
 
 const selectedOption = computed<KSelectOption | null>(() => {
   if (model.value === '' || model.value === null || model.value === undefined) return null
@@ -207,7 +320,10 @@ watch(
   [open, activeIndex],
   ([isOpen, index]) => {
     if (!isOpen || index < 0) return
-    const element = document.getElementById(`${selectId.value}-option-${index}`)
+    const targetId = isFreeText.value
+      ? `${selectId.value}-combobox-option-${index}`
+      : `${selectId.value}-option-${index}`
+    const element = document.getElementById(targetId)
     element?.scrollIntoView?.({ block: 'nearest' })
   },
   { flush: 'post' },
@@ -221,10 +337,89 @@ const triggerAttrs = computed(() => {
   }
   return attrs
 })
+
+const comboboxAttrs = computed(() => {
+  const attrs: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(useAttrs())) {
+    if (key === 'class' || key === 'id' || key === 'maxlength') continue
+    attrs[key] = value
+  }
+  return attrs
+})
 </script>
 
 <template>
-  <div ref="root" :class="attrClass" class="relative flex flex-col gap-1.5">
+  <div v-if="isFreeText" ref="root" :class="attrClass" class="relative flex flex-col gap-1.5">
+    <label :id="labelId" :for="selectId" class="text-label text-text-primary">{{ label }}</label>
+    <p v-if="hint" :id="hintId" class="text-tiny text-text-secondary">{{ hint }}</p>
+    <div class="relative">
+      <input
+        :id="selectId"
+        ref="comboboxInput"
+        v-bind="comboboxAttrs"
+        type="text"
+        autocomplete="off"
+        role="combobox"
+        aria-haspopup="listbox"
+        :aria-expanded="open"
+        :aria-controls="listboxId"
+        :aria-activedescendant="open && activeIndex >= 0 ? `${selectId}-combobox-option-${activeIndex}` : undefined"
+        aria-autocomplete="list"
+        :aria-describedby="describedBy"
+        :aria-invalid="props.error ? 'true' : undefined"
+        :placeholder="props.placeholder"
+        :maxlength="props.maxlength"
+        :disabled="isDisabled"
+        :value="comboboxValue"
+        class="h-10 w-full rounded-[10px] border border-border-strong bg-surface-primary pr-10 pl-3 text-body text-text-primary placeholder:text-text-tertiary disabled:cursor-not-allowed disabled:opacity-50"
+        :class="props.error && 'border-status-danger'"
+        @input="onComboboxInput"
+        @keydown="onComboboxKeydown"
+        @focus="onComboboxFocus"
+        @blur="onComboboxBlur"
+      >
+      <ChevronDown
+        :size="16"
+        :stroke-width="2"
+        class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-icon-default"
+        :class="{ 'rotate-180': open }"
+        aria-hidden="true"
+      />
+      <div
+        v-if="open && filteredOptions.length > 0"
+        :id="listboxId"
+        role="listbox"
+        :aria-labelledby="labelId"
+        class="absolute top-full right-0 left-0 z-50 mt-1 max-h-60 overflow-y-auto rounded-[10px] border border-border-strong bg-surface-primary py-1 shadow-2xl"
+      >
+        <div
+          v-for="(option, index) in filteredOptions"
+          :id="`${selectId}-combobox-option-${index}`"
+          :key="String(option.value) + index"
+          role="option"
+          :aria-selected="selectedOption ? String(option.value) === String(selectedOption.value) : false"
+          :aria-disabled="option.disabled ? true : undefined"
+          data-combobox-option
+          :data-combobox-option-value="String(option.value)"
+          tabindex="-1"
+          class="flex cursor-pointer items-center gap-2 px-3 py-2 text-body text-text-primary"
+          :class="index === activeIndex ? 'bg-surface-tertiary' : ''"
+          @click="selectComboboxOption(option)"
+        >
+          <span class="flex-1">{{ option.label }}</span>
+          <Check
+            v-if="selectedOption && String(option.value) === String(selectedOption.value)"
+            :size="16"
+            :stroke-width="2"
+            class="shrink-0 text-text-primary"
+            aria-hidden="true"
+          />
+        </div>
+      </div>
+    </div>
+    <p v-if="props.error" :id="errorId" class="text-tiny text-status-danger">{{ props.error }}</p>
+  </div>
+  <div v-else ref="root" :class="attrClass" class="relative flex flex-col gap-1.5">
     <label :id="labelId" class="text-label text-text-primary">{{ label }}</label>
     <p v-if="hint" :id="hintId" class="text-tiny text-text-secondary">{{ hint }}</p>
     <div class="relative">
