@@ -7,10 +7,15 @@ import {
   createClassSchema,
 } from '#shared/utils/classes'
 import type { FieldErrors } from '~/composables/useApiError'
-import type { ApiClassDetail } from '../../types/korekto'
+import type { ApiClassDetail, ApiClassSummary } from '../../types/korekto'
+import {
+  buildSchoolYearSuggestionOptions,
+  buildSubjectSuggestionOptions,
+} from './classSuggestionOptions'
 import KButton from '../ui/KButton.vue'
 import KField from '../ui/KField.vue'
 import KHint from '../ui/KHint.vue'
+import KSelect from '../ui/KSelect.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -31,6 +36,15 @@ const schoolYear = ref('')
 const fieldErrors = ref<FieldErrors>({})
 const formError = ref<string | null>(null)
 const pending = ref(false)
+
+const { data: classesData } = useFetch<{ classes: ApiClassSummary[] }>('/api/classes', {
+  key: 'classes-list',
+})
+
+const subjectOptions = computed(() => buildSubjectSuggestionOptions(classesData.value?.classes))
+const schoolYearOptions = computed(() =>
+  buildSchoolYearSuggestionOptions(classesData.value?.classes),
+)
 
 const { t } = useI18n()
 const { fromZodError, fromFetchError } = useApiError()
@@ -89,16 +103,20 @@ async function createClass() {
         required
       />
       <div class="grid grid-cols-2 gap-3">
-        <KField
+        <KSelect
           :id="`${baseId}-subject`"
           v-model="subject"
+          free-text
+          :options="subjectOptions"
           :label="t('classes.subject')"
           :error="fieldErrors.subject"
           :maxlength="SUBJECT_MAX_LENGTH"
         />
-        <KField
+        <KSelect
           :id="`${baseId}-year`"
           v-model="schoolYear"
+          free-text
+          :options="schoolYearOptions"
           :label="t('classes.schoolYear')"
           :error="fieldErrors.schoolYear"
           :maxlength="SCHOOL_YEAR_MAX_LENGTH"

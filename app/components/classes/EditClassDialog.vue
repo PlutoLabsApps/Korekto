@@ -5,10 +5,15 @@ import {
   updateClassSchema,
 } from '#shared/utils/classes'
 import type { FieldErrors } from '~/composables/useApiError'
-import type { ApiClassDetail } from '../../types/korekto'
+import type { ApiClassDetail, ApiClassSummary } from '../../types/korekto'
+import {
+  buildSchoolYearSuggestionOptions,
+  buildSubjectSuggestionOptions,
+} from './classSuggestionOptions'
 import KButton from '../ui/KButton.vue'
 import KDialog from '../ui/KDialog.vue'
 import KField from '../ui/KField.vue'
+import KSelect from '../ui/KSelect.vue'
 import KSwitch from '../ui/KSwitch.vue'
 
 const props = defineProps<{
@@ -30,6 +35,28 @@ const joinCodeEnabled = ref(props.classInfo.joinCodeEnabled)
 const fieldErrors = ref<FieldErrors>({})
 const formError = ref<string | null>(null)
 const pending = ref(false)
+
+const { data: classesData, execute: fetchClassSuggestions } = useFetch<{
+  classes: ApiClassSummary[]
+}>('/api/classes', {
+  key: 'classes-list',
+  immediate: false,
+})
+
+const subjectOptions = computed(() =>
+  buildSubjectSuggestionOptions(classesData.value?.classes, props.classInfo.subject),
+)
+const schoolYearOptions = computed(() =>
+  buildSchoolYearSuggestionOptions(classesData.value?.classes, props.classInfo.schoolYear),
+)
+
+watch(
+  () => props.open,
+  (open) => {
+    if (open) void fetchClassSuggestions()
+  },
+  { immediate: true },
+)
 
 const { t } = useI18n()
 const { fromZodError, fromFetchError } = useApiError()
@@ -93,16 +120,20 @@ async function submit() {
         required
       />
       <div class="grid grid-cols-2 gap-3">
-        <KField
+        <KSelect
           :id="`${baseId}-subject`"
           v-model="subject"
+          free-text
+          :options="subjectOptions"
           :label="t('classes.subject')"
           :error="fieldErrors.subject"
           :maxlength="SUBJECT_MAX_LENGTH"
         />
-        <KField
+        <KSelect
           :id="`${baseId}-year`"
           v-model="schoolYear"
+          free-text
+          :options="schoolYearOptions"
           :label="t('classes.schoolYear')"
           :error="fieldErrors.schoolYear"
           :maxlength="SCHOOL_YEAR_MAX_LENGTH"
