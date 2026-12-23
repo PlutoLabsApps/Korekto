@@ -19,6 +19,7 @@ import type { FieldErrors } from '~/composables/useApiError'
 import CriteriaEditor from './CriteriaEditor.vue'
 import KButton from '../ui/KButton.vue'
 import KDialog from '../ui/KDialog.vue'
+import KDateTimePicker from '../ui/KDateTimePicker.vue'
 import KField from '../ui/KField.vue'
 import KSelect from '../ui/KSelect.vue'
 
@@ -285,11 +286,10 @@ async function submit() {
           required
         />
       </div>
-      <KField
+      <KDateTimePicker
         id="assignment-due"
         v-model="dueAt"
         :label="t('teacher.dueDate')"
-        type="datetime-local"
         :error="fieldErrors.dueAt"
       />
       <fieldset data-criteria-editor class="flex flex-col gap-2">
