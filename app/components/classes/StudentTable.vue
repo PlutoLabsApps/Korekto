@@ -23,6 +23,56 @@ const expandLabel = computed(() =>
   showAll.value ? t('classes.showLess') : t('classes.allStudents', { count: props.members.length }),
 )
 
+const avatarUrls = ref<Record<string, string>>({})
+const avatarUrlCache = new Map<string, string>()
+const failedAvatarUrls = new Set<string>()
+
+async function loadAvatarUrls(members: ApiClassMember[]) {
+  const targets = members.filter(
+    (member) => !avatarUrlCache.has(member.studentId) && !avatarUrls.value[member.studentId],
+  )
+  if (targets.length === 0) return
+  const results = await Promise.allSettled(
+    targets.map(async (member) => {
+      const { user } = await $fetch<{ user: { avatarUrl: string | null } }>(
+        `/api/users/${member.studentId}`,
+      )
+      return { studentId: member.studentId, avatarUrl: user.avatarUrl }
+    }),
+  )
+  results.forEach((result, index) => {
+    const target = targets[index]
+    if (!target || result.status !== 'fulfilled') return
+    if (!result.value.avatarUrl || failedAvatarUrls.has(result.value.avatarUrl)) return
+    avatarUrlCache.set(target.studentId, result.value.avatarUrl)
+    avatarUrls.value[target.studentId] = result.value.avatarUrl
+  })
+}
+
+watch(
+  visibleMembers,
+  (members) => {
+    if (members.length > 0) {
+      void loadAvatarUrls(members)
+    }
+  },
+  { immediate: true },
+)
+
+function onAvatarError(studentId: string) {
+  const url = avatarUrls.value[studentId]
+  if (url) {
+    failedAvatarUrls.add(url)
+  }
+  const { [studentId]: _removed, ...remainingAvatars } = avatarUrls.value
+  avatarUrls.value = remainingAvatars
+  avatarUrlCache.delete(studentId)
+  const member = props.members.find((entry) => entry.studentId === studentId)
+  if (member) {
+    void loadAvatarUrls([member])
+  }
+}
+
 function initials(name: string): string {
   return name
     .split(/\s+/)
@@ -60,8 +110,18 @@ function joinedLabel(joinedAt: string): string {
         >
           <th scope="row" class="px-5 font-medium">
             <span class="flex items-center gap-2.5">
-              <KAvatar :initials="initials(member.name)" size="sm" />
-              <span class="text-body">{{ member.name }}</span>
+              <img
+                v-if="avatarUrls[member.studentId]"
+                :src="avatarUrls[member.studentId] ?? ''"
+                :alt="member.name"
+                class="size-6.5 shrink-0 rounded-full object-cover"
+                data-member-avatar
+                @error="onAvatarError(member.studentId)"
+              />
+              <KAvatar v-else :initials="initials(member.name)" size="sm" />
+              <NuxtLink :to="`/profile/${member.studentId}`" class="text-body">
+                {{ member.name }}
+              </NuxtLink>
             </span>
           </th>
           <td class="px-2 text-small">{{ member.email }}</td>
@@ -110,8 +170,21 @@ function joinedLabel(joinedAt: string): string {
         class="flex min-h-[52px] items-center gap-2.5 border-b border-border-default px-3.5 last:border-b-0"
         :class="member.status === 'removed' && 'opacity-60'"
       >
-        <KAvatar :initials="initials(member.name)" size="sm" />
-        <span class="min-w-0 flex-1 truncate text-body font-medium">{{ member.name }}</span>
+        <img
+          v-if="avatarUrls[member.studentId]"
+          :src="avatarUrls[member.studentId] ?? ''"
+          :alt="member.name"
+          class="size-6.5 shrink-0 rounded-full object-cover"
+          data-member-avatar
+          @error="onAvatarError(member.studentId)"
+        />
+        <KAvatar v-else :initials="initials(member.name)" size="sm" />
+        <NuxtLink
+          :to="`/profile/${member.studentId}`"
+          class="min-w-0 flex-1 truncate text-body font-medium"
+        >
+          {{ member.name }}
+        </NuxtLink>
         <KChip :tone="member.status === 'active' ? 'success' : 'default'">
           {{ member.status === 'active' ? t('classes.memberActive') : t('classes.memberRemoved') }}
         </KChip>
