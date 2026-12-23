@@ -203,11 +203,15 @@ const attrClass = computed(() => {
   return typeof value === 'string' ? value : undefined
 })
 
-watch(activeIndex, (index) => {
-  if (!open.value || index < 0) return
-  const element = document.getElementById(`${selectId.value}-option-${index}`)
-  element?.scrollIntoView?.({ block: 'nearest' })
-})
+watch(
+  [open, activeIndex],
+  ([isOpen, index]) => {
+    if (!isOpen || index < 0) return
+    const element = document.getElementById(`${selectId.value}-option-${index}`)
+    element?.scrollIntoView?.({ block: 'nearest' })
+  },
+  { flush: 'post' },
+)
 
 const triggerAttrs = computed(() => {
   const attrs: Record<string, unknown> = {}

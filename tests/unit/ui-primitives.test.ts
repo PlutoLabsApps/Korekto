@@ -1,5 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
 import KAvatar from '../../app/components/ui/KAvatar.vue'
 import KButton from '../../app/components/ui/KButton.vue'
 import KCard from '../../app/components/ui/KCard.vue'
@@ -240,6 +241,44 @@ describe('form primitives', () => {
     await trigger.trigger('keydown', { key: 'Enter' })
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['7C'])
     expect(wrapper.find('[role="listbox"]').exists()).toBe(false)
+  })
+
+  it('scrolls the active option into view when opened to the selected option', async () => {
+    const scrollIntoView = vi.fn()
+    ;(Element.prototype as unknown as { scrollIntoView: unknown }).scrollIntoView = scrollIntoView
+    try {
+      const wrapper = await mountSuspended(KSelect, {
+        props: {
+          id: 'class-scroll',
+          label: 'Třída',
+          modelValue: '7C',
+          options: [
+            { value: '8A', label: '8. A' },
+            { value: '7C', label: '7. C' },
+          ],
+        },
+        attachTo: document.body,
+      })
+      const trigger = wrapper.get('#class-scroll')
+      await trigger.trigger('keydown', { key: 'ArrowUp' })
+      await nextTick()
+      expect(wrapper.find('[role="listbox"]').exists()).toBe(true)
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
+
+      scrollIntoView.mockClear()
+      await trigger.trigger('keydown', { key: 'Escape' })
+      await nextTick()
+      expect(wrapper.find('[role="listbox"]').exists()).toBe(false)
+
+      await trigger.trigger('click')
+      await nextTick()
+      expect(wrapper.find('[role="listbox"]').exists()).toBe(true)
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
+      await trigger.trigger('keydown', { key: 'Escape' })
+      wrapper.unmount()
+    } finally {
+      delete (Element.prototype as unknown as { scrollIntoView?: unknown }).scrollIntoView
+    }
   })
 
   it('does not open when disabled', async () => {
