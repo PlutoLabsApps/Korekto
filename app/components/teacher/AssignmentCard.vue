@@ -22,14 +22,12 @@ const status = computed(() =>
     ? { label: t('assignments.statusClosed'), tone: 'default' as const }
     : { label: t('assignments.statusActive'), tone: 'warning' as const },
 )
-
-const assignmentPath = '/teacher/assignments/pythagorova-veta'
 </script>
 
 <template>
   <NuxtLink
-    v-if="!mobile"
-    :to="assignment.to ?? assignmentPath"
+    v-if="!mobile && assignment.to"
+    :to="assignment.to"
     class="block"
     data-assignment-link
     :aria-label="`${assignment.title}, ${assignment.className}`"
@@ -61,8 +59,8 @@ const assignmentPath = '/teacher/assignments/pythagorova-veta'
   </NuxtLink>
 
   <NuxtLink
-    v-else
-    :to="assignment.to ?? assignmentPath"
+    v-else-if="mobile && assignment.to"
+    :to="assignment.to"
     class="block"
     data-mobile-assignment-link
     :aria-label="`${assignment.title}, ${assignment.className}`"
@@ -87,4 +85,8 @@ const assignmentPath = '/teacher/assignments/pythagorova-veta'
       <ChevronRight :size="18" :stroke-width="2" class="text-text-tertiary" aria-hidden="true" />
     </article>
   </NuxtLink>
+  <article v-else class="rounded-lg border border-border-default bg-surface-primary p-5">
+    <h3 class="text-[15px] font-semibold text-text-primary">{{ assignment.title }}</h3>
+    <p class="text-small">{{ assignment.className }}</p>
+  </article>
 </template>

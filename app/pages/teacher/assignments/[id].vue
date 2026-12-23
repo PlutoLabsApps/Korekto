@@ -23,8 +23,16 @@ const shellRole = computed(() => (user.value?.role as UserRole | undefined) ?? '
 const route = useRoute()
 const isReview = computed(() => route.path.includes('/review/'))
 const assignmentId = computed(() => String(route.params.id ?? ''))
-const reviewPathForAssignment = computed(
-  () => `/teacher/assignments/${assignmentId.value}/review/eliska-prochazkova`,
+const reviewTarget = computed(
+  () => submissions.value.find((submission) => submission.status === 'needs_review') ?? null,
+)
+const reviewPathForAssignment = computed(() =>
+  reviewTarget.value
+    ? `/teacher/assignments/${assignmentId.value}/review/${reviewTarget.value.id}`
+    : '',
+)
+const needsReviewCount = computed(
+  () => submissions.value.filter((submission) => submission.status === 'needs_review').length,
 )
 
 const assignment = ref<AssignmentDto | null>(null)
@@ -39,8 +47,6 @@ const editOpen = ref(false)
 const { formatDueDate, formatPointsForLocale, statusChip } = useAssignmentPresentation()
 
 // assignment.submittedCount stays 0 until T26; the loaded list is the source.
-const hasSubmissions = computed(() => submissions.value.length > 0)
-
 useHead({ title: () => assignment.value?.title ?? t('nav.app.assignments') })
 
 async function loadInitial() {
@@ -196,11 +202,11 @@ async function onAssignmentSaved() {
           >
             <Trash2 :size="18" :stroke-width="2" aria-hidden="true" />
           </KIconButton>
-          <KButton v-if="hasSubmissions" :to="reviewPathForAssignment">
+          <KButton v-if="reviewTarget" :to="reviewPathForAssignment">
             <template #leading>
               <Sparkles :size="16" :stroke-width="2" aria-hidden="true" />
             </template>
-            {{ t('teacher.reviewSuggestions', { count: 0 }) }}
+            {{ t('teacher.reviewSuggestions', { count: needsReviewCount }) }}
           </KButton>
         </div>
       </header>

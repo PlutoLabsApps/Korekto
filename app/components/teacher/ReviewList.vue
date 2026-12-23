@@ -8,8 +8,6 @@ import KChip from '../ui/KChip.vue'
 defineProps<{
   reviews: SubmissionSummary[]
 }>()
-
-const reviewPath = '/teacher/assignments/pythagorova-veta/review/eliska-prochazkova'
 </script>
 
 <template>
@@ -18,10 +16,11 @@ const reviewPath = '/teacher/assignments/pythagorova-veta/review/eliska-prochazk
       class="hidden overflow-hidden rounded-lg border border-border-default bg-surface-primary lg:block"
       data-review-desktop
     >
-      <NuxtLink
+      <component
+        :is="review.to ? NuxtLink : 'div'"
         v-for="review in reviews"
         :key="review.id"
-        :to="review.to ?? reviewPath"
+        :to="review.to"
         class="flex h-16 items-center gap-3 border-b border-border-default px-4 last:border-b-0"
         data-review-link
       >
@@ -36,14 +35,15 @@ const reviewPath = '/teacher/assignments/pythagorova-veta/review/eliska-prochazk
         </span>
         <span class="w-[72px] text-right text-tiny">{{ review.timeLabel }}</span>
         <ChevronRight :size="16" :stroke-width="2" class="text-text-tertiary" aria-hidden="true" />
-      </NuxtLink>
+      </component>
     </div>
 
     <div class="flex flex-col gap-3 lg:hidden" data-review-mobile>
-      <NuxtLink
+      <component
+        :is="review.to ? NuxtLink : 'div'"
         v-for="review in reviews"
         :key="review.id"
-        :to="review.to ?? reviewPath"
+        :to="review.to"
         class="flex items-center gap-3 rounded-lg border border-border-default bg-surface-primary p-3.5"
         data-review-link
       >
@@ -57,7 +57,7 @@ const reviewPath = '/teacher/assignments/pythagorova-veta/review/eliska-prochazk
         <span class="shrink-0 text-[15px] font-semibold text-text-primary">
           {{ review.points }} / {{ review.maxPoints }}
         </span>
-      </NuxtLink>
+      </component>
     </div>
   </div>
 </template>

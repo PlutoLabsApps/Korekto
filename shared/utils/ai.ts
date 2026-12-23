@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { CRITERION_NAME_MAX_LENGTH, MAX_POINTS_LIMIT } from './assignments'
 import { SUBMISSION_REJECTION_CODES } from './submission-states'
 
 export const AI_PROVIDERS = ['mock', 'google', 'openai-compatible'] as const
@@ -71,6 +72,58 @@ export const aiGradingResultSchema = z
       }
     })
   })
+
+export const AI_CRITERION_EXTRACTION_NAME_MAX_LENGTH = 150
+export const AI_CRITERION_EXTRACTION_DESCRIPTION_MAX_LENGTH = 4_000
+
+export const aiCriteriaExtractionCriterionSchema = z.object({
+  name: z
+    .string('validation.criterionNameRequired')
+    .trim()
+    .min(1, 'validation.criterionNameRequired')
+    .max(CRITERION_NAME_MAX_LENGTH, 'validation.criterionNameMax'),
+  description: z
+    .string('validation.criterionDescriptionInvalid')
+    .max(AI_CRITERION_EXTRACTION_DESCRIPTION_MAX_LENGTH, 'validation.criterionDescriptionMax')
+    .optional(),
+  maxPoints: z
+    .number('validation.criterionMaxPointsInvalid')
+    .positive('validation.criterionMaxPointsInvalid')
+    .max(MAX_POINTS_LIMIT, 'validation.criterionMaxPointsInvalid'),
+  confidence: z
+    .number('validation.aiConfidenceInvalid')
+    .min(0, 'validation.aiConfidenceInvalid')
+    .max(1, 'validation.aiConfidenceInvalid'),
+})
+
+export const aiCriteriaExtractionResultSchema = z.object({
+  provider: z.string('validation.aiProviderInvalid').min(1, 'validation.aiProviderInvalid'),
+  model: z.string('validation.aiModelInvalid').min(1, 'validation.aiModelInvalid'),
+  recognizedText: z
+    .string('validation.aiRecognizedTextInvalid')
+    .max(AI_RESULT_TEXT_MAX_LENGTH)
+    .nullable()
+    .optional(),
+  criteria: z.array(aiCriteriaExtractionCriterionSchema),
+  createdAt: z.iso.datetime('validation.aiCreatedAtInvalid'),
+  usage: z
+    .object({
+      promptTokens: z
+        .number('validation.aiUsageInvalid')
+        .int('validation.aiUsageInvalid')
+        .min(0, 'validation.aiUsageInvalid'),
+      completionTokens: z
+        .number('validation.aiUsageInvalid')
+        .int('validation.aiUsageInvalid')
+        .min(0, 'validation.aiUsageInvalid'),
+    })
+    .optional(),
+})
+
+export type AiCriteriaExtractionResultOutput = z.infer<typeof aiCriteriaExtractionResultSchema>
+export type AiCriteriaExtractionCriterionOutput = z.infer<
+  typeof aiCriteriaExtractionCriterionSchema
+>
 
 export const approveCriterionScoreSchema = z.object({
   criterionId: z.uuid('validation.aiCriterionIdInvalid'),

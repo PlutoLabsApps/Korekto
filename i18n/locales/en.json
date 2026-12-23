@@ -86,7 +86,12 @@
     "avatarFileRequired": "Select an image to upload.",
     "avatarFileType": "Unsupported image type. Allowed: JPEG, PNG and WebP.",
     "avatarFileContent": "The image content does not match the declared type.",
-    "avatarFileSize": "The image must be larger than 0 bytes."
+    "avatarFileSize": "The image must be larger than 0 bytes.",
+    "assignmentSourceImageRequired": "Upload an assignment image.",
+    "assignmentSourceImageType": "The assignment image must be PNG, JPEG or WebP.",
+    "assignmentSourceImageContent": "The file content does not match the declared image format.",
+    "assignmentSourceImageFilenameMax": "The image file name is too long.",
+    "assignmentSourceImageSize": "The assignment image must not be empty."
   },
   "errors": {
     "invalidInput": "Invalid input.",
@@ -322,7 +327,12 @@
     "criteriaMoveDown": "Move criterion down",
     "criteriaRemove": "Remove criterion",
     "criteriaSum": "Sum {sum} of {max} points",
-    "criteriaImmutable": "Once AI or teacher grading uses the criteria, the rubric locks. Create a new assignment for changes."
+    "criteriaImmutable": "Once AI or teacher grading uses the criteria, the rubric locks. Create a new assignment for changes.",
+    "aiCriteriaUploadLabel": "Assignment image",
+    "aiCriteriaUploadHint": "AI may draft criteria and grading from an assignment image. The draft is not saved without your confirmation – criteria apply only when you submit the assignment.",
+    "aiCriteriaDraft": "AI drafted criteria from the image. Review them and confirm by submitting the assignment.",
+    "aiCriteriaUnreliable": "AI could not reliably extract criteria from the image. Nothing was added – you can add criteria manually.",
+    "aiCriteriaBlockedClass": "Select a class first, otherwise the assignment image cannot be processed."
   },
   "teacher": {
     "greeting": "Hello, {name}",

@@ -86,7 +86,12 @@
     "avatarFileRequired": "Vyberte obrázek k nahrání.",
     "avatarFileType": "Nepodporovaný typ obrázku. Povoleny jsou JPEG, PNG a WebP.",
     "avatarFileContent": "Obsah obrázku neodpovídá deklarovanému typu.",
-    "avatarFileSize": "Obrázek musí mít větší velikost než 0 bajtů."
+    "avatarFileSize": "Obrázek musí mít větší velikost než 0 bajtů.",
+    "assignmentSourceImageRequired": "Nahrajte obrázek zadání.",
+    "assignmentSourceImageType": "Obrázek zadání musí být PNG, JPEG nebo WebP.",
+    "assignmentSourceImageContent": "Obsah souboru neodpovídá deklarovanému formátu obrázku.",
+    "assignmentSourceImageFilenameMax": "Název souboru obrázku je příliš dlouhý.",
+    "assignmentSourceImageSize": "Obrázek zadání nesmí být prázdný."
   },
   "errors": {
     "invalidInput": "Neplatné údaje.",
@@ -322,7 +327,12 @@
     "criteriaMoveDown": "Posunout kritérium dolů",
     "criteriaRemove": "Odebrat kritérium",
     "criteriaSum": "Součet {sum} z {max} bodů",
-    "criteriaImmutable": "Jakmile kritéria použijí AI nebo hodnocení učitele, rubrika se uzamkne. Pro změnu vytvořte nové zadání."
+    "criteriaImmutable": "Jakmile kritéria použijí AI nebo hodnocení učitele, rubrika se uzamkne. Pro změnu vytvořte nové zadání.",
+    "aiCriteriaUploadLabel": "Obrázek zadání",
+    "aiCriteriaUploadHint": "AI může z obrázku zadání navrhnout kritéria a hodnocení. Návrh se neuloží bez vašeho potvrzení – kritéria se použijí až odesláním zadání.",
+    "aiCriteriaDraft": "AI navrhla kritéria z obrázku. Zkontrolujte je a potvrďte odesláním zadání.",
+    "aiCriteriaUnreliable": "AI se nepodařilo spolehlivě vyčíst kritéria z obrázku. Nebylo nic doplněno – kritéria můžete přidat ručně.",
+    "aiCriteriaBlockedClass": "Nejprve vyberte třídu, jinak nelze obrázek zadání zpracovat."
   },
   "teacher": {
     "greeting": "Dobrý den, {name}",
