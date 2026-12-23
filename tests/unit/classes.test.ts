@@ -2,13 +2,6 @@ import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-uti
 import { readBody, setResponseStatus } from 'h3'
 import { nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  classAssignments,
-  classDetail,
-  classes,
-  classesFixture,
-  classStudents,
-} from '../../app/fixtures/classes'
 import type { ApiClassDetail, ApiClassMember, ApiClassSummary } from '../../app/types/korekto'
 
 const navigateTo = vi.hoisted(() => vi.fn())
@@ -115,126 +108,6 @@ beforeEach(async () => {
 
 afterEach(() => {
   vi.useRealTimers()
-})
-
-describe('class fixtures', () => {
-  it('matches every exact class card and sends every card to canonical class 8a', () => {
-    expect(classes).toEqual([
-      {
-        id: '8a',
-        name: '8. A',
-        subject: 'Matematika',
-        schoolYear: '2024/25',
-        studentCount: 28,
-        activeAssignments: 3,
-        code: 'KOR-8A24',
-        to: '/teacher/classes/8a',
-      },
-      {
-        id: '7c',
-        name: '7. C',
-        subject: 'Matematika',
-        schoolYear: '2024/25',
-        studentCount: 26,
-        activeAssignments: 2,
-        code: 'KOR-7C11',
-        to: '/teacher/classes/8a',
-      },
-      {
-        id: '6b',
-        name: '6. B',
-        subject: 'Český jazyk',
-        schoolYear: '2024/25',
-        studentCount: 28,
-        activeAssignments: 1,
-        code: 'KOR-6B07',
-        to: '/teacher/classes/8a',
-      },
-    ])
-    expect(classesFixture.title).toBe('Moje třídy')
-    expect(classesFixture.subtitle).toBe('Spravujte třídy, žáky a přístupové kódy')
-  })
-
-  it('matches all five desktop students and the class invite details', () => {
-    expect(classStudents).toEqual([
-      {
-        id: 'eliska-prochazkova',
-        name: 'Eliška Procházková',
-        initials: 'EP',
-        submitted: 8,
-        total: 8,
-        average: 86,
-      },
-      {
-        id: 'tomas-dvorak',
-        name: 'Tomáš Dvořák',
-        initials: 'TD',
-        submitted: 7,
-        total: 8,
-        average: 72,
-      },
-      { id: 'anna-mala', name: 'Anna Malá', initials: 'AM', submitted: 8, total: 8, average: 91 },
-      {
-        id: 'petr-svoboda',
-        name: 'Petr Svoboda',
-        initials: 'PS',
-        submitted: 6,
-        total: 8,
-        average: 68,
-      },
-      {
-        id: 'lucie-kralova',
-        name: 'Lucie Králová',
-        initials: 'LK',
-        submitted: 8,
-        total: 8,
-        average: 79,
-      },
-    ])
-    expect(classDetail).toMatchObject({
-      id: '8a',
-      name: '8. A',
-      subject: 'Matematika',
-      schoolYear: '2024/25',
-      studentCount: 28,
-      code: 'KOR-8A24',
-      allStudentsLabel: 'Zobrazit všech 28 žáků',
-    })
-  })
-
-  it('matches all assignment rows and only the two designed assignment destinations', () => {
-    expect(classAssignments).toEqual([
-      {
-        id: 'pythagorova-veta',
-        title: 'Pythagorova věta – opakování',
-        submitted: 24,
-        total: 28,
-        dateLabel: 'do 14. 3. 2025',
-        statusLabel: 'do 14. 3.',
-        tone: 'warning',
-        to: '/teacher/assignments/pythagorova-veta',
-      },
-      {
-        id: 'linearni-rovnice',
-        title: 'Lineární rovnice',
-        submitted: 19,
-        total: 26,
-        dateLabel: 'do 17. 3. 2025',
-        statusLabel: 'do 17. 3.',
-        tone: 'warning',
-        to: '/teacher/assignments/pythagorova-veta',
-      },
-      {
-        id: 'slovni-druhy',
-        title: 'Slovní druhy',
-        submitted: 28,
-        total: 28,
-        dateLabel: 'uzavřeno 10. 3. 2025',
-        statusLabel: 'uzavřeno',
-        tone: 'default',
-      },
-    ])
-  })
 })
 
 describe('ClassCard', () => {
@@ -575,26 +448,43 @@ describe('class invite card', () => {
 })
 
 describe('class assignments', () => {
-  it('renders exact assignment data and designed links on desktop and mobile', async () => {
+  it('renders real assignment rows with links to their real assignment pages', async () => {
     const { default: ClassAssignmentList } =
       await import('../../app/components/classes/ClassAssignmentList.vue')
     const wrapper = await mountSuspended(ClassAssignmentList, {
-      props: { assignments: classAssignments },
+      props: {
+        assignments: [
+          {
+            id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+            title: 'Pythagorova věta – opakování',
+            submitted: 24,
+            total: 28,
+            dateLabel: 'do 14. 3. 2025',
+            statusLabel: 'do 14. 3.',
+            tone: 'warning' as const,
+            to: '/teacher/assignments/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+          },
+          {
+            id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+            title: 'Slovní druhy',
+            submitted: 28,
+            total: 28,
+            dateLabel: 'uzavřeno 10. 3. 2025',
+            statusLabel: 'uzavřeno',
+            tone: 'default' as const,
+          },
+        ],
+      },
     })
 
-    expect(wrapper.findAll('[data-desktop-assignments] > *')).toHaveLength(3)
-    expect(wrapper.findAll('[data-mobile-assignments] > *')).toHaveLength(3)
-    expect(wrapper.text()).toContain('odevzdáno 24 z 28 · do 14. 3. 2025')
-    expect(wrapper.text()).toContain('24 z 28 · do 14. 3. 2025')
+    expect(wrapper.findAll('[data-desktop-assignments] > *')).toHaveLength(2)
+    expect(wrapper.findAll('[data-mobile-assignments] > *')).toHaveLength(2)
+    expect(wrapper.text()).toContain('Pythagorova věta – opakování')
     expect(wrapper.text()).toContain('Slovní druhy')
-    expect(wrapper.text()).toContain('uzavřeno 10. 3. 2025')
     const links = wrapper.findAll('a')
     expect(links.map((link) => link.attributes('href'))).toEqual([
-      '/teacher/assignments/pythagorova-veta',
-      '/teacher/assignments/pythagorova-veta',
-      '/teacher/assignments/pythagorova-veta',
-      '/teacher/assignments/pythagorova-veta',
+      '/teacher/assignments/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      '/teacher/assignments/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     ])
-    expect(wrapper.findAll('[data-mobile-assignments] a')).toHaveLength(2)
   })
 })

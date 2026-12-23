@@ -38,10 +38,20 @@ interface ClassState {
   studentCount: number
 }
 
+interface AssignmentMock {
+  id: string
+  classId: string
+  title: string
+  dueAt: string | null
+  submittedCount: number
+}
+
 const { state } = vi.hoisted(() => ({
   state: {
     classRow: null as ClassState | null,
     members: [] as ApiClassMember[],
+    assignments: [] as AssignmentMock[],
+    assignmentsError: null as string | null,
     classError: null as string | null,
     patchError: null as string | null,
     deleteError: null as string | null,
@@ -114,6 +124,16 @@ registerEndpoint('/api/classes/class-1/members/member-1', {
     return { member: member ?? null }
   },
 })
+registerEndpoint('/api/classes/class-1/assignments', {
+  method: 'GET',
+  handler: (event) => {
+    if (state.assignmentsError) {
+      setResponseStatus(event, 500)
+      return { statusCode: 500, message: state.assignmentsError }
+    }
+    return { assignments: state.assignments }
+  },
+})
 registerEndpoint('/api/classes/class-1/pending-students', {
   method: 'GET',
   handler: () => ({ pendingStudents: [] }),
@@ -153,8 +173,26 @@ beforeEach(() => {
   clearNuxtData([
     'class-detail-class-1',
     'class-detail-members-class-1',
+    'class-detail-assignments-class-1',
     'pending-students-class-1',
   ])
+  state.assignments = [
+    {
+      id: 'assignment-1',
+      classId: 'class-1',
+      title: 'Pythagorova věta – opakování',
+      dueAt: '2027-03-14T12:00:00.000Z',
+      submittedCount: 24,
+    },
+    {
+      id: 'assignment-2',
+      classId: 'class-1',
+      title: 'Slovní druhy',
+      dueAt: '2025-03-10T12:00:00.000Z',
+      submittedCount: 28,
+    },
+  ]
+  state.assignmentsError = null
   state.classRow = {
     id: 'class-1',
     name: '8. A',
@@ -199,7 +237,7 @@ beforeEach(() => {
 })
 
 describe('class detail page', () => {
-  it('renders the real class, members, invite code and fixture assignments', async () => {
+  it('renders the real class, members, invite code and real assignments', async () => {
     const wrapper = await mountLoadedDetailPage()
 
     expect(resolvedHeadTitles()).toContain('8. A')
@@ -220,7 +258,33 @@ describe('class detail page', () => {
 
     expect(wrapper.findAll('[data-remove-member="member-1"]').length).toBeGreaterThanOrEqual(1)
     expect(wrapper.find('[data-remove-member="member-2"]').exists()).toBe(false)
+
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('a[href="/teacher/assignments/assignment-1"]')).not.toHaveLength(0),
+    )
+    expect(
+      wrapper.findAll('a[href="/teacher/assignments/assignment-1"]')[0]!.attributes('href'),
+    ).toBe('/teacher/assignments/assignment-1')
+    expect(wrapper.findAll('a[href="/teacher/assignments/assignment-2"]')).not.toHaveLength(0)
     expect(wrapper.text()).toContain('Pythagorova věta – opakování')
+    expect(wrapper.text()).toContain('Slovní druhy')
+  })
+
+  it('shows the assignments empty state when the class has no assignments', async () => {
+    state.assignments = []
+    const wrapper = await mountDetailPage()
+    await vi.waitFor(() => expect(wrapper.find('[data-assignments-empty]').exists()).toBe(true))
+    expect(wrapper.get('[data-assignments-empty]').text()).toContain(
+      'Tato třída zatím nemá žádná zadání.',
+    )
+  })
+
+  it('announces assignment list failures instead of the empty state', async () => {
+    state.assignmentsError = 'errors.unexpected'
+    const wrapper = await mountDetailPage()
+    await vi.waitFor(() => expect(wrapper.find('[data-assignments-error]').exists()).toBe(true))
+    expect(wrapper.get('[data-assignments-error]').text()).toContain('Něco se pokazilo')
+    expect(wrapper.find('[data-assignments-empty]').exists()).toBe(false)
   })
 
   it('edits the class through PATCH and refreshes the page', async () => {
