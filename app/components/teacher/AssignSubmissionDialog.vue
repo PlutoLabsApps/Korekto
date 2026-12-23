@@ -25,6 +25,10 @@ const loadingMembers = ref(false)
 const pending = ref(false)
 const formError = ref<string | null>(null)
 
+const memberOptions = computed(() =>
+  members.value.map((member) => ({ value: member.studentId, label: member.name })),
+)
+
 async function loadMembers() {
   loadingMembers.value = true
   formError.value = null
@@ -77,15 +81,10 @@ async function submit() {
         v-model="selectedStudent"
         :label="t('teacher.submissions.assignStudent')"
         :disabled="loadingMembers || pending"
+        :placeholder="loadingMembers ? t('common.loading') : t('teacher.submissions.assignPick')"
+        :options="memberOptions"
         data-assign-student
-      >
-        <option value="" disabled>
-          {{ loadingMembers ? t('common.loading') : t('teacher.submissions.assignPick') }}
-        </option>
-        <option v-for="member in members" :key="member.studentId" :value="member.studentId">
-          {{ member.name }}
-        </option>
-      </KSelect>
+      />
       <p v-if="formError" class="text-tiny text-status-danger" data-assign-error>
         {{ formError }}
       </p>

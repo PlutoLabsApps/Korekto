@@ -25,7 +25,7 @@ test('creates an assignment with criteria, shows it on the detail page and edits
     data: { name: className, subject: 'Matematika', schoolYear: '2024/25' },
   })
   expect(classResponse.ok()).toBeTruthy()
-  const { class: classItem } = (await classResponse.json()) as { class: { id: string } }
+  await classResponse.json()
 
   await page.goto('/teacher')
   await waitForHydration(page)
@@ -36,9 +36,15 @@ test('creates an assignment with criteria, shows it on the detail page and edits
   await expect(dialog).toBeVisible()
 
   await page.fill('#assignment-name', 'E2E rovnice')
-  await page.selectOption('#assignment-class', classItem.id)
   await page.fill('#assignment-points', '10')
-  await page.fill('#assignment-due', '2027-03-14T23:59')
+  await page.click('#assignment-due')
+  for (let attempt = 0; attempt < 36; attempt += 1) {
+    if (await page.locator('[data-datetime-picker-day="2027-03-14"]').isVisible()) break
+    await page.click('[data-datetime-picker-next-month]')
+  }
+  await page.click('[data-datetime-picker-day="2027-03-14"]')
+  await page.fill('[data-datetime-picker-hour]', '23')
+  await page.fill('[data-datetime-picker-minute]', '59')
   await page.fill('#assignment-description', 'Vyřešte všechny rovnice včetně zkoušky.')
 
   await page.click('[data-criteria-add]')

@@ -385,9 +385,8 @@ describe('teacher assignment detail page — submissions', () => {
     await settle()
 
     expect(api.memberCalls).toBe(1)
-    const select = wrapper.get('[data-assign-student]')
-    expect(select.findAll('option').map((option) => option.text())).toContain('Eliška Procházková')
-    await select.setValue(STUDENT_ID)
+    await wrapper.get('[data-assign-student]').trigger('click')
+    await wrapper.get(`[data-select-option="${STUDENT_ID}"]`).trigger('click')
     await wrapper.get('[data-assign-form]').trigger('submit')
     await settle()
 

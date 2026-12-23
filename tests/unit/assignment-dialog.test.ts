@@ -173,7 +173,7 @@ describe('assignment dialog save flows', () => {
     await nextTick()
 
     const dialog = wrapper.get('dialog[open]')
-    await vi.waitFor(() => expect(dialog.findAll('#assignment-class option')).toHaveLength(1))
+    await vi.waitFor(() => expect(dialog.get('#assignment-class').text()).toContain('8. A'))
     await dialog.get('#assignment-name').setValue('Kvadratické rovnice')
     await dialog.get('#assignment-points').setValue('10')
     await dialog.get('#assignment-description').setValue('Vyřešte všechny rovnice.')
@@ -225,7 +225,7 @@ describe('assignment dialog save flows', () => {
     await wrapper.get('[data-new-assignment]').trigger('click')
     await nextTick()
     const dialog = wrapper.get('dialog[open]')
-    await vi.waitFor(() => expect(dialog.findAll('#assignment-class option')).toHaveLength(1))
+    await vi.waitFor(() => expect(dialog.get('#assignment-class').text()).toContain('8. A'))
 
     expect(dialog.get('#create-assignment-form').attributes('novalidate')).toBeDefined()
 
@@ -243,7 +243,7 @@ describe('assignment dialog save flows', () => {
     await wrapper.get('[data-new-assignment]').trigger('click')
     await nextTick()
     const dialog = wrapper.get('dialog[open]')
-    await vi.waitFor(() => expect(dialog.findAll('#assignment-class option')).toHaveLength(1))
+    await vi.waitFor(() => expect(dialog.get('#assignment-class').text()).toContain('8. A'))
     await dialog.get('#assignment-name').setValue('Rovnice')
     await dialog.get('#assignment-points').setValue('10000')
 
@@ -269,7 +269,7 @@ describe('assignment dialog save flows', () => {
     await wrapper.get('[data-new-assignment]').trigger('click')
     await nextTick()
     const dialog = wrapper.get('dialog[open]')
-    await vi.waitFor(() => expect(dialog.findAll('#assignment-class option')).toHaveLength(1))
+    await vi.waitFor(() => expect(dialog.get('#assignment-class').text()).toContain('8. A'))
     await dialog.get('#assignment-name').setValue('Rovnice')
     await dialog.get('#assignment-points').setValue('20')
     await dialog.get('[data-criteria-add]').trigger('click')

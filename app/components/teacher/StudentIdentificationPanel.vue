@@ -86,6 +86,10 @@ const submitLabel = computed(() => {
   return t('teacher.identification.confirm')
 })
 
+const memberOptions = computed(() =>
+  (detail.value?.members ?? []).map((member) => ({ value: member.id, label: member.name })),
+)
+
 const selectPlaceholder = computed(() =>
   visibleDecision.value === 'auto_assigned'
     ? t('teacher.identification.changeStudent')
@@ -242,15 +246,10 @@ onMounted(loadDetail)
           v-model="selectedStudent"
           :label="t('teacher.submissions.assignStudent')"
           :disabled="pending"
+          :placeholder="selectPlaceholder"
+          :options="memberOptions"
           data-identification-student
-        >
-          <option value="" disabled>
-            {{ selectPlaceholder }}
-          </option>
-          <option v-for="member in detail.members" :key="member.id" :value="member.id">
-            {{ member.name }}
-          </option>
-        </KSelect>
+        />
         <p
           v-if="formError"
           class="text-tiny text-status-danger"

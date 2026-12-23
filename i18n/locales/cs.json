@@ -254,9 +254,7 @@
     "assignmentsInSection": "Zadání ve třídě",
     "name": "Název třídy",
     "subject": "Předmět",
-    "subjectCustomHint": "Můžete zadat libovolný předmět, nejen předmět ze seznamu.",
     "schoolYear": "Školní rok",
-    "schoolYearCustomHint": "Můžete zadat libovolný školní rok.",
     "schoolYearMeta": "školní rok {year}",
     "columnSubmitted": "Odevzdané práce",
     "columnAverage": "Průměr",
@@ -417,6 +415,16 @@
     "rejectSubmit": "Zamítnout",
     "approvedBanner": "Výsledek byl schválen.",
     "rejectedBanner": "Práce byla zamítnuta."
+  },
+  "datetimePicker": {
+    "placeholder": "Vybrat termín",
+    "clear": "Zrušit termín",
+    "date": "Datum",
+    "time": "Čas",
+    "hour": "Hodina",
+    "minute": "Minuty",
+    "previousMonth": "Předchozí měsíc",
+    "nextMonth": "Další měsíc"
   },
   "student": {
     "greeting": "Ahoj, {name}",

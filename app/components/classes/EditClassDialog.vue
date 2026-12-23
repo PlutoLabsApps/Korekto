@@ -97,7 +97,6 @@ async function submit() {
           :id="`${baseId}-subject`"
           v-model="subject"
           :label="t('classes.subject')"
-          :hint="t('classes.subjectCustomHint')"
           :error="fieldErrors.subject"
           :maxlength="SUBJECT_MAX_LENGTH"
         />
@@ -105,7 +104,6 @@ async function submit() {
           :id="`${baseId}-year`"
           v-model="schoolYear"
           :label="t('classes.schoolYear')"
-          :hint="t('classes.schoolYearCustomHint')"
           :error="fieldErrors.schoolYear"
           :maxlength="SCHOOL_YEAR_MAX_LENGTH"
         />

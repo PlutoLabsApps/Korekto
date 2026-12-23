@@ -1,5 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
 import KAvatar from '../../app/components/ui/KAvatar.vue'
 import KButton from '../../app/components/ui/KButton.vue'
 import KCard from '../../app/components/ui/KCard.vue'
@@ -10,6 +11,7 @@ import KIconButton from '../../app/components/ui/KIconButton.vue'
 import KLogo from '../../app/components/ui/KLogo.vue'
 import KProgress from '../../app/components/ui/KProgress.vue'
 import KScore from '../../app/components/ui/KScore.vue'
+import KDateTimePicker from '../../app/components/ui/KDateTimePicker.vue'
 import KSelect from '../../app/components/ui/KSelect.vue'
 import KStat from '../../app/components/ui/KStat.vue'
 import KTimelineItem from '../../app/components/ui/KTimelineItem.vue'
@@ -175,17 +177,139 @@ describe('form primitives', () => {
     expect(wrapper.get('input').attributes('type')).toBe('password')
   })
 
-  it('associates a select label and updates v-model from native options', async () => {
+  it('renders a custom select trigger with the selected option label and no native select', async () => {
     const wrapper = await mountSuspended(KSelect, {
-      props: { id: 'class', label: 'Třída', modelValue: '8A' },
-      slots: { default: '<option value="8A">8. A</option><option value="7C">7. C</option>' },
+      props: {
+        id: 'class',
+        label: 'Třída',
+        modelValue: '8A',
+        options: [
+          { value: '8A', label: '8. A' },
+          { value: '7C', label: '7. C' },
+        ],
+      },
     })
 
-    const select = wrapper.get('select')
-    expect(wrapper.get('label').attributes('for')).toBe('class')
-    expect(select.attributes('id')).toBe('class')
-    await select.setValue('7C')
+    expect(wrapper.find('select').exists()).toBe(false)
+    expect(wrapper.find('option').exists()).toBe(false)
+    const trigger = wrapper.get('#class')
+    expect(trigger.attributes('id')).toBe('class')
+    expect(trigger.text()).toContain('8. A')
+    expect(wrapper.get(`#${trigger.attributes('aria-labelledby')}`).text()).toContain('Třída')
+    expect(wrapper.find('[role="listbox"]').exists()).toBe(false)
+  })
+
+  it('opens the option list and emits v-model when an option is chosen', async () => {
+    const wrapper = await mountSuspended(KSelect, {
+      props: {
+        id: 'class-select',
+        label: 'Třída',
+        modelValue: '',
+        options: [
+          { value: '8A', label: '8. A' },
+          { value: '7C', label: '7. C' },
+        ],
+      },
+    })
+
+    const trigger = wrapper.get('#class-select')
+    expect(trigger.text()).toBe('')
+    await trigger.trigger('click')
+    expect(wrapper.get('[role="listbox"]').exists()).toBe(true)
+    await wrapper.get('[data-select-option="7C"]').trigger('click')
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['7C'])
+    expect(wrapper.find('[role="listbox"]').exists()).toBe(false)
+  })
+
+  it('supports keyboard navigation and selection in the option list', async () => {
+    const wrapper = await mountSuspended(KSelect, {
+      props: {
+        id: 'class-keyboard',
+        label: 'Třída',
+        modelValue: '',
+        options: [
+          { value: '8A', label: '8. A' },
+          { value: '7C', label: '7. C' },
+        ],
+      },
+    })
+
+    const trigger = wrapper.get('#class-keyboard')
+    await trigger.trigger('keydown', { key: 'ArrowDown' })
+    expect(wrapper.get('[role="listbox"]').exists()).toBe(true)
+    await trigger.trigger('keydown', { key: 'ArrowDown' })
+    await trigger.trigger('keydown', { key: 'Enter' })
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['7C'])
+    expect(wrapper.find('[role="listbox"]').exists()).toBe(false)
+  })
+
+  it('scrolls the active option into view when opened to the selected option', async () => {
+    const scrollIntoView = vi.fn()
+    ;(Element.prototype as unknown as { scrollIntoView: unknown }).scrollIntoView = scrollIntoView
+    try {
+      const wrapper = await mountSuspended(KSelect, {
+        props: {
+          id: 'class-scroll',
+          label: 'Třída',
+          modelValue: '7C',
+          options: [
+            { value: '8A', label: '8. A' },
+            { value: '7C', label: '7. C' },
+          ],
+        },
+        attachTo: document.body,
+      })
+      const trigger = wrapper.get('#class-scroll')
+      await trigger.trigger('keydown', { key: 'ArrowUp' })
+      await nextTick()
+      expect(wrapper.find('[role="listbox"]').exists()).toBe(true)
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
+
+      scrollIntoView.mockClear()
+      await trigger.trigger('keydown', { key: 'Escape' })
+      await nextTick()
+      expect(wrapper.find('[role="listbox"]').exists()).toBe(false)
+
+      await trigger.trigger('click')
+      await nextTick()
+      expect(wrapper.find('[role="listbox"]').exists()).toBe(true)
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
+      await trigger.trigger('keydown', { key: 'Escape' })
+      wrapper.unmount()
+    } finally {
+      delete (Element.prototype as unknown as { scrollIntoView?: unknown }).scrollIntoView
+    }
+  })
+
+  it('does not open when disabled', async () => {
+    const wrapper = await mountSuspended(KSelect, {
+      props: {
+        id: 'class-disabled',
+        label: 'Třída',
+        modelValue: '',
+        disabled: true,
+        options: [{ value: '8A', label: '8. A' }],
+      },
+    })
+
+    const trigger = wrapper.get('#class-disabled')
+    expect(trigger.attributes('disabled')).toBeDefined()
+    await trigger.trigger('click')
+    expect(wrapper.find('[role="listbox"]').exists()).toBe(false)
+  })
+
+  it('shows a placeholder for an empty select', async () => {
+    const wrapper = await mountSuspended(KSelect, {
+      props: {
+        id: 'class-placeholder',
+        label: 'Třída',
+        modelValue: '',
+        placeholder: 'Vyberte třídu',
+        options: [{ value: '8A', label: '8. A' }],
+      },
+    })
+
+    expect(wrapper.get('#class-placeholder').text()).toContain('Vyberte třídu')
   })
 
   it('associates a field hint through a nonempty aria-describedby relationship', async () => {
@@ -203,13 +327,17 @@ describe('form primitives', () => {
 
   it('surfaces a select field error with aria-invalid and an error description', async () => {
     const wrapper = await mountSuspended(KSelect, {
-      props: { id: 'class-select-error', label: 'Třída', error: 'Vyberte třídu.' },
-      slots: { default: '<option value="8A">8. A</option>' },
+      props: {
+        id: 'class-select-error',
+        label: 'Třída',
+        error: 'Vyberte třídu.',
+        options: [{ value: '8A', label: '8. A' }],
+      },
     })
-    const select = wrapper.get('select')
+    const trigger = wrapper.get('#class-select-error')
 
-    expect(select.attributes('aria-invalid')).toBe('true')
-    expect(wrapper.get(`[id="${select.attributes('aria-describedby')}"]`).text()).toBe(
+    expect(trigger.attributes('aria-invalid')).toBe('true')
+    expect(wrapper.get(`[id="${trigger.attributes('aria-describedby')!}"]`).text()).toBe(
       'Vyberte třídu.',
     )
   })
@@ -229,16 +357,115 @@ describe('form primitives', () => {
 
   it('associates a select hint through a nonempty aria-describedby relationship', async () => {
     const wrapper = await mountSuspended(KSelect, {
-      props: { label: 'Třída', hint: 'Vyberte jednu třídu.' },
-      slots: { default: '<option value="8A">8. A</option>' },
+      props: {
+        label: 'Třída',
+        hint: 'Vyberte jednu třídu.',
+        options: [{ value: '8A', label: '8. A' }],
+      },
     })
-    const select = wrapper.get('select')
-    const describedBy = select.attributes('aria-describedby')
+    const trigger = wrapper.get('button')
+    const describedBy = trigger.attributes('aria-describedby')
 
-    expect(select.attributes('id')).toMatch(/\S+/)
     expect(describedBy).toMatch(/\S+/)
-    expect(wrapper.get('label').attributes('for')).toBe(select.attributes('id'))
     expect(wrapper.get(`[id="${describedBy}"]`).text()).toBe('Vyberte jednu třídu.')
+  })
+})
+
+describe('KDateTimePicker', () => {
+  beforeEach(async () => {
+    await useNuxtApp().$i18n.setLocale('cs')
+  })
+
+  it('renders a picker trigger instead of a native datetime input', async () => {
+    const wrapper = await mountSuspended(KDateTimePicker, {
+      props: { id: 'picker-empty', label: 'Termín odevzdání', modelValue: '' },
+    })
+
+    expect(wrapper.find('input[type="datetime-local"]').exists()).toBe(false)
+    const trigger = wrapper.get('#picker-empty')
+    expect(trigger.text()).toContain('Vybrat termín')
+    expect(wrapper.get(`#${trigger.attributes('aria-labelledby')}`).text()).toContain(
+      'Termín odevzdání',
+    )
+    expect(wrapper.find('[data-datetime-picker-day]').exists()).toBe(false)
+  })
+
+  it('commits a local datetime when a day and a time are chosen', async () => {
+    const wrapper = await mountSuspended(KDateTimePicker, {
+      props: { id: 'picker-commit', label: 'Termín odevzdání', modelValue: '' },
+    })
+
+    await wrapper.get('#picker-commit').trigger('click')
+    const target = new Date()
+    target.setDate(1)
+    const dayButton = wrapper.get(
+      `[data-datetime-picker-day="${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}-01"]`,
+    )
+    await dayButton.trigger('click')
+    await wrapper.get('[data-datetime-picker-hour]').setValue('23')
+    await wrapper.get('[data-datetime-picker-minute]').setValue('59')
+
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([
+      `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}-01T23:59`,
+    ])
+  })
+
+  it('shows a prefilled value, marks the selected day and clears on request', async () => {
+    const wrapper = await mountSuspended(KDateTimePicker, {
+      props: { id: 'picker-prefilled', label: 'Termín odevzdání', modelValue: '2027-03-14T23:59' },
+    })
+
+    const trigger = wrapper.get('#picker-prefilled')
+    expect(trigger.text()).toContain('23:59')
+    expect(trigger.text()).toContain('2027')
+    await trigger.trigger('click')
+    const dayButton = wrapper.get('[data-datetime-picker-day="2027-03-14"]')
+    expect(dayButton.attributes('aria-pressed')).toBe('true')
+    await wrapper.get('[data-datetime-picker-clear]').trigger('click')
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([''])
+  })
+
+  it('moves the calendar to the next month on navigation', async () => {
+    const wrapper = await mountSuspended(KDateTimePicker, {
+      props: { id: 'picker-nav', label: 'Termín odevzdání', modelValue: '' },
+    })
+
+    await wrapper.get('#picker-nav').trigger('click')
+    const nextMonth = new Date()
+    nextMonth.setMonth(nextMonth.getMonth() + 1)
+    nextMonth.setDate(1)
+    expect(
+      wrapper
+        .find(
+          `[data-datetime-picker-day="${nextMonth.getFullYear()}-${String(nextMonth.getMonth() + 1).padStart(2, '0')}-01"]`,
+        )
+        .exists(),
+    ).toBe(false)
+    await wrapper.get('[data-datetime-picker-next-month]').trigger('click')
+    expect(
+      wrapper
+        .find(
+          `[data-datetime-picker-day="${nextMonth.getFullYear()}-${String(nextMonth.getMonth() + 1).padStart(2, '0')}-01"]`,
+        )
+        .exists(),
+    ).toBe(true)
+  })
+
+  it('surfaces a picker error with aria-invalid and an error description', async () => {
+    const wrapper = await mountSuspended(KDateTimePicker, {
+      props: {
+        id: 'picker-error',
+        label: 'Termín odevzdání',
+        modelValue: '',
+        error: 'Neplatný termín.',
+      },
+    })
+    const trigger = wrapper.get('#picker-error')
+
+    expect(trigger.attributes('aria-invalid')).toBe('true')
+    expect(wrapper.get(`[id="${trigger.attributes('aria-describedby')!}"]`).text()).toBe(
+      'Neplatný termín.',
+    )
   })
 })
 
