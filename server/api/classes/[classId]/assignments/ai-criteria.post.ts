@@ -79,9 +79,7 @@ export default defineEventHandler(async (event) => {
     const raw = hintText('maxPoints')
     if (!raw) return undefined
     const parsed = Number(raw)
-    return Number.isFinite(parsed) && parsed > 0 && parsed <= MAX_POINTS_LIMIT
-      ? parsed
-      : undefined
+    return Number.isFinite(parsed) && parsed > 0 && parsed <= MAX_POINTS_LIMIT ? parsed : undefined
   })()
 
   const objectKey = createObjectKey(filePart.filename, 'assignment-source-images')
@@ -131,7 +129,9 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  await useObjectStorage().remove(objectKey).catch(() => undefined)
+  await useObjectStorage()
+    .remove(objectKey)
+    .catch(() => undefined)
   useLogger('assignments').warn('AI criteria extraction refused; no draft criteria returned', {
     classId,
     teacherId: user.id,

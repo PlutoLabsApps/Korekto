@@ -180,7 +180,6 @@ export function createGoogleAiGradingProvider(config: GoogleProviderConfig): AiG
   }
 }
 
-
 function buildCriteriaExtractionPrompt(input: AiCriteriaExtractionInput): string {
   return [
     input.assignmentTitle ? `Assignment: ${input.assignmentTitle}` : '',

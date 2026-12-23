@@ -83,7 +83,7 @@ registerEndpoint('/api/assignments/pythagorova-veta/criteria', {
 })
 
 const assignmentPath = '/teacher/assignments/pythagorova-veta'
-const reviewPath = `${assignmentPath}/review/eliska-prochazkova`
+const reviewPath = `${assignmentPath}/review/detail-submission-4`
 
 const DETAIL_ASSIGNMENT_ID = 'pythagorova-veta'
 const DETAIL_STATUSES = [

@@ -12,7 +12,9 @@ function round2(value: number): number {
 }
 
 function requestedMaxPoints(input: AiCriteriaExtractionInput): number {
-  return typeof input.maxPoints === 'number' && Number.isFinite(input.maxPoints) && input.maxPoints > 0
+  return typeof input.maxPoints === 'number' &&
+    Number.isFinite(input.maxPoints) &&
+    input.maxPoints > 0
     ? input.maxPoints
     : 10
 }
@@ -25,7 +27,11 @@ export function createMockAiCriteriaExtractionProvider(): AiCriteriaExtractionPr
     model: MOCK_CRITERIA_EXTRACTION_MODEL,
     capabilities: { criteriaExtraction: true },
     async extractCriteria(input: AiCriteriaExtractionInput): Promise<AiCriteriaExtractionResult> {
-      const marker = Buffer.from(input.file.bytes).toString('utf8', 0, Math.min(input.file.bytes.length, 4096))
+      const marker = Buffer.from(input.file.bytes).toString(
+        'utf8',
+        0,
+        Math.min(input.file.bytes.length, 4096),
+      )
       if (/MOCK-CRITERIA-OK/i.test(marker)) {
         const total = requestedMaxPoints(input)
         const first = round2(total / 2)

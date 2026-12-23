@@ -8,7 +8,6 @@ import KChip from '../ui/KChip.vue'
 defineProps<{
   reviews: SubmissionSummary[]
 }>()
-
 </script>
 
 <template>

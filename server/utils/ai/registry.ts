@@ -1,7 +1,10 @@
 import { AI_PROVIDERS, type AiProviderName } from '../../../shared/utils/ai'
 import { resolveAiConfig, type AiRuntimeConfig, type ResolvedAiConfig } from './config'
 import { AiConfigError } from './errors'
-import { createGoogleAiCriteriaExtractionProvider, createGoogleAiGradingProvider } from './providers/google'
+import {
+  createGoogleAiCriteriaExtractionProvider,
+  createGoogleAiGradingProvider,
+} from './providers/google'
 import { createMockAiCriteriaExtractionProvider } from './providers/mock-criteria'
 import { createMockAiGradingProvider } from './providers/mock'
 import {
@@ -52,17 +55,18 @@ export function getAiGradingProvider(overrides: Partial<AiRuntimeConfig> = {}): 
 
 export type AiCriteriaExtractionFactory = (config: ResolvedAiConfig) => AiCriteriaExtractionProvider
 
-export const AI_CRITERIA_EXTRACTION_FACTORIES: Record<AiProviderName, AiCriteriaExtractionFactory> = {
-  mock: () => createMockAiCriteriaExtractionProvider(),
-  google: (config) =>
-    createGoogleAiCriteriaExtractionProvider({ apiKey: config.apiKey, model: config.model }),
-  'openai-compatible': (config) =>
-    createOpenAiCompatibleAiCriteriaExtractionProvider({
-      apiKey: config.apiKey,
-      model: config.model,
-      baseUrl: config.openaiBaseUrl,
-    }),
-}
+export const AI_CRITERIA_EXTRACTION_FACTORIES: Record<AiProviderName, AiCriteriaExtractionFactory> =
+  {
+    mock: () => createMockAiCriteriaExtractionProvider(),
+    google: (config) =>
+      createGoogleAiCriteriaExtractionProvider({ apiKey: config.apiKey, model: config.model }),
+    'openai-compatible': (config) =>
+      createOpenAiCompatibleAiCriteriaExtractionProvider({
+        apiKey: config.apiKey,
+        model: config.model,
+        baseUrl: config.openaiBaseUrl,
+      }),
+  }
 
 export function getAiCriteriaExtractionProvider(
   overrides: Partial<AiRuntimeConfig> = {},

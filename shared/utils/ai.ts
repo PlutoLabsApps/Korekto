@@ -108,14 +108,22 @@ export const aiCriteriaExtractionResultSchema = z.object({
   createdAt: z.iso.datetime('validation.aiCreatedAtInvalid'),
   usage: z
     .object({
-      promptTokens: z.number('validation.aiUsageInvalid').int('validation.aiUsageInvalid').min(0, 'validation.aiUsageInvalid'),
-      completionTokens: z.number('validation.aiUsageInvalid').int('validation.aiUsageInvalid').min(0, 'validation.aiUsageInvalid'),
+      promptTokens: z
+        .number('validation.aiUsageInvalid')
+        .int('validation.aiUsageInvalid')
+        .min(0, 'validation.aiUsageInvalid'),
+      completionTokens: z
+        .number('validation.aiUsageInvalid')
+        .int('validation.aiUsageInvalid')
+        .min(0, 'validation.aiUsageInvalid'),
     })
     .optional(),
 })
 
 export type AiCriteriaExtractionResultOutput = z.infer<typeof aiCriteriaExtractionResultSchema>
-export type AiCriteriaExtractionCriterionOutput = z.infer<typeof aiCriteriaExtractionCriterionSchema>
+export type AiCriteriaExtractionCriterionOutput = z.infer<
+  typeof aiCriteriaExtractionCriterionSchema
+>
 
 export const approveCriterionScoreSchema = z.object({
   criterionId: z.uuid('validation.aiCriterionIdInvalid'),

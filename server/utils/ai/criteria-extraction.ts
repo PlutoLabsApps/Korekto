@@ -1,7 +1,6 @@
 import {
   AI_UNCERTAIN_CONFIDENCE_THRESHOLD,
   aiCriteriaExtractionResultSchema,
-  type AiCriteriaExtractionResult,
 } from '../../../shared/utils/ai'
 import {
   MAX_POINTS_LIMIT,
@@ -12,7 +11,11 @@ import { useLogger } from '../logger'
 import { AiError } from './errors'
 import { getAiCriteriaExtractionProvider } from './registry'
 import type { AiRuntimeConfig } from './config'
-import type { AiCriteriaExtractionInput, AiCriteriaExtractionProvider } from './types'
+import type {
+  AiCriteriaExtractionInput,
+  AiCriteriaExtractionProvider,
+  AiCriteriaExtractionResult,
+} from './types'
 
 export type ExtractAssignmentCriteriaOutcome =
   | { outcome: 'succeeded'; criteria: AssignmentCriteriaDraft[] }
@@ -24,12 +27,21 @@ export interface ExtractAssignmentCriteriaOptions {
   configOverrides?: Partial<AiRuntimeConfig>
 }
 
-function isUnreliable(result: AiCriteriaExtractionResult, maxPointsHint: number | undefined): boolean {
+function isUnreliable(
+  result: AiCriteriaExtractionResult,
+  maxPointsHint: number | undefined,
+): boolean {
   if (result.criteria.length === 0) return true
-  if (result.criteria.some((criterion) => criterion.confidence < AI_UNCERTAIN_CONFIDENCE_THRESHOLD)) {
+  if (
+    result.criteria.some((criterion) => criterion.confidence < AI_UNCERTAIN_CONFIDENCE_THRESHOLD)
+  ) {
     return true
   }
-  if (result.criteria.some((criterion) => criterion.maxPoints <= 0 || criterion.maxPoints > MAX_POINTS_LIMIT)) {
+  if (
+    result.criteria.some(
+      (criterion) => criterion.maxPoints <= 0 || criterion.maxPoints > MAX_POINTS_LIMIT,
+    )
+  ) {
     return true
   }
   if (criteriaPointsSum(result.criteria) > MAX_POINTS_LIMIT) return true
@@ -50,9 +62,7 @@ export async function extractAssignmentCriteria(
 ): Promise<ExtractAssignmentCriteriaOutcome> {
   let provider: AiCriteriaExtractionProvider
   try {
-    provider =
-      options.provider ??
-      getAiCriteriaExtractionProvider(options.configOverrides)
+    provider = options.provider ?? getAiCriteriaExtractionProvider(options.configOverrides)
   } catch (error) {
     return {
       outcome: 'failed',
@@ -90,7 +100,10 @@ export async function extractAssignmentCriteria(
     })
     return {
       outcome: 'failed',
-      error: new AiError('errors.aiInvalidOutput', 'AI criteria extraction result failed validation.'),
+      error: new AiError(
+        'errors.aiInvalidOutput',
+        'AI criteria extraction result failed validation.',
+      ),
     }
   }
 

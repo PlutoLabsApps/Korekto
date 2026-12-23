@@ -22,7 +22,6 @@ const status = computed(() =>
     ? { label: t('assignments.statusClosed'), tone: 'default' as const }
     : { label: t('assignments.statusActive'), tone: 'warning' as const },
 )
-
 </script>
 
 <template>
@@ -86,10 +85,7 @@ const status = computed(() =>
       <ChevronRight :size="18" :stroke-width="2" class="text-text-tertiary" aria-hidden="true" />
     </article>
   </NuxtLink>
-  <article
-    v-else
-    class="rounded-lg border border-border-default bg-surface-primary p-5"
-  >
+  <article v-else class="rounded-lg border border-border-default bg-surface-primary p-5">
     <h3 class="text-[15px] font-semibold text-text-primary">{{ assignment.title }}</h3>
     <p class="text-small">{{ assignment.className }}</p>
   </article>

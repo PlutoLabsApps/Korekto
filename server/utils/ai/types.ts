@@ -1,5 +1,8 @@
 import type { z } from 'zod'
-import type { aiCriteriaExtractionResultSchema, aiGradingResultSchema } from '../../../shared/utils/ai'
+import type {
+  aiCriteriaExtractionResultSchema,
+  aiGradingResultSchema,
+} from '../../../shared/utils/ai'
 
 // What a provider can contribute; the orchestrator reads these before delegating.
 export interface AiProviderCapabilities {

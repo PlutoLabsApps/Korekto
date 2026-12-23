@@ -141,7 +141,6 @@ export function createOpenAiCompatibleAiGradingProvider(
   }
 }
 
-
 export function createOpenAiCompatibleAiCriteriaExtractionProvider(
   _config: OpenAiCompatibleProviderConfig,
 ): AiCriteriaExtractionProvider {

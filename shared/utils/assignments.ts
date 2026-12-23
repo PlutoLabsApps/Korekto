@@ -1,11 +1,7 @@
 import { z } from 'zod'
 
 export const ASSIGNMENT_TITLE_MAX_LENGTH = 200
-export const ASSIGNMENT_SOURCE_IMAGE_MIME_TYPES = [
-  'image/png',
-  'image/jpeg',
-  'image/webp',
-] as const
+export const ASSIGNMENT_SOURCE_IMAGE_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const
 export type AssignmentSourceImageMimeType = (typeof ASSIGNMENT_SOURCE_IMAGE_MIME_TYPES)[number]
 export const MAX_ASSIGNMENT_SOURCE_IMAGE_SIZE_BYTES = 10 * 1024 * 1024
 export const ASSIGNMENT_SOURCE_IMAGE_FILENAME_MAX_LENGTH = 255
