@@ -23,6 +23,50 @@ const expandLabel = computed(() =>
   showAll.value ? t('classes.showLess') : t('classes.allStudents', { count: props.members.length }),
 )
 
+const avatarUrls = ref<Record<string, string | null>>({})
+const avatarCache = new Map<string, string | null>()
+
+async function loadAvatarUrls(members: ApiClassMember[]) {
+  const targets = members.filter(
+    (member) => !avatarCache.has(member.studentId) && avatarUrls.value[member.studentId] === undefined,
+  )
+  if (targets.length === 0) return
+  const results = await Promise.allSettled(
+    targets.map(async (member) => {
+      const { user } = await $fetch<{ user: { avatarUrl: string | null } }>(
+        `/api/users/${member.studentId}`,
+      )
+      return { studentId: member.studentId, avatarUrl: user.avatarUrl }
+    }),
+  )
+  results.forEach((result, index) => {
+    const target = targets[index]
+    if (!target) return
+    if (result.status === 'fulfilled') {
+      avatarCache.set(target.studentId, result.value.avatarUrl)
+      avatarUrls.value[target.studentId] = result.value.avatarUrl
+    } else {
+      avatarCache.set(target.studentId, null)
+      avatarUrls.value[target.studentId] = null
+    }
+  })
+}
+
+watch(
+  visibleMembers,
+  (members) => {
+    if (members.length > 0) {
+      void loadAvatarUrls(members)
+    }
+  },
+  { immediate: true },
+)
+
+function onAvatarError(studentId: string) {
+  avatarCache.set(studentId, null)
+  avatarUrls.value[studentId] = null
+}
+
 function initials(name: string): string {
   return name
     .split(/\s+/)
@@ -60,8 +104,18 @@ function joinedLabel(joinedAt: string): string {
         >
           <th scope="row" class="px-5 font-medium">
             <span class="flex items-center gap-2.5">
-              <KAvatar :initials="initials(member.name)" size="sm" />
-              <span class="text-body">{{ member.name }}</span>
+              <img
+                v-if="avatarUrls[member.studentId]"
+                :src="avatarUrls[member.studentId] ?? ''"
+                :alt="member.name"
+                class="size-6.5 shrink-0 rounded-full object-cover"
+                data-member-avatar
+                @error="onAvatarError(member.studentId)"
+              />
+              <KAvatar v-else :initials="initials(member.name)" size="sm" />
+              <NuxtLink :to="`/profile/${member.studentId}`" class="text-body">
+                {{ member.name }}
+              </NuxtLink>
             </span>
           </th>
           <td class="px-2 text-small">{{ member.email }}</td>
@@ -110,8 +164,21 @@ function joinedLabel(joinedAt: string): string {
         class="flex min-h-[52px] items-center gap-2.5 border-b border-border-default px-3.5 last:border-b-0"
         :class="member.status === 'removed' && 'opacity-60'"
       >
-        <KAvatar :initials="initials(member.name)" size="sm" />
-        <span class="min-w-0 flex-1 truncate text-body font-medium">{{ member.name }}</span>
+        <img
+          v-if="avatarUrls[member.studentId]"
+          :src="avatarUrls[member.studentId] ?? ''"
+          :alt="member.name"
+          class="size-6.5 shrink-0 rounded-full object-cover"
+          data-member-avatar
+          @error="onAvatarError(member.studentId)"
+        />
+        <KAvatar v-else :initials="initials(member.name)" size="sm" />
+        <NuxtLink
+          :to="`/profile/${member.studentId}`"
+          class="min-w-0 flex-1 truncate text-body font-medium"
+        >
+          {{ member.name }}
+        </NuxtLink>
         <KChip :tone="member.status === 'active' ? 'success' : 'default'">
           {{ member.status === 'active' ? t('classes.memberActive') : t('classes.memberRemoved') }}
         </KChip>

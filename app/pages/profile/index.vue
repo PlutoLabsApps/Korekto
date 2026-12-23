@@ -1,16 +1,8 @@
 <script setup lang="ts">
+import { NAME_MAX_LENGTH, type UserRole } from '#shared/utils/auth'
 import {
-  AUTH_MESSAGE_PARAMS,
-  NAME_MAX_LENGTH,
-  PASSWORD_MAX_LENGTH,
-  type UserRole,
-} from '#shared/utils/auth'
-import {
-  AVATAR_MIME_TYPES,
   BIO_MAX_LENGTH,
   CONTACT_INFO_MAX_LENGTH,
-  MAX_AVATAR_FILE_SIZE_BYTES,
-  PROFILE_MESSAGE_PARAMS,
   updateProfileSchema,
   type UpdateProfileInput,
 } from '#shared/utils/profile'
@@ -25,7 +17,7 @@ definePageMeta({ middleware: 'auth' })
 
 const { t } = useI18n()
 const { user: sessionUser, fetch: fetchSession } = useUserSession()
-const { translate, fromZodError, fromFetchError } = useApiError(PROFILE_MESSAGE_PARAMS)
+const { fromZodError, fromFetchError } = useApiError()
 
 interface ProfileUser {
   id: string
@@ -68,13 +60,6 @@ const contactDirty = computed(
 const avatarError = ref<string | null>(null)
 const avatarSaved = ref(false)
 const avatarRemoved = ref(false)
-
-const currentPassword = ref('')
-const newPassword = ref('')
-const passwordErrors = ref<FieldErrors>({})
-const passwordFormError = ref<string | null>(null)
-const passwordSaving = ref(false)
-const passwordSaved = ref(false)
 
 onMounted(async () => {
   await loadProfile()
@@ -143,30 +128,24 @@ async function uploadAvatar(file: File) {
   avatarSaved.value = false
   avatarRemoved.value = false
   avatarError.value = null
-  if (file.size === 0) {
-    avatarError.value = translate('validation.avatarFileSize')
-    return
+  const form = new FormData()
+  form.append('avatar', file)
+  try {
+    const { user } = await $fetch<{ user: ProfileUser }>('/api/profile/avatar', {
+      method: 'POST',
+      body: form,
+    })
+    profile.value = user
+    avatarSaved.value = true
+  } catch (error) {
+    avatarError.value = fromFetchError(error).formError ?? t('errors.unexpected')
   }
-  if (file.size > MAX_AVATAR_FILE_SIZE_BYTES) {
-    avatarError.value = translate('errors.fileTooLarge')
-    return
-  }
-  if ((AVATAR_MIME_TYPES as readonly string[]).includes(file.type)) {
-    const form = new FormData()
-    form.append('avatar', file)
-    try {
-      const { user } = await $fetch<{ user: ProfileUser }>('/api/profile/avatar', {
-        method: 'POST',
-        body: form,
-      })
-      profile.value = user
-      avatarSaved.value = true
-    } catch (error) {
-      avatarError.value = fromFetchError(error).formError ?? translate('errors.unexpected')
-    }
-    return
-  }
-  avatarError.value = translate('validation.avatarFileType')
+}
+
+function onAvatarInvalid(messageKey: string) {
+  avatarSaved.value = false
+  avatarRemoved.value = false
+  avatarError.value = t(messageKey)
 }
 
 async function removeAvatar() {
@@ -179,7 +158,7 @@ async function removeAvatar() {
     profile.value = user
     avatarRemoved.value = true
   } catch (error) {
-    avatarError.value = fromFetchError(error).formError ?? translate('errors.unexpected')
+    avatarError.value = fromFetchError(error).formError ?? t('errors.unexpected')
   }
 }
 
@@ -204,42 +183,6 @@ async function submitName() {
     nameErrors.value = parsed.fieldErrors
   } finally {
     nameSaving.value = false
-  }
-}
-
-async function submitPassword() {
-  passwordSaved.value = false
-  passwordFormError.value = null
-  // An empty form would be a no-op PATCH; ask for input instead.
-  if (!newPassword.value) {
-    const errors: FieldErrors = { newPassword: translate('validation.passwordRequired') }
-    if (!currentPassword.value) errors.currentPassword = translate('validation.passwordRequired')
-    passwordErrors.value = errors
-    return
-  }
-
-  const result = updateProfileSchema.safeParse({
-    currentPassword: currentPassword.value || undefined,
-    newPassword: newPassword.value || undefined,
-  })
-  if (!result.success) {
-    passwordErrors.value = fromZodError(result.error)
-    return
-  }
-
-  passwordErrors.value = {}
-  passwordSaving.value = true
-  try {
-    await patchProfile(result.data)
-    currentPassword.value = ''
-    newPassword.value = ''
-    passwordSaved.value = true
-  } catch (error) {
-    const parsed = fromFetchError(error)
-    passwordFormError.value = parsed.formError
-    passwordErrors.value = parsed.fieldErrors
-  } finally {
-    passwordSaving.value = false
   }
 }
 </script>
@@ -298,6 +241,7 @@ async function submitPassword() {
               :avatar-url="profile.avatarUrl ?? null"
               :name="profile.name"
               @upload="uploadAvatar"
+              @invalid="onAvatarInvalid"
               @remove="removeAvatar"
             />
           </div>
@@ -418,68 +362,15 @@ async function submitPassword() {
         </KCard>
 
         <KCard>
-          <form
-            data-profile-password-form
-            aria-labelledby="profile-password-title"
-            class="flex flex-col gap-4"
-            novalidate
-            @submit.prevent="submitPassword"
-          >
-            <h2 id="profile-password-title" class="text-h2 text-text-primary">
-              {{ t('profile.passwordTitle') }}
-            </h2>
-
-            <p
-              v-if="passwordFormError"
-              role="alert"
-              class="rounded-md bg-status-danger-bg px-3 py-2 text-small text-status-danger"
-            >
-              {{ passwordFormError }}
-            </p>
-
-            <KField
-              id="profile-current-password"
-              v-model="currentPassword"
-              :label="t('profile.currentPassword')"
-              :error="passwordErrors.currentPassword"
-              type="password"
-              password-toggle
-              name="current-password"
-              autocomplete="current-password"
-              enterkeyhint="next"
-              :maxlength="PASSWORD_MAX_LENGTH"
-              required
-            />
-            <KField
-              id="profile-new-password"
-              v-model="newPassword"
-              :label="t('profile.newPassword')"
-              :error="passwordErrors.newPassword"
-              :hint="t('profile.newPasswordHint', AUTH_MESSAGE_PARAMS)"
-              type="password"
-              password-toggle
-              name="new-password"
-              autocomplete="new-password"
-              enterkeyhint="done"
-              :maxlength="PASSWORD_MAX_LENGTH"
-              required
-            />
-
-            <p
-              v-if="passwordSaved"
-              data-profile-password-saved
-              role="status"
-              class="rounded-md bg-status-success-bg px-3 py-2 text-small text-status-success"
-            >
-              {{ t('profile.passwordSaved') }}
-            </p>
-
+          <div class="flex flex-col gap-3">
+            <h2 class="text-h2 text-text-primary">{{ t('profile.passwordTitle') }}</h2>
+            <p class="text-small text-text-secondary">{{ t('profile.passwordCardHint') }}</p>
             <div class="flex justify-end">
-              <KButton type="submit" :disabled="passwordSaving">
+              <KButton to="/profile/password" data-profile-password-link>
                 {{ t('profile.changePassword') }}
               </KButton>
             </div>
-          </form>
+          </div>
         </KCard>
       </template>
     </div>

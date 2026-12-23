@@ -37,6 +37,16 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const { user } = useUserSession()
 
+const { data: ownProfile } = useFetch<{ user: { avatarUrl: string | null } }>('/api/profile', {
+  key: 'current-user-profile',
+  server: false,
+  immediate: true,
+})
+const avatarFailed = ref(false)
+const ownAvatarUrl = computed(() =>
+  avatarFailed.value ? null : (ownProfile.value?.user.avatarUrl ?? null),
+)
+
 const initials = computed(() => {
   const name = user.value?.name.trim()
   if (!name) return ''
@@ -111,7 +121,15 @@ const backText = computed(() => props.backLabel ?? t('nav.back'))
           aria-hidden="true"
         />
       </span>
-      <KAvatar :initials="initials" />
+      <img
+        v-if="ownAvatarUrl"
+        :src="ownAvatarUrl"
+        :alt="user?.name ?? ''"
+        class="size-8 shrink-0 rounded-full object-cover"
+        data-app-topbar-avatar
+        @error="avatarFailed = true"
+      />
+      <KAvatar v-else :initials="initials" />
     </template>
   </header>
 </template>

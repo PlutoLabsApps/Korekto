@@ -36,6 +36,16 @@ const icons = {
   upload: CloudUpload,
 } satisfies Partial<Record<NavigationIcon, unknown>>
 
+const { data: ownProfile } = useFetch<{ user: { avatarUrl: string | null } }>('/api/profile', {
+  key: 'current-user-profile',
+  server: false,
+  immediate: true,
+})
+const avatarFailed = ref(false)
+const ownAvatarUrl = computed(() =>
+  avatarFailed.value ? null : (ownProfile.value?.user.avatarUrl ?? null),
+)
+
 const initials = computed(() => {
   const name = user.value?.name.trim()
   if (!name) return ''
@@ -118,7 +128,15 @@ function itemClasses(item: NavigationItem) {
           to="/profile"
           class="flex min-w-0 flex-1 items-center gap-2.5 rounded-sm transition-colors hover:bg-surface-tertiary"
         >
-          <KAvatar :initials="initials" />
+          <img
+            v-if="ownAvatarUrl"
+            :src="ownAvatarUrl"
+            :alt="user?.name ?? ''"
+            class="size-8 shrink-0 rounded-full object-cover"
+            data-app-sidebar-avatar
+            @error="avatarFailed = true"
+          />
+          <KAvatar v-else :initials="initials" />
           <div class="flex min-w-0 flex-1 flex-col">
             <template v-if="user">
               <span class="text-label text-text-primary">{{ user.name }}</span>

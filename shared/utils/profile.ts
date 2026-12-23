@@ -16,45 +16,46 @@ export const PROFILE_MESSAGE_PARAMS = {
   avatarMaxFileSizeBytes: MAX_AVATAR_FILE_SIZE_BYTES,
 }
 
-export const updateProfileSchema = z
-  .object({
-    name: z
-      .string('validation.nameRequired')
-      .trim()
-      .min(1, 'validation.nameRequired')
-      .max(NAME_MAX_LENGTH, 'validation.nameMax')
-      .optional(),
-    contactInfo: z
-      .string('validation.contactInfoInvalid')
-      .trim()
-      .max(CONTACT_INFO_MAX_LENGTH, 'validation.contactInfoMax')
-      .nullable()
-      .optional(),
-    bio: z
-      .string('validation.bioInvalid')
-      .trim()
-      .max(BIO_MAX_LENGTH, 'validation.bioMax')
-      .nullable()
-      .optional(),
-    currentPassword: z
-      .string('validation.passwordRequired')
-      .min(1, 'validation.passwordRequired')
-      .max(PASSWORD_MAX_LENGTH, 'validation.passwordMax')
-      .optional(),
-    newPassword: z
-      .string('validation.passwordRequired')
-      .min(PASSWORD_MIN_LENGTH, 'validation.passwordMin')
-      .max(PASSWORD_MAX_LENGTH, 'validation.passwordMax')
-      .optional(),
-  })
-  .superRefine((input, ctx) => {
-    if (input.newPassword !== undefined && input.currentPassword === undefined) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['currentPassword'],
-        message: 'validation.currentPasswordRequired',
-      })
-    }
-  })
+export const updateProfileSchema = z.object({
+  name: z
+    .string('validation.nameRequired')
+    .trim()
+    .min(1, 'validation.nameRequired')
+    .max(NAME_MAX_LENGTH, 'validation.nameMax')
+    .optional(),
+  contactInfo: z
+    .string('validation.contactInfoInvalid')
+    .trim()
+    .max(CONTACT_INFO_MAX_LENGTH, 'validation.contactInfoMax')
+    .nullable()
+    .optional(),
+  bio: z
+    .string('validation.bioInvalid')
+    .trim()
+    .max(BIO_MAX_LENGTH, 'validation.bioMax')
+    .nullable()
+    .optional(),
+})
 
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>
+
+export const changePasswordSchema = z.object({
+  currentPassword: z
+    .string('validation.currentPasswordRequired')
+    .min(1, 'validation.currentPasswordRequired')
+    .max(PASSWORD_MAX_LENGTH, 'validation.passwordMax'),
+  newPassword: z
+    .string('validation.passwordRequired')
+    .min(PASSWORD_MIN_LENGTH, 'validation.passwordMin')
+    .max(PASSWORD_MAX_LENGTH, 'validation.passwordMax'),
+})
+
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>
+
+export interface PublicProfile {
+  id: string
+  name: string
+  avatarUrl: string | null
+  contactInfo: string | null
+  bio: string | null
+}
