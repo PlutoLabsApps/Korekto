@@ -18,6 +18,7 @@ import {
   AI_MODEL_NAME_MAX_LENGTH,
   AI_PROVIDER_NAME_MAX_LENGTH,
 } from '../../shared/utils/ai'
+import { AVATAR_OBJECT_KEY_MAX_LENGTH } from '../../shared/utils/profile'
 import {
   ASSIGNMENT_TITLE_MAX_LENGTH,
   CRITERION_NAME_MAX_LENGTH,
@@ -54,6 +55,9 @@ export const users = pgTable('users', {
   passwordHash: text().notNull(),
   name: varchar({ length: NAME_MAX_LENGTH }).notNull(),
   role: userRole().notNull(),
+  avatarObjectKey: varchar({ length: AVATAR_OBJECT_KEY_MAX_LENGTH }),
+  contactInfo: text(),
+  bio: text(),
   sessionVersion: integer().notNull().default(1),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp({ withTimezone: true })

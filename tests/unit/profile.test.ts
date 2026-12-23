@@ -3,6 +3,8 @@ import getHandler from '../../server/api/profile/index.get'
 import patchHandler from '../../server/api/profile/index.patch'
 import { callHandler, dbUser, publicUser } from './auth/helpers'
 
+const ownerUser = { ...publicUser, contactInfo: null, bio: null, avatarUrl: null }
+
 const { db, logger } = vi.hoisted(() => {
   const returning = vi.fn()
   const where = vi.fn(() => ({ returning }))
@@ -50,7 +52,7 @@ describe('GET /api/profile', () => {
     const response = await callHandler(getHandler, undefined, { method: 'GET' })
 
     expect(response.status).toBe(200)
-    expect(response.body).toEqual({ user: publicUser })
+    expect(response.body).toEqual({ user: ownerUser })
     expect(response.body.user).not.toHaveProperty('passwordHash')
   })
 
@@ -83,7 +85,7 @@ describe('PATCH /api/profile', () => {
     )
 
     expect(response.status).toBe(200)
-    expect(response.body).toEqual({ user: { ...publicUser, name: 'Nové jméno' } })
+    expect(response.body).toEqual({ user: { ...ownerUser, name: 'Nové jméno' } })
     expect(db.set).toHaveBeenCalledWith({ name: 'Nové jméno' })
     // A name-only change needs a single findFirst (auth), no password reload.
     expect(db.query.users.findFirst).toHaveBeenCalledTimes(1)
@@ -93,7 +95,7 @@ describe('PATCH /api/profile', () => {
     const response = await callHandler(patchHandler, { name: dbUser.name }, { method: 'PATCH' })
 
     expect(response.status).toBe(200)
-    expect(response.body).toEqual({ user: publicUser })
+    expect(response.body).toEqual({ user: ownerUser })
     expect(db.update).not.toHaveBeenCalled()
   })
 
@@ -124,7 +126,7 @@ describe('PATCH /api/profile', () => {
     )
 
     expect(response.status).toBe(200)
-    expect(response.body).toEqual({ user: publicUser })
+    expect(response.body).toEqual({ user: ownerUser })
     expect(response.body.user).not.toHaveProperty('passwordHash')
     expect(verifyPassword).toHaveBeenCalledWith('$scrypt$stored', 'heslo1234')
     expect(hashPassword).toHaveBeenCalledWith('nove-heslo1234')
@@ -188,7 +190,7 @@ describe('PATCH /api/profile', () => {
     )
 
     expect(response.status).toBe(200)
-    expect(response.body).toEqual({ user: { ...publicUser, name: 'Nové jméno' } })
+    expect(response.body).toEqual({ user: { ...ownerUser, name: 'Nové jméno' } })
     expect(db.set).toHaveBeenCalledWith({
       name: 'Nové jméno',
       passwordHash: '$scrypt$new-hash',
@@ -199,7 +201,7 @@ describe('PATCH /api/profile', () => {
     const response = await callHandler(patchHandler, {}, { method: 'PATCH' })
 
     expect(response.status).toBe(200)
-    expect(response.body).toEqual({ user: publicUser })
+    expect(response.body).toEqual({ user: ownerUser })
     expect(db.update).not.toHaveBeenCalled()
   })
 
@@ -213,7 +215,7 @@ describe('PATCH /api/profile', () => {
     )
 
     expect(response.status).toBe(200)
-    expect(response.body).toEqual({ user: publicUser })
+    expect(response.body).toEqual({ user: ownerUser })
     expect(verifyPassword).not.toHaveBeenCalled()
     expect(db.update).not.toHaveBeenCalled()
   })
@@ -226,6 +228,6 @@ describe('PATCH /api/profile', () => {
     const response = await callHandler(patchHandler, { name: 'Nové jméno' }, { method: 'PATCH' })
 
     expect(response.status).toBe(200)
-    expect(response.body).toEqual({ user: { ...publicUser, role, name: 'Nové jméno' } })
+    expect(response.body).toEqual({ user: { ...ownerUser, role, name: 'Nové jméno' } })
   })
 })

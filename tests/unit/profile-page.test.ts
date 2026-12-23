@@ -2,6 +2,7 @@ import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-uti
 import { readBody, setResponseStatus } from 'h3'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ProfilePage from '../../app/pages/profile.vue'
+import { MAX_AVATAR_FILE_SIZE_BYTES } from '../../shared/utils/profile'
 
 const { sessionUser, fetchSessionMock, api } = vi.hoisted(() => ({
   sessionUser: {
@@ -10,6 +11,7 @@ const { sessionUser, fetchSessionMock, api } = vi.hoisted(() => ({
   fetchSessionMock: vi.fn(),
   api: {
     requests: [] as { method: string; body: unknown }[],
+    avatarRequests: [] as { method: string }[],
     patchError: null as null | {
       statusCode: number
       message: string
@@ -17,7 +19,15 @@ const { sessionUser, fetchSessionMock, api } = vi.hoisted(() => ({
     },
     pending: Promise.resolve() as Promise<void>,
     getFail: false,
-    user: { id: 'u1', name: 'Jana Nováková', email: 'jana@skola.cz', role: 'teacher' as const },
+    user: {
+      id: 'u1',
+      name: 'Jana Nováková',
+      email: 'jana@skola.cz',
+      role: 'teacher' as const,
+      contactInfo: null as string | null,
+      bio: null as string | null,
+      avatarUrl: null as string | null,
+    },
   },
 }))
 
@@ -41,14 +51,41 @@ registerEndpoint('/api/profile', {
 registerEndpoint('/api/profile', {
   method: 'PATCH',
   handler: async (event) => {
-    const body = (await readBody(event)) as { name?: string }
+    const body = (await readBody(event)) as {
+      name?: string
+      contactInfo?: string | null
+      bio?: string | null
+    }
     api.requests.push({ method: 'PATCH', body })
     await api.pending
     if (api.patchError) {
       setResponseStatus(event, api.patchError.statusCode)
       return api.patchError
     }
-    if (body.name !== undefined) api.user = { ...api.user, name: body.name }
+    if (body.name !== undefined || body.contactInfo !== undefined || body.bio !== undefined) {
+      api.user = {
+        ...api.user,
+        ...(body.name !== undefined ? { name: body.name } : {}),
+        ...(body.contactInfo !== undefined ? { contactInfo: body.contactInfo } : {}),
+        ...(body.bio !== undefined ? { bio: body.bio } : {}),
+      }
+    }
+    return { user: api.user }
+  },
+})
+registerEndpoint('/api/profile/avatar', {
+  method: 'POST',
+  handler: () => {
+    api.avatarRequests.push({ method: 'POST' })
+    api.user = { ...api.user, avatarUrl: 'https://example.invalid/avatar.jpg' }
+    return { user: api.user }
+  },
+})
+registerEndpoint('/api/profile/avatar', {
+  method: 'DELETE',
+  handler: () => {
+    api.avatarRequests.push({ method: 'DELETE' })
+    api.user = { ...api.user, avatarUrl: null }
     return { user: api.user }
   },
 })
@@ -63,15 +100,30 @@ function submitButton(wrapper: Awaited<ReturnType<typeof mountedProfilePage>>, f
   return wrapper.get(`form[${form}] button[type="submit"]`)
 }
 
+function selectAvatarFile(wrapper: Awaited<ReturnType<typeof mountedProfilePage>>, file: File) {
+  const input = wrapper.get('[data-profile-avatar-upload]').element as HTMLInputElement
+  Object.defineProperty(input, 'files', { value: [file], configurable: true })
+  input.dispatchEvent(new Event('change', { bubbles: true }))
+}
+
 describe('profile page', () => {
   beforeEach(async () => {
     await useNuxtApp().$i18n.setLocale('cs')
     api.requests = []
+    api.avatarRequests = []
     api.patchError = null
     api.pending = Promise.resolve()
     api.getFail = false
-    api.user = { id: 'u1', name: 'Jana Nováková', email: 'jana@skola.cz', role: 'teacher' }
-    sessionUser.value = { ...api.user }
+    api.user = {
+      id: 'u1',
+      name: 'Jana Nováková',
+      email: 'jana@skola.cz',
+      role: 'teacher',
+      contactInfo: null,
+      bio: null,
+      avatarUrl: null,
+    }
+    sessionUser.value = { id: 'u1', name: 'Jana Nováková', email: 'jana@skola.cz', role: 'teacher' }
     fetchSessionMock.mockReset()
     fetchSessionMock.mockResolvedValue(undefined)
   })
@@ -240,5 +292,169 @@ describe('profile page', () => {
     expect(wrapper.get('#profile-new-password').attributes('type')).toBe('password')
     await wrapper.get('[data-toggle-password="profile-new-password"]').trigger('click')
     expect(wrapper.get('#profile-new-password').attributes('type')).toBe('text')
+  })
+
+  it('prefills contact info and bio from the loaded profile', async () => {
+    api.user = {
+      ...api.user,
+      contactInfo: 'tel: +420 111 222 333',
+      bio: 'Učím matematiku.',
+    }
+    const wrapper = await mountedProfilePage()
+
+    expect((wrapper.get('#profile-contact-info').element as HTMLInputElement).value).toBe(
+      'tel: +420 111 222 333',
+    )
+    expect((wrapper.get('#profile-bio').element as HTMLTextAreaElement).value).toBe(
+      'Učím matematiku.',
+    )
+  })
+
+  it('renders empty contact info and bio when the profile has none', async () => {
+    const wrapper = await mountedProfilePage()
+
+    expect((wrapper.get('#profile-contact-info').element as HTMLInputElement).value).toBe('')
+    expect((wrapper.get('#profile-bio').element as HTMLTextAreaElement).value).toBe('')
+  })
+
+  it('saves contact info and bio and refreshes the session', async () => {
+    const wrapper = await mountedProfilePage()
+
+    await wrapper.get('#profile-contact-info').setValue('  tel: 777 123 456  ')
+    await wrapper.get('#profile-bio').setValue('Učím chemii.')
+    await wrapper.get('form[data-profile-contact-form]').trigger('submit')
+    await vi.waitFor(() => expect(fetchSessionMock).toHaveBeenCalledTimes(1))
+
+    expect(api.requests).toEqual([
+      { method: 'PATCH', body: { contactInfo: 'tel: 777 123 456', bio: 'Učím chemii.' } },
+    ])
+    await vi.waitFor(() => expect(wrapper.find('[data-profile-contact-saved]').exists()).toBe(true))
+    expect(wrapper.get('[data-profile-contact-saved]').text()).toBe(
+      'Kontaktní údaje a popisek byly uloženy.',
+    )
+    expect((wrapper.get('#profile-contact-info').element as HTMLInputElement).value).toBe(
+      'tel: 777 123 456',
+    )
+    expect((wrapper.get('#profile-bio').element as HTMLTextAreaElement).value).toBe('Učím chemii.')
+  })
+
+  it('clears contact info and bio by sending null', async () => {
+    api.user = {
+      ...api.user,
+      contactInfo: 'tel: +420 111 222 333',
+      bio: 'Učím matematiku.',
+    }
+    const wrapper = await mountedProfilePage()
+    await vi.waitFor(() =>
+      expect((wrapper.get('#profile-contact-info').element as HTMLInputElement).value).toBe(
+        'tel: +420 111 222 333',
+      ),
+    )
+
+    await wrapper.get('#profile-contact-info').setValue('')
+    await wrapper.get('#profile-bio').setValue('')
+    await wrapper.get('form[data-profile-contact-form]').trigger('submit')
+    await vi.waitFor(() => expect(fetchSessionMock).toHaveBeenCalledTimes(1))
+
+    expect(api.requests).toEqual([{ method: 'PATCH', body: { contactInfo: null, bio: null } }])
+    await vi.waitFor(() => expect(wrapper.find('[data-profile-contact-saved]').exists()).toBe(true))
+    expect(wrapper.get('[data-profile-contact-saved]').text()).toBe(
+      'Kontaktní údaje a popisek byly uloženy.',
+    )
+    expect((wrapper.get('#profile-contact-info').element as HTMLInputElement).value).toBe('')
+    expect((wrapper.get('#profile-bio').element as HTMLTextAreaElement).value).toBe('')
+  })
+
+  it('disables the contact submit button until contact info or bio changes', async () => {
+    const wrapper = await mountedProfilePage()
+
+    expect(submitButton(wrapper, 'data-profile-contact-form').attributes('disabled')).toBeDefined()
+    await wrapper.get('#profile-bio').setValue('Učím chemii.')
+    expect(
+      submitButton(wrapper, 'data-profile-contact-form').attributes('disabled'),
+    ).toBeUndefined()
+  })
+
+  it('shows the field error for invalid contact info', async () => {
+    api.patchError = {
+      statusCode: 400,
+      message: 'errors.invalidInput',
+      data: { fieldErrors: { contactInfo: ['validation.contactInfoInvalid'] } },
+    }
+    const wrapper = await mountedProfilePage()
+
+    await wrapper.get('#profile-contact-info').setValue('tel: 777 123 456')
+    await wrapper.get('form[data-profile-contact-form]').trigger('submit')
+    await vi.waitFor(() => expect(wrapper.find('#profile-contact-info-error').exists()).toBe(true))
+
+    expect(wrapper.get('#profile-contact-info-error').text()).toBe('Neplatné kontaktní údaje.')
+    expect(fetchSessionMock).not.toHaveBeenCalled()
+  })
+
+  it('uploads an avatar and shows the saved avatar', async () => {
+    const wrapper = await mountedProfilePage()
+
+    selectAvatarFile(wrapper, new File(['fake-jpeg'], 'avatar.jpg', { type: 'image/jpeg' }))
+
+    await vi.waitFor(() => expect(wrapper.find('[data-profile-avatar-saved]').exists()).toBe(true))
+    expect(wrapper.get('[data-profile-avatar-saved]').text()).toBe('Profilový obrázek byl nahrán.')
+    expect(wrapper.find('[data-profile-avatar-image]').exists()).toBe(true)
+    expect(api.avatarRequests).toEqual([{ method: 'POST' }])
+  })
+
+  it('removes the avatar and hides the image', async () => {
+    api.user = { ...api.user, avatarUrl: 'https://example.invalid/avatar.jpg' }
+    const wrapper = await mountedProfilePage()
+
+    expect(wrapper.find('[data-profile-avatar-image]').exists()).toBe(true)
+    await wrapper.get('[data-profile-avatar-remove]').trigger('click')
+
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-profile-avatar-removed]').exists()).toBe(true),
+    )
+    expect(wrapper.get('[data-profile-avatar-removed]').text()).toBe(
+      'Profilový obrázek byl odebrán.',
+    )
+    expect(wrapper.find('[data-profile-avatar-image]').exists()).toBe(false)
+    expect(api.avatarRequests).toEqual([{ method: 'DELETE' }])
+  })
+
+  it('rejects an avatar of a disallowed type', async () => {
+    const wrapper = await mountedProfilePage()
+
+    selectAvatarFile(wrapper, new File(['fake-gif'], 'avatar.gif', { type: 'image/gif' }))
+
+    await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true))
+    expect(wrapper.get('[role="alert"]').text()).toBe(
+      'Nepodporovaný typ obrázku. Povoleny jsou JPEG, PNG a WebP.',
+    )
+    expect(api.avatarRequests).toEqual([])
+  })
+
+  it('rejects an empty avatar file', async () => {
+    const wrapper = await mountedProfilePage()
+
+    selectAvatarFile(wrapper, new File([], 'avatar.jpg', { type: 'image/jpeg' }))
+
+    await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true))
+    expect(wrapper.get('[role="alert"]').text()).toBe(
+      'Obrázek musí mít větší velikost než 0 bajtů.',
+    )
+    expect(api.avatarRequests).toEqual([])
+  })
+
+  it('rejects an oversized avatar file', async () => {
+    const wrapper = await mountedProfilePage()
+
+    selectAvatarFile(
+      wrapper,
+      new File([new Uint8Array(MAX_AVATAR_FILE_SIZE_BYTES + 1)], 'avatar.jpg', {
+        type: 'image/jpeg',
+      }),
+    )
+
+    await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true))
+    expect(wrapper.get('[role="alert"]').text()).toContain('překračuje maximální velikost')
+    expect(api.avatarRequests).toEqual([])
   })
 })

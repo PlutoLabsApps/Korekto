@@ -78,7 +78,15 @@
     "studentIdInvalid": "Neplatné ID žáka.",
     "linkConfirmationRequired": "Potvrďte spárování žáka.",
     "appealReasonRequired": "Uveďte důvod námitky.",
-    "appealReasonMax": "Důvod námitky může mít nejvýše {appealReasonMax} znaků."
+    "appealReasonMax": "Důvod námitky může mít nejvýše {appealReasonMax} znaků.",
+    "contactInfoInvalid": "Neplatné kontaktní údaje.",
+    "contactInfoMax": "Kontaktní údaje mohou mít nejvýše {contactInfoMax} znaků.",
+    "bioInvalid": "Neplatný popisek.",
+    "bioMax": "Popisek může mít nejvýše {bioMax} znaků.",
+    "avatarFileRequired": "Vyberte obrázek k nahrání.",
+    "avatarFileType": "Nepodporovaný typ obrázku. Povoleny jsou JPEG, PNG a WebP.",
+    "avatarFileContent": "Obsah obrázku neodpovídá deklarovanému typu.",
+    "avatarFileSize": "Obrázek musí mít větší velikost než 0 bajtů."
   },
   "errors": {
     "invalidInput": "Neplatné údaje.",
@@ -191,7 +199,19 @@
     "newPassword": "Nové heslo",
     "newPasswordHint": "Alespoň {passwordMin} znaků.",
     "changePassword": "Změnit heslo",
-    "passwordSaved": "Heslo bylo změněno."
+    "passwordSaved": "Heslo bylo změněno.",
+    "avatarTitle": "Profilový obrázek",
+    "avatarUpload": "Nahrát profilový obrázek",
+    "avatarRemove": "Odebrat profilový obrázek",
+    "avatarHint": "Povoleny jsou JPEG, PNG a WebP do {avatarMaxFileSizeBytes} bajtů. Obrázek vidíte jen vy sami.",
+    "avatarSaved": "Profilový obrázek byl nahrán.",
+    "avatarRemoved": "Profilový obrázek byl odebrán.",
+    "contactTitle": "Kontaktní údaje a popisek",
+    "contactLabel": "Kontaktní údaje",
+    "bioLabel": "Popisek",
+    "contactHint": "Kontaktní údaje a popisek jsou soukromé a vidíte je jen vy sami.",
+    "bioHint": "Krátký text o vás. Vidíte ho jen vy sami.",
+    "contactSaved": "Kontaktní údaje a popisek byly uloženy."
   },
   "join": {
     "title": "Připojit se do třídy",
