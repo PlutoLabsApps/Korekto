@@ -35,6 +35,19 @@ describe('PNG codec', () => {
   it('rejects non-PNG data', () => {
     expect(() => decodePng(new Uint8Array([1, 2, 3, 4]))).toThrow()
   })
+
+  it('rejects PNGs whose IHDR declares excessive dimensions', () => {
+    const png = new Uint8Array(8 + 8 + 13 + 4)
+    png.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0)
+    const view = new DataView(png.buffer)
+    view.setUint32(8, 13, false)
+    png.set([0x49, 0x48, 0x44, 0x52], 12)
+    view.setUint32(16, 10000, false)
+    view.setUint32(20, 10000, false)
+    png[24] = 8
+    png[25] = 6
+    expect(() => decodePng(png)).toThrow()
+  })
 })
 
 describe('computePixelDiff', () => {
@@ -65,11 +78,21 @@ describe('computePixelDiff', () => {
     expect(overlay.pixels[4]).toBe(0)
   })
 
-  it('flags dimension mismatches as a full difference', () => {
+  it('flags dimension mismatches as a full difference, capped at candidate pixels', () => {
     const baseline = image(1, 1, () => [0, 0, 0, 255])
     const candidate = image(2, 1, () => [0, 0, 0, 255])
     const result = computePixelDiff(baseline, candidate)
     expect(result.diffRatio).toBe(1)
-    expect(result.differingPixels).toBeGreaterThan(0)
+    expect(result.differingPixels).toBe(2)
+    expect(result.dimensionMismatch).toBe(true)
+  })
+
+  it('caps dimension-mismatch differingPixels when the baseline is larger', () => {
+    const baseline = image(2, 1, () => [0, 0, 0, 255])
+    const candidate = image(1, 1, () => [0, 0, 0, 255])
+    const result = computePixelDiff(baseline, candidate)
+    expect(result.diffRatio).toBe(1)
+    expect(result.differingPixels).toBe(1)
+    expect(result.dimensionMismatch).toBe(true)
   })
 })

@@ -10,8 +10,8 @@ import screenshotImageGet from '../../../server/api/dev/visual-review/screenshot
 import comparisonPost from '../../../server/api/dev/visual-review/comparisons/index.post'
 import comparisonGet from '../../../server/api/dev/visual-review/comparisons/[comparisonId].get'
 import comparisonImageGet from '../../../server/api/dev/visual-review/comparisons/[comparisonId]/image.get'
-import { inArray } from 'drizzle-orm'
-import { visualReviewRuns, users } from '../../../server/db/schema'
+import { eq, inArray } from 'drizzle-orm'
+import { visualReviewApprovals, visualReviewRuns, users } from '../../../server/db/schema'
 import { closeDb, useDb } from '../../../server/utils/db'
 import { encodePng } from '../../../server/utils/visual-review/png'
 import type { ObjectStorage } from '../../../server/utils/object-storage'
@@ -127,6 +127,7 @@ let teacherId: string
 let studentId: string
 let baselineRunId: string
 let candidateRunId: string
+let retryRunId: string
 
 function asTeacher() {
   getUserSession.mockResolvedValue({
@@ -168,11 +169,20 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
-  if (baselineRunId || candidateRunId) {
+  if (teacherId || studentId) {
+    await useDb()
+      .delete(visualReviewApprovals)
+      .where(inArray(visualReviewApprovals.actorId, [teacherId, studentId].filter(Boolean)))
+      .catch(() => {})
+  }
+  if (baselineRunId || candidateRunId || retryRunId) {
     await useDb()
       .delete(visualReviewRuns)
       .where(
-        inArray(visualReviewRuns.id, [baselineRunId, candidateRunId].filter(Boolean) as string[]),
+        inArray(
+          visualReviewRuns.id,
+          [baselineRunId, candidateRunId, retryRunId].filter(Boolean) as string[],
+        ),
       )
       .catch(() => {})
   }
@@ -192,6 +202,7 @@ describe('visual review API', () => {
     storageObjects.clear()
     baselineRunId = ''
     candidateRunId = ''
+    retryRunId = ''
   })
 
   it('answers 404 while disabled', async () => {
@@ -262,6 +273,38 @@ describe('visual review API', () => {
     expect(listing.status).toBe(200)
     expect((listing.body as { runs: unknown[] }).runs.length).toBeGreaterThanOrEqual(2)
 
+    const unapprovedDetail = await callJson(runGet, undefined, {
+      method: 'GET',
+      params: { runId: candidateRunId },
+    })
+    expect(unapprovedDetail.status).toBe(200)
+    const unapprovedBody = unapprovedDetail.body as {
+      screenshots: { id: string; baselineScreenshotId: string | null }[]
+    }
+    expect(unapprovedBody.screenshots[0]?.baselineScreenshotId).toBeNull()
+    const candidateScreenshotId = unapprovedBody.screenshots[0]!.id
+
+    const baselineDetail = await callJson(runGet, undefined, {
+      method: 'GET',
+      params: { runId: baselineRunId },
+    })
+    expect(baselineDetail.status).toBe(200)
+    const baselineBody = baselineDetail.body as { screenshots: { id: string }[] }
+    const baselineScreenshotId = baselineBody.screenshots[0]!.id
+
+    const explicitUnapproved = await callJson(comparisonPost, {
+      candidateScreenshotId,
+      baselineScreenshotId,
+    })
+    expect(explicitUnapproved.status).toBe(400)
+
+    const baselineDecision = await callJson(
+      decisionPost,
+      { decision: 'approved' },
+      { params: { screenshotId: baselineScreenshotId } },
+    )
+    expect(baselineDecision.status).toBe(200)
+
     const detail = await callJson(runGet, undefined, {
       method: 'GET',
       params: { runId: candidateRunId },
@@ -270,8 +313,7 @@ describe('visual review API', () => {
     const detailBody = detail.body as {
       screenshots: { id: string; baselineScreenshotId: string | null }[]
     }
-    expect(detailBody.screenshots[0]?.baselineScreenshotId).toBeTruthy()
-    const candidateScreenshotId = detailBody.screenshots[0]!.id
+    expect(detailBody.screenshots[0]?.baselineScreenshotId).toBe(baselineScreenshotId)
 
     const image = await callRaw(screenshotImageGet, { screenshotId: candidateScreenshotId })
     expect(image.status).toBe(200)
@@ -329,5 +371,51 @@ describe('visual review API', () => {
       params: { runId: candidateRunId },
     })
     expect(deletedDetail.status).toBe(404)
+
+    const retainedApprovals = await useDb()
+      .select()
+      .from(visualReviewApprovals)
+      .where(eq(visualReviewApprovals.actorId, teacherId))
+    expect(
+      retainedApprovals.some(
+        (approval) =>
+          approval.decision === 'approved' &&
+          approval.screenshotId === null &&
+          approval.runId === null,
+      ),
+    ).toBe(true)
+  })
+
+  it('retries object deletion before removing a run', async () => {
+    runtimeConfig.visualReview.enabled = true
+    runtimeConfig.visualReview.bucket = 'ui-tests'
+    asTeacher()
+    storageObjects.set('screenshots/retry-run/login.png', screenshotPng(false))
+    const created = await callJson(runsPost, {
+      label: 'Retry deletion run',
+      source: 'ci',
+      screenshots: [{ testId: 'auth/login', objectKey: 'screenshots/retry-run/login.png' }],
+    })
+    expect(created.status).toBe(201)
+    retryRunId = (created.body as { run: { id: string } }).run.id
+
+    const originalRemove = storage.remove
+    let removeAttempts = 0
+    storage.remove = async (key: string) => {
+      removeAttempts++
+      if (removeAttempts === 1) throw new Error('transient storage failure')
+      await originalRemove(key)
+    }
+    try {
+      const deletion = await callJson(runDelete, undefined, {
+        method: 'DELETE',
+        params: { runId: retryRunId },
+      })
+      expect(deletion.status).toBe(204)
+      expect(removeAttempts).toBeGreaterThan(1)
+      expect(storageObjects.has('screenshots/retry-run/login.png')).toBe(false)
+    } finally {
+      storage.remove = originalRemove
+    }
   })
 })

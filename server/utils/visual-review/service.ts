@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, lt } from 'drizzle-orm'
+import { and, desc, eq, inArray, lte, ne } from 'drizzle-orm'
 import { createError } from 'h3'
 import {
   isVisualReviewScreenshotKeyAllowed,
@@ -36,8 +36,8 @@ export interface VisualReviewRunSummary {
 
 export interface VisualReviewDecisionRecord {
   id: string
-  screenshotId: string
-  runId: string
+  screenshotId: string | null
+  runId: string | null
   decision: VisualReviewDecision
   reason: string | null
   actorId: string | null
@@ -97,7 +97,7 @@ async function latestDecisions(
     .where(inArray(visualReviewApprovals.screenshotId, screenshotIds))
     .orderBy(desc(visualReviewApprovals.createdAt))
   for (const row of rows) {
-    if (!result.has(row.screenshotId)) {
+    if (row.screenshotId && !result.has(row.screenshotId)) {
       result.set(row.screenshotId, {
         id: row.id,
         screenshotId: row.screenshotId,
@@ -124,12 +124,24 @@ async function findBaselineScreenshot(
     .where(
       and(
         eq(visualReviewScreenshots.testId, candidate.testId),
-        lt(visualReviewRuns.createdAt, candidateRunCreatedAt),
+        ne(visualReviewScreenshots.runId, candidate.runId),
+        ne(visualReviewScreenshots.id, candidate.id),
+        lte(visualReviewRuns.createdAt, candidateRunCreatedAt),
       ),
     )
-    .orderBy(desc(visualReviewRuns.createdAt), desc(visualReviewScreenshots.createdAt))
-    .limit(1)
-  return rows[0]?.screenshot ?? null
+    .orderBy(
+      desc(visualReviewRuns.createdAt),
+      desc(visualReviewScreenshots.createdAt),
+      desc(visualReviewScreenshots.id),
+    )
+  if (rows.length === 0) return null
+  const decisions = await latestDecisions(rows.map((row) => row.screenshot.id))
+  for (const row of rows) {
+    if (decisions.get(row.screenshot.id)?.decision === 'approved') {
+      return row.screenshot
+    }
+  }
+  return null
 }
 
 export async function listVisualReviewRuns(): Promise<VisualReviewRunSummary[]> {
@@ -164,7 +176,7 @@ export async function listVisualReviewRuns(): Promise<VisualReviewRunSummary[]> 
     : []
   const latestByScreenshot = new Map<string, VisualReviewDecision>()
   for (const decision of decisions) {
-    if (!latestByScreenshot.has(decision.screenshotId)) {
+    if (decision.screenshotId && !latestByScreenshot.has(decision.screenshotId)) {
       latestByScreenshot.set(decision.screenshotId, decision.decision as VisualReviewDecision)
     }
   }
@@ -303,12 +315,28 @@ export async function deleteVisualReviewRun(runId: string): Promise<void> {
     .select()
     .from(visualReviewScreenshots)
     .where(eq(visualReviewScreenshots.runId, runId))
-  await useDb().delete(visualReviewRuns).where(eq(visualReviewRuns.id, runId))
   for (const screenshot of screenshots) {
+    if (isVisualReviewScreenshotKeyAllowed(screenshot.objectKey)) {
+      await removeScreenshotObjectWithRetry(screenshot.objectKey)
+    }
+  }
+  // Deleting the run cascades screenshots/comparisons; approval rows are
+  // retained with nullified run/screenshot references (FK onDelete set null).
+  await useDb().delete(visualReviewRuns).where(eq(visualReviewRuns.id, runId))
+}
+
+async function removeScreenshotObjectWithRetry(objectKey: string): Promise<void> {
+  const delaysMs = [250, 1000]
+  for (let attempt = 0; attempt <= delaysMs.length; attempt++) {
     try {
-      await useVisualReviewStorage().remove(screenshot.objectKey)
+      await useVisualReviewStorage().remove(objectKey)
+      return
     } catch (error) {
-      useLogger('visual-review').warn('Failed to delete screenshot object', error)
+      if (attempt >= delaysMs.length) {
+        useLogger('visual-review').error('Failed to delete screenshot object', error)
+        throw createError({ statusCode: 500, message: 'errors.unexpected' })
+      }
+      await new Promise((resolve) => setTimeout(resolve, delaysMs[attempt]!))
     }
   }
 }
@@ -354,8 +382,13 @@ export async function computeVisualReviewComparison(
     if (
       requested.screenshot.id === candidate.screenshot.id ||
       requested.screenshot.testId !== candidate.screenshot.testId ||
-      requested.run.createdAt >= candidate.run.createdAt
+      requested.screenshot.runId === candidate.screenshot.runId ||
+      requested.run.createdAt > candidate.run.createdAt
     ) {
+      throw createError({ statusCode: 400, message: 'errors.visualReviewComparisonInvalid' })
+    }
+    const baselineDecisions = await latestDecisions([requested.screenshot.id])
+    if (baselineDecisions.get(requested.screenshot.id)?.decision !== 'approved') {
       throw createError({ statusCode: 400, message: 'errors.visualReviewComparisonInvalid' })
     }
     baseline = requested.screenshot

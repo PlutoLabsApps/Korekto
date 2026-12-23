@@ -540,12 +540,10 @@ export const visualReviewApprovals = pgTable(
   'visual_review_approvals',
   {
     id: uuid().primaryKey().defaultRandom(),
-    screenshotId: uuid()
-      .notNull()
-      .references(() => visualReviewScreenshots.id, { onDelete: 'cascade' }),
-    runId: uuid()
-      .notNull()
-      .references(() => visualReviewRuns.id, { onDelete: 'cascade' }),
+    screenshotId: uuid().references(() => visualReviewScreenshots.id, {
+      onDelete: 'set null',
+    }),
+    runId: uuid().references(() => visualReviewRuns.id, { onDelete: 'set null' }),
     actorId: uuid().references(() => users.id, { onDelete: 'set null' }),
     decision: visualReviewDecision().notNull(),
     reason: text(),

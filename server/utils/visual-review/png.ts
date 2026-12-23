@@ -8,6 +8,23 @@ export interface DecodedPng {
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
 
+export const MAX_PNG_DIMENSION = 8192
+export const MAX_PNG_PIXELS = 16_777_216
+
+function assertPngDimensionsWithinLimits(width: number, height: number): void {
+  if (
+    !Number.isFinite(width) ||
+    !Number.isFinite(height) ||
+    width <= 0 ||
+    height <= 0 ||
+    width > MAX_PNG_DIMENSION ||
+    height > MAX_PNG_DIMENSION ||
+    width * height > MAX_PNG_PIXELS
+  ) {
+    throw new Error('PNG dimensions exceed supported limits')
+  }
+}
+
 function paethPredictor(left: number, up: number, upperLeft: number): number {
   const p = left + up - upperLeft
   const pa = Math.abs(p - left)
@@ -24,8 +41,9 @@ function decodeScanlines(
   height: number,
   channels: number,
 ): Uint8Array {
+  assertPngDimensionsWithinLimits(width, height)
   const rowBytes = width * channels
-  if (raw.length < height * (rowBytes + 1)) {
+  if (raw.length < height * (rowBytes + 1) || raw.length > height * (rowBytes + 1)) {
     throw new Error('Truncated PNG image data')
   }
   const pixels = new Uint8Array(width * height * channels)
@@ -91,9 +109,10 @@ export function decodePng(data: Uint8Array): DecodedPng {
     if (type === 'IHDR') {
       width = view.getUint32(chunkStart, false)
       height = view.getUint32(chunkStart + 4, false)
-      bitDepth = data[chunkStart + 8]
-      colorType = data[chunkStart + 9]
-      interlace = data[chunkStart + 12]
+      assertPngDimensionsWithinLimits(width, height)
+      bitDepth = data[chunkStart + 8] ?? 0
+      colorType = data[chunkStart + 9] ?? -1
+      interlace = data[chunkStart + 12] ?? 1
     } else if (type === 'PLTE') {
       palette = new Uint8Array(data.subarray(chunkStart, chunkEnd))
     } else if (type === 'tRNS') {
@@ -193,6 +212,7 @@ function pngChunk(type: string, data: Uint8Array): Uint8Array {
 }
 
 export function encodePng(width: number, height: number, pixels: Uint8Array): Uint8Array {
+  assertPngDimensionsWithinLimits(width, height)
   if (pixels.length !== width * height * 4) throw new Error('Invalid pixel buffer size')
   const header = new Uint8Array(13)
   new DataView(header.buffer, header.byteOffset, header.byteLength).setUint32(0, width, false)

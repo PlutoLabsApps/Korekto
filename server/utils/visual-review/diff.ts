@@ -6,6 +6,7 @@ export interface PixelDiffResult {
   diffRatio: number
   width: number
   height: number
+  dimensionMismatch: boolean
   diffPng: Uint8Array
 }
 
@@ -35,13 +36,11 @@ export function computePixelDiff(baseline: Uint8Array, candidate: Uint8Array): P
       overlay[i * 4 + 3] = 255
     }
     return {
-      differingPixels: Math.max(
-        baselineImage.width * baselineImage.height,
-        candidateImage.width * candidateImage.height,
-      ),
+      differingPixels: candidateImage.width * candidateImage.height,
       diffRatio: 1,
       width,
       height,
+      dimensionMismatch: true,
       diffPng: encodePng(width, height, overlay),
     }
   }
@@ -68,6 +67,7 @@ export function computePixelDiff(baseline: Uint8Array, candidate: Uint8Array): P
     diffRatio: differingPixels / (width * height),
     width,
     height,
+    dimensionMismatch: false,
     diffPng: encodePng(width, height, overlay),
   }
 }

@@ -58,17 +58,21 @@ diff is computed server-side.
 - `visual_review_approvals` — append-only audit trail: screenshot, run,
   actor, decision (`approved` / `rejected` / `needs_changes`), optional
   reason, timestamp. The latest decision per screenshot drives the UI; the
-  full history is retained.
+  full history is retained. When a run or screenshot is deleted, the
+  approval row survives with its run/screenshot references nullified.
 - `visual_review_comparisons` — persisted pixel-diff metrics for a
   baseline/candidate pair: differing pixel count, diff ratio, dimensions.
 
 ### Baseline selection
 
 For a candidate screenshot, the baseline is the most recent screenshot with
-the same `test_id` from an earlier run. There is no "promote to baseline"
-action: a new run's screenshot becomes the baseline for the next run only
-after a human reviews it, and the decision is recorded in the audit trail.
-Comparisons with no earlier run are reported as "no baseline".
+the same `test_id` from a different run whose latest human decision is
+`approved`. Requests that name a baseline explicitly are checked the same
+way. A screenshot whose latest decision is `rejected`, `needs_changes`, or
+absent is never used as a baseline, and candidates never use screenshots
+from their own run or from later runs. When several runs share a timestamp,
+selection falls back to the screenshot id as a deterministic tie-breaker.
+Comparisons with no approved earlier run are reported as "no baseline".
 
 ### Pixel diff
 
@@ -76,7 +80,12 @@ The server decodes both PNGs (no third-party image dependency) and compares
 pixels with a small per-channel tolerance to absorb anti-aliasing noise.
 Changed pixels are counted and rendered into a diff overlay PNG (changed
 pixels highlighted in red on a dimmed copy of the candidate). Diff images are
-generated on demand by the server and never stored.
+generated on demand by the server and never stored. Dimension mismatches are
+reported as a distinct `dimensionMismatch` signal with `diffRatio` 1 and
+`differingPixels` capped at the candidate's pixel count, so stored metrics
+stay comparable. PNG decoding rejects images whose declared dimensions
+exceed 8192px in either axis or 16,777,216 pixels total, before allocating
+decoded buffers.
 
 ### Access control
 
@@ -121,8 +130,11 @@ All under `/api/dev/visual-review`, teacher-only, 404 while disabled:
 - `POST /runs` — register a run with its screenshot references.
 - `GET /runs/:runId` — run detail: screenshots, latest decisions, baseline
   pointers.
-- `DELETE /runs/:runId` — delete a run (cascades to screenshots, decisions,
-  comparisons).
+- `DELETE /runs/:runId` — delete a run. Screenshot objects are removed first
+  (with bounded retries); if object cleanup ultimately fails the run is not
+  deleted, so the deletion can be retried. Deleting the run cascades
+  screenshots and comparisons, but approval audit rows are retained with
+  their run/screenshot references nullified.
 - `GET /screenshots/:screenshotId/image` — proxied screenshot bytes.
 - `POST /screenshots/:screenshotId/decision` — record an approval decision.
 - `POST /comparisons` — compute and persist a baseline/candidate diff
