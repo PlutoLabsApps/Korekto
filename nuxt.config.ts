@@ -53,6 +53,11 @@ export default defineNuxtConfig({
       languages: 'ces+eng',
       langPath: '',
     },
+    visualReview: {
+      // Dev-only screenshot review; off unless explicitly enabled with a bucket.
+      enabled: false,
+      bucket: '',
+    },
     public: {
       siteName: 'Korekto',
       siteUrl: 'http://localhost:3000',
