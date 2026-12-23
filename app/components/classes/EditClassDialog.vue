@@ -6,7 +6,10 @@ import {
 } from '#shared/utils/classes'
 import type { FieldErrors } from '~/composables/useApiError'
 import type { ApiClassDetail, ApiClassSummary } from '../../types/korekto'
-import { buildSchoolYearSuggestionOptions, buildSubjectSuggestionOptions } from './classSuggestionOptions'
+import {
+  buildSchoolYearSuggestionOptions,
+  buildSubjectSuggestionOptions,
+} from './classSuggestionOptions'
 import KButton from '../ui/KButton.vue'
 import KDialog from '../ui/KDialog.vue'
 import KField from '../ui/KField.vue'

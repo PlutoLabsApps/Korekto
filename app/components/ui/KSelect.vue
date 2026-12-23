@@ -57,10 +57,7 @@ const isDisabled = computed(() => props.disabled)
 const isFreeText = computed(() => props.freeText)
 
 function normalizeForSearch(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
+  return value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 }
 
 const filteredOptions = computed<KSelectOption[]>(() => {
@@ -141,8 +138,7 @@ function onComboboxKeydown(event: KeyboardEvent) {
       activeIndex.value = delta === 1 ? 0 : filteredOptions.value.length - 1
     } else {
       activeIndex.value =
-        (activeIndex.value + delta + filteredOptions.value.length) %
-        filteredOptions.value.length
+        (activeIndex.value + delta + filteredOptions.value.length) % filteredOptions.value.length
     }
     return
   }
@@ -363,7 +359,9 @@ const comboboxAttrs = computed(() => {
         aria-haspopup="listbox"
         :aria-expanded="open"
         :aria-controls="listboxId"
-        :aria-activedescendant="open && activeIndex >= 0 ? `${selectId}-combobox-option-${activeIndex}` : undefined"
+        :aria-activedescendant="
+          open && activeIndex >= 0 ? `${selectId}-combobox-option-${activeIndex}` : undefined
+        "
         aria-autocomplete="list"
         :aria-describedby="describedBy"
         :aria-invalid="props.error ? 'true' : undefined"
@@ -377,7 +375,7 @@ const comboboxAttrs = computed(() => {
         @keydown="onComboboxKeydown"
         @focus="onComboboxFocus"
         @blur="onComboboxBlur"
-      >
+      />
       <ChevronDown
         :size="16"
         :stroke-width="2"
@@ -397,7 +395,9 @@ const comboboxAttrs = computed(() => {
           :id="`${selectId}-combobox-option-${index}`"
           :key="String(option.value) + index"
           role="option"
-          :aria-selected="selectedOption ? String(option.value) === String(selectedOption.value) : false"
+          :aria-selected="
+            selectedOption ? String(option.value) === String(selectedOption.value) : false
+          "
           :aria-disabled="option.disabled ? true : undefined"
           data-combobox-option
           :data-combobox-option-value="String(option.value)"
