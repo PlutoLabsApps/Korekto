@@ -78,7 +78,15 @@
     "studentIdInvalid": "Invalid student ID.",
     "linkConfirmationRequired": "Confirm linking the student.",
     "appealReasonRequired": "Enter a reason for the appeal.",
-    "appealReasonMax": "The appeal reason can be at most {appealReasonMax} characters."
+    "appealReasonMax": "The appeal reason can be at most {appealReasonMax} characters.",
+    "contactInfoInvalid": "Invalid contact details.",
+    "contactInfoMax": "Contact details can be at most {contactInfoMax} characters.",
+    "bioInvalid": "Invalid bio.",
+    "bioMax": "The bio can be at most {bioMax} characters.",
+    "avatarFileRequired": "Select an image to upload.",
+    "avatarFileType": "Unsupported image type. Allowed: JPEG, PNG and WebP.",
+    "avatarFileContent": "The image content does not match the declared type.",
+    "avatarFileSize": "The image must be larger than 0 bytes."
   },
   "errors": {
     "invalidInput": "Invalid input.",
@@ -191,7 +199,19 @@
     "newPassword": "New password",
     "newPasswordHint": "At least {passwordMin} characters.",
     "changePassword": "Change password",
-    "passwordSaved": "Password changed."
+    "passwordSaved": "Password changed.",
+    "avatarTitle": "Profile picture",
+    "avatarUpload": "Upload a profile picture",
+    "avatarRemove": "Remove profile picture",
+    "avatarHint": "JPEG, PNG and WebP up to {avatarMaxFileSizeBytes} bytes are allowed. Only you can see this picture.",
+    "avatarSaved": "Profile picture uploaded.",
+    "avatarRemoved": "Profile picture removed.",
+    "contactTitle": "Contact details and bio",
+    "contactLabel": "Contact details",
+    "bioLabel": "Bio",
+    "contactHint": "Contact details and your bio are private — only you can see them.",
+    "bioHint": "A short text about you. Only you can see it.",
+    "contactSaved": "Contact details and bio saved."
   },
   "join": {
     "title": "Join a class",
