@@ -2,6 +2,8 @@
 import { ChevronRight } from '@lucide/vue'
 import { NuxtLink } from '#components'
 import type { PendingReviewItem } from '../../types/korekto'
+import KAvatar from '../ui/KAvatar.vue'
+import KChip from '../ui/KChip.vue'
 
 defineProps<{
   reviews: PendingReviewItem[]

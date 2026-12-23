@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Bell, Plus } from '@lucide/vue'
 import type { UserRole } from '#shared/utils/auth'
-import type { SubmissionListResponse } from '~/types/submissions'
+import type { SubmissionDto, SubmissionListResponse } from '~/types/submissions'
 import { loadTeacherAssignments, useAssignmentPresentation } from '../../composables/useAssignments'
 import type { PendingReviewItem, AssignmentSummary } from '../../types/korekto'
 import AppSectionHeader from '../../components/app/AppSectionHeader.vue'
@@ -47,36 +47,50 @@ const activeAssignmentCount = computed(
 )
 const viewAllPath = computed(() => assignmentCards.value[0]?.to ?? '/teacher/classes')
 
+async function fetchPendingReviewsForAssignment(entry: {
+  assignment: { id: string }
+}): Promise<{ items: SubmissionDto[]; failed: boolean }> {
+  const collected: SubmissionDto[] = []
+  let cursor: string | null = null
+  const seenCursors = new Set<string>()
+  while (true) {
+    const url = cursor
+      ? `/api/assignments/${entry.assignment.id}/submissions?status=needs_review&cursor=${encodeURIComponent(cursor)}`
+      : `/api/assignments/${entry.assignment.id}/submissions?status=needs_review`
+    try {
+      const headers = useRequestHeaders(['cookie'])
+      const response = await $fetch<SubmissionListResponse>(url, { headers })
+      collected.push(...response.items)
+      if (!response.nextCursor || seenCursors.has(response.nextCursor)) break
+      seenCursors.add(response.nextCursor)
+      cursor = response.nextCursor
+    } catch {
+      return { items: collected, failed: true }
+    }
+  }
+  return { items: collected, failed: false }
+}
+
 async function loadPendingReviews(): Promise<{ items: PendingReviewItem[]; failed: boolean }> {
   const entries = assignmentEntries.value ?? []
   if (!entries.length) return { items: [], failed: false }
-  const headers = useRequestHeaders(['cookie'])
-  const results = await Promise.allSettled(
-    entries.map(async (entry) => {
-      const response = await $fetch<SubmissionListResponse>(
-        `/api/assignments/${entry.assignment.id}/submissions?status=needs_review`,
-        { headers },
-      )
-      return { entry, items: response.items }
-    }),
-  )
+  const results = await Promise.all(entries.map((entry) => fetchPendingReviewsForAssignment(entry)))
   const items: PendingReviewItem[] = []
   let failed = false
-  for (const result of results) {
-    if (result.status === 'fulfilled') {
-      for (const submission of result.value.items) {
-        items.push({
-          id: submission.id,
-          assignmentId: submission.assignmentId,
-          studentName: submission.studentName,
-          assignmentTitle: result.value.entry.assignment.title,
-          className: result.value.entry.assignment.className,
-          createdAt: submission.createdAt,
-          to: `/teacher/assignments/${submission.assignmentId}/review/${submission.id}`,
-        })
-      }
-    } else {
-      failed = true
+  for (const [index, result] of results.entries()) {
+    const entry = entries[index]
+    if (!entry) continue
+    if (result.failed) failed = true
+    for (const submission of result.items) {
+      items.push({
+        id: submission.id,
+        assignmentId: submission.assignmentId,
+        studentName: submission.studentName,
+        assignmentTitle: entry.assignment.title,
+        className: entry.assignment.className,
+        createdAt: submission.createdAt,
+        to: `/teacher/assignments/${submission.assignmentId}/review/${submission.id}`,
+      })
     }
   }
   items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())

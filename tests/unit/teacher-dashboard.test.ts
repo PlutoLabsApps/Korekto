@@ -1,5 +1,5 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { readBody } from 'h3'
+import { getQuery, readBody } from 'h3'
 import { nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AssignmentDto, ClassDto } from '../../app/composables/useAssignments'
@@ -86,6 +86,10 @@ const api = vi.hoisted(() => ({
   classes: [] as ClassDto[],
   perClass: {} as Record<string, AssignmentDto[]>,
   pending: {} as Record<string, unknown[]>,
+  pendingPaginated: {} as Record<
+    string,
+    { firstPage: unknown[]; secondPage: unknown[]; cursor: string }
+  >,
   created: [] as { body: unknown }[],
   createdId: 'ffffffff-ffff-4fff-8fff-ffffffffffff',
 }))
@@ -104,10 +108,23 @@ for (const classItem of [CLASS_A, CLASS_B]) {
 registerEndpoint('/api/classes', () => ({ classes: api.classes }))
 
 for (const assignment of [ASSIGNMENT_1, ASSIGNMENT_2, ASSIGNMENT_3]) {
-  registerEndpoint(`/api/assignments/${assignment.id}/submissions`, () => ({
-    items: api.pending[assignment.id] ?? [],
-    nextCursor: null,
-  }))
+  registerEndpoint(`/api/assignments/${assignment.id}/submissions`, {
+    handler: (event) => {
+      if (api.pendingPaginated[assignment.id]) {
+        if (getQuery(event).cursor) {
+          return {
+            items: api.pendingPaginated[assignment.id]!.secondPage,
+            nextCursor: null,
+          }
+        }
+        return {
+          items: api.pendingPaginated[assignment.id]!.firstPage,
+          nextCursor: api.pendingPaginated[assignment.id]!.cursor,
+        }
+      }
+      return { items: api.pending[assignment.id] ?? [], nextCursor: null }
+    },
+  })
 }
 
 describe('teacher dashboard page', () => {
@@ -147,6 +164,7 @@ describe('teacher dashboard page', () => {
     }
     api.created = []
     api.createdId = CREATED_ASSIGNMENT_ID
+    api.pendingPaginated = {}
   })
 
   afterEach(() => {
@@ -230,6 +248,69 @@ describe('teacher dashboard page', () => {
     ).not.toHaveLength(0)
     expect(wrapper.text()).toContain('Eliška Procházková')
     expect(wrapper.text()).toContain('Tomáš Dvořák')
+  })
+
+  it('follows nextCursor until exhausted when aggregating pending reviews', async () => {
+    api.pendingPaginated = {
+      [ASSIGNMENT_1.id]: {
+        firstPage: [
+          {
+            id: 'pending-submission-1',
+            assignmentId: ASSIGNMENT_1.id,
+            studentId: 'student-1',
+            studentName: 'Eliška Procházková',
+            status: 'needs_review',
+            createdAt: '2026-03-12T14:02:00.000Z',
+            updatedAt: '2026-03-12T14:02:00.000Z',
+            files: [],
+          },
+        ],
+        secondPage: [
+          {
+            id: 'pending-submission-2',
+            assignmentId: ASSIGNMENT_1.id,
+            studentId: 'student-2',
+            studentName: 'Tomáš Dvořák',
+            status: 'needs_review',
+            createdAt: '2026-03-12T13:47:00.000Z',
+            updatedAt: '2026-03-12T13:47:00.000Z',
+            files: [],
+          },
+          {
+            id: 'pending-submission-3',
+            assignmentId: ASSIGNMENT_1.id,
+            studentId: 'student-3',
+            studentName: 'Anna Malá',
+            status: 'needs_review',
+            createdAt: '2026-03-12T13:00:00.000Z',
+            updatedAt: '2026-03-12T13:00:00.000Z',
+            files: [],
+          },
+        ],
+        cursor: 'cursor-page-2',
+      },
+    }
+
+    const wrapper = await mountSuspended(TeacherDashboardPage)
+
+    await vi.waitFor(() =>
+      expect(
+        wrapper.findAll(
+          'a[href="/teacher/assignments/cccccccc-cccc-4ccc-8ccc-cccccccccccc/review/pending-submission-3"]',
+        ),
+      ).not.toHaveLength(0),
+    )
+    expect(
+      wrapper.findAll(
+        'a[href="/teacher/assignments/cccccccc-cccc-4ccc-8ccc-cccccccccccc/review/pending-submission-1"]',
+      ),
+    ).not.toHaveLength(0)
+    expect(
+      wrapper.findAll(
+        'a[href="/teacher/assignments/cccccccc-cccc-4ccc-8ccc-cccccccccccc/review/pending-submission-2"]',
+      ),
+    ).not.toHaveLength(0)
+    expect(wrapper.get('[data-mobile-dashboard-stats]').text()).toContain('3Čeká na kontrolu')
   })
 
   it('shows the pending-review empty state when no submissions need review', async () => {
