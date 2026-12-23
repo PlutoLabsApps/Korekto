@@ -32,26 +32,54 @@ All API endpoints live under `/api/` as Nitro route handlers in `server/api/`.
 | `POST`   | `/api/auth/login`     | Guest         | T07   | Log in (`toPublicUser` + session cookie)                                           |
 | `GET`    | `/api/_auth/session`  | Public        | T07   | Current session user (verified via `sessionVersion`)                               |
 | `DELETE` | `/api/_auth/session`  | Authenticated | T07   | Log out current browser                                                            |
-| `GET`    | `/api/profile`        | `requireUser` | T08   | Return own `PublicUser` profile                                                    |
-| `PATCH`  | `/api/profile`        | `requireUser` | T08   | Update own allowed fields (`name`, optional password change)                       |
+| `GET`    | `/api/profile`        | `requireUser` | T08   | Return own profile (includes private `contactInfo`/`bio` and signed `avatarUrl`)   |
+| `PATCH`  | `/api/profile`        | `requireUser` | T08   | Update own allowed fields (`name`, `contactInfo`, `bio`, optional password change) |
+| `POST`   | `/api/profile/avatar` | `requireUser` | #98   | Upload/replace own avatar image (object storage)                                   |
+| `DELETE` | `/api/profile/avatar` | `requireUser` | #98   | Remove own avatar image and its stored object                                      |
 | `GET`    | `/api/profile/export` | `requireUser` | T45   | Export personal data JSON (profile, memberships, own submissions/results, appeals) |
 | `DELETE` | `/api/profile`        | `requireUser` | T45   | Delete/anonymize account and revoke sessions (`session_version + 1`)               |
 
-`GET /api/profile` response 200:
+`GET /api/profile` response 200 — owner-only. `contactInfo` and `bio` are private to the
+account owner and are never exposed to other users. `avatarUrl` is a short-lived signed
+download URL (TTL 15 minutes) for the caller's own avatar, or `null` when no avatar is set:
 
 ```json
-{ "user": { "id": "uuid", "name": "Jan Novák", "email": "jan@skola.cz", "role": "student" } }
+{
+  "user": {
+    "id": "uuid",
+    "name": "Jan Novák",
+    "email": "jan@skola.cz",
+    "role": "student",
+    "contactInfo": null,
+    "bio": null,
+    "avatarUrl": null
+  }
+}
 ```
 
-`PATCH /api/profile` request / response:
+`PATCH /api/profile` request / response — owner-only. `contactInfo` (max 500 chars) and
+`bio` (max 1000 chars) are private to the owner; setting either to `null` or an empty
+string clears it. The response carries the updated profile, including the same
+owner-only fields as `GET /api/profile`:
 
 ```json
 // Request
-{ "name": "Jan Novák", "currentPassword": "...", "newPassword": "..." }
+{ "name": "Jan Novák", "contactInfo": "...", "bio": "...", "currentPassword": "...", "newPassword": "..." }
 
 // Response 200
-{ "user": { "id": "uuid", "name": "Jan Novák", "email": "jan@example.cz", "role": "teacher" } }
+{ "user": { "id": "uuid", "name": "Jan Novák", "email": "jan@example.cz", "role": "teacher", "contactInfo": "...", "bio": "...", "avatarUrl": null } }
 ```
+
+`POST /api/profile/avatar` accepts a single `multipart/form-data` image file (`image/jpeg`,
+`image/png`, or `image/webp`; max 2 MiB; declared MIME must match the file's magic bytes).
+Uploading replaces any existing avatar and deletes the previously stored object. Response
+200 returns the updated profile with a signed `avatarUrl` for the new image. Errors:
+`400 errors.invalidInput` (`validation.avatarFileType` / `validation.avatarFileContent` /
+`validation.avatarFileSize` / `validation.avatarFileRequired`), `413 errors.fileTooLarge`,
+`415 errors.unsupportedMediaType`.
+
+`DELETE /api/profile/avatar` removes the caller's avatar and its stored object. Response
+200 returns the updated profile with `avatarUrl: null` (idempotent when no avatar is set).
 
 ---
 
