@@ -19,7 +19,14 @@ const props = withDefaults(
     placeholder?: string
     options?: KSelectOption[]
   }>(),
-  { id: undefined, hint: undefined, error: undefined, disabled: false, placeholder: undefined, options: () => [] },
+  {
+    id: undefined,
+    hint: undefined,
+    error: undefined,
+    disabled: false,
+    placeholder: undefined,
+    options: () => [],
+  },
 )
 
 const model = defineModel<string | number>({ default: '' })
@@ -45,9 +52,7 @@ const isDisabled = computed(() => props.disabled)
 
 const selectedOption = computed<KSelectOption | null>(() => {
   if (model.value === '' || model.value === null || model.value === undefined) return null
-  return (
-    props.options.find((option) => String(option.value) === String(model.value)) ?? null
-  )
+  return props.options.find((option) => String(option.value) === String(model.value)) ?? null
 })
 
 const displayText = computed(() => {
@@ -57,7 +62,9 @@ const displayText = computed(() => {
 })
 
 const actionableOptions = computed(() =>
-  props.options.map((option, index) => ({ option, index })).filter(({ option }) => !option.disabled),
+  props.options
+    .map((option, index) => ({ option, index }))
+    .filter(({ option }) => !option.disabled),
 )
 
 function firstActionableIndex(): number {
@@ -191,9 +198,14 @@ onBeforeUnmount(() => {
   document.removeEventListener('pointerdown', onPointerDown, true)
 })
 
+const attrClass = computed(() => {
+  const value = useAttrs().class
+  return typeof value === 'string' ? value : undefined
+})
+
 const triggerAttrs = computed(() => {
   const attrs: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries($attrs)) {
+  for (const [key, value] of Object.entries(useAttrs())) {
     if (key === 'class' || key === 'id') continue
     attrs[key] = value
   }
@@ -202,13 +214,13 @@ const triggerAttrs = computed(() => {
 </script>
 
 <template>
-  <div ref="root" :class="($attrs.class as string | undefined) ?? undefined" class="relative flex flex-col gap-1.5">
+  <div ref="root" :class="attrClass" class="relative flex flex-col gap-1.5">
     <label :id="labelId" class="text-label text-text-primary">{{ label }}</label>
     <p v-if="hint" :id="hintId" class="text-tiny text-text-secondary">{{ hint }}</p>
     <div class="relative">
       <button
-        ref="trigger"
         :id="selectId"
+        ref="trigger"
         type="button"
         v-bind="triggerAttrs"
         :disabled="isDisabled"
@@ -218,7 +230,9 @@ const triggerAttrs = computed(() => {
         :aria-labelledby="labelId"
         :aria-describedby="describedBy"
         :aria-invalid="props.error ? 'true' : undefined"
-        :aria-activedescendant="open && activeIndex >= 0 ? `${selectId}-option-${activeIndex}` : undefined"
+        :aria-activedescendant="
+          open && activeIndex >= 0 ? `${selectId}-option-${activeIndex}` : undefined
+        "
         class="flex h-10 w-full items-center gap-2 rounded-[10px] border border-border-strong bg-surface-primary px-3 text-body text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
         :class="props.error && 'border-status-danger'"
         @click="toggleListbox"
@@ -250,7 +264,9 @@ const triggerAttrs = computed(() => {
           :id="`${selectId}-option-${index}`"
           :key="String(option.value) + index"
           role="option"
-          :aria-selected="selectedOption ? String(option.value) === String(selectedOption.value) : false"
+          :aria-selected="
+            selectedOption ? String(option.value) === String(selectedOption.value) : false
+          "
           :aria-disabled="option.disabled ? true : undefined"
           :data-select-option="String(option.value)"
           tabindex="-1"

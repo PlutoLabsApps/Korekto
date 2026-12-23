@@ -126,8 +126,7 @@ describe('StudentIdentificationPanel', () => {
     expect(wrapper.find('[data-identification-panel]').exists()).toBe(true)
     expect(wrapper.find('[data-identification-ai-origin]').exists()).toBe(true)
     expect(wrapper.get('[data-identification-extracted]').text()).toContain('Eliška Procházková')
-    const select = wrapper.get<HTMLSelectElement>('[data-identification-student]')
-    expect(select.element.value).toBe(STUDENT_ID)
+    expect(wrapper.get('[data-identification-student]').text()).toContain('Eliška Procházková')
 
     await wrapper.get('[data-identification-form]').trigger('submit')
     await settle(wrapper)
@@ -146,10 +145,10 @@ describe('StudentIdentificationPanel', () => {
 
     expect(wrapper.find('[data-identification-pending]').exists()).toBe(true)
     expect(wrapper.find('[data-identification-extracted]').exists()).toBe(true)
-    const select = wrapper.get<HTMLSelectElement>('[data-identification-student]')
-    expect(select.element.value).toBe('')
+    expect(wrapper.get('[data-identification-student]').text()).toContain('Vyberte žáka')
 
-    await select.setValue(OTHER_STUDENT_ID)
+    await wrapper.get('[data-identification-student]').trigger('click')
+    await wrapper.get(`[data-select-option="${OTHER_STUDENT_ID}"]`).trigger('click')
     await wrapper.get('[data-identification-form]').trigger('submit')
     await settle(wrapper)
 

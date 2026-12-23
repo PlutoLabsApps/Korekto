@@ -228,7 +228,7 @@ describe('teacher assignment detail', () => {
       'Pythagorova věta – opakování',
     )
     expect(wrapper.get<HTMLInputElement>('#assignment-points').element.value).toBe('20')
-    expect(wrapper.get<HTMLSelectElement>('#assignment-class').element.disabled).toBe(true)
+    expect(wrapper.get('#assignment-class').attributes('disabled')).toBeDefined()
     const names = wrapper
       .get('[data-criteria-editor]')
       .findAll<HTMLInputElement>('ol input[type="text"]')
@@ -518,7 +518,8 @@ describe('teacher AI review', () => {
     const wrapper = await mountReview()
     await wrapper.get('[data-reject-button]').trigger('click')
     await flushReview(wrapper)
-    await wrapper.get('#reject-code').setValue('wrong_assignment')
+    await wrapper.get('#reject-code').trigger('click')
+    await wrapper.get('[data-select-option="wrong_assignment"]').trigger('click')
     await wrapper.get('#reject-reason').setValue('Špatná úloha.')
     await wrapper.get('[data-reject-confirm]').trigger('click')
     await flushReview(wrapper)

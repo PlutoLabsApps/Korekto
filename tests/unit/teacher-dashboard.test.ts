@@ -305,13 +305,20 @@ describe('teacher dashboard page', () => {
     const dialog = wrapper.get('dialog')
     expect(dialog.attributes('open')).toBeDefined()
     expect(dialog.get('h2').text()).toBe('Nové zadání')
-    expect(wrapper.get<HTMLSelectElement>('#assignment-class').element.options).toHaveLength(2)
-    expect(wrapper.get<HTMLSelectElement>('#assignment-class').element.value).toBe(CLASS_A.id)
+    await vi.waitFor(() => expect(wrapper.get('#assignment-class').text()).toContain('8. A'))
     expect(wrapper.get<HTMLInputElement>('#assignment-name').element.value).toBe('')
 
     await wrapper.get('#assignment-name').setValue('Pythagorova věta')
     await wrapper.get('#assignment-points').setValue('20')
-    await wrapper.get('#assignment-due').setValue('2027-03-14T23:59')
+    await wrapper.get('#assignment-due').trigger('click')
+    for (let attempt = 0; attempt < 36; attempt += 1) {
+      if (wrapper.find('[data-datetime-picker-day="2027-03-14"]').exists()) break
+      await wrapper.get('[data-datetime-picker-next-month]').trigger('click')
+      await nextTick()
+    }
+    await wrapper.get('[data-datetime-picker-day="2027-03-14"]').trigger('click')
+    await wrapper.get('[data-datetime-picker-hour]').setValue('23')
+    await wrapper.get('[data-datetime-picker-minute]').setValue('59')
     await wrapper.get('#assignment-description').setValue('Vypočítejte strany.')
 
     const add = dialog.get('[data-criteria-add]')

@@ -203,9 +203,15 @@ test.describe('main scenario (issue #18)', () => {
     const dialog = openDialog(page)
     await expect(dialog).toBeVisible()
     await page.fill('#assignment-name', assignmentTitle)
-    await page.selectOption('#assignment-class', classId)
     await page.fill('#assignment-points', '10')
-    await page.fill('#assignment-due', '2027-03-14T23:59')
+    await page.click('#assignment-due')
+    for (let attempt = 0; attempt < 36; attempt += 1) {
+      if (await page.locator('[data-datetime-picker-day="2027-03-14"]').isVisible()) break
+      await page.click('[data-datetime-picker-next-month]')
+    }
+    await page.click('[data-datetime-picker-day="2027-03-14"]')
+    await page.fill('[data-datetime-picker-hour]', '23')
+    await page.fill('[data-datetime-picker-minute]', '59')
     await page.fill('#assignment-description', 'Vyřešte všechny rovnice včetně zkoušky.')
 
     await page.click('[data-criteria-add]')
@@ -333,10 +339,8 @@ test.describe('main scenario (issue #18)', () => {
     const dialog = openDialog(page)
     await expect(dialog).toBeVisible()
     await expect(dialog.locator('h2')).toHaveText('Přiřadit práci žákovi')
-    await expect(
-      dialog.locator('#assign-student option', { hasText: student!.name }),
-    ).toBeAttached()
-    await dialog.locator('#assign-student').selectOption({ label: student!.name })
+    await dialog.locator('#assign-student').click()
+    await dialog.locator('[role="option"]', { hasText: student!.name }).click()
     await dialog.locator('[data-assign-submit]').click()
     await expect(dialog).toBeHidden()
     await expect(row.locator('[data-student-name]')).toHaveText(student!.name)
@@ -357,7 +361,8 @@ test.describe('main scenario (issue #18)', () => {
     const secondRow = page.locator('[data-submission-row]', { hasText: 'prace-2.png' })
     await secondRow.locator('[data-assign-submission]').click()
     const assignDialog = openDialog(page)
-    await assignDialog.locator('#assign-student').selectOption({ label: student!.name })
+    await assignDialog.locator('#assign-student').click()
+    await assignDialog.locator('[role="option"]', { hasText: student!.name }).click()
     await assignDialog.locator('[data-assign-submit]').click()
     await expect(assignDialog.locator('[data-assign-error]')).toHaveText('Neplatná změna stavu.')
     await assignDialog.getByRole('button', { name: 'Zrušit' }).click()

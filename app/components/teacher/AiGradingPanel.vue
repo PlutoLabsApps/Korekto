@@ -281,7 +281,12 @@ function submitReject() {
 
     <KDialog :open="rejectOpen" :title="t('teacher.rejectDialogTitle')" @close="rejectOpen = false">
       <form class="flex flex-col gap-4" data-reject-form @submit.prevent="submitReject">
-        <KSelect id="reject-code" v-model="rejectCode" :label="t('teacher.rejectCode')" :options="rejectCodeOptions" />
+        <KSelect
+          id="reject-code"
+          v-model="rejectCode"
+          :label="t('teacher.rejectCode')"
+          :options="rejectCodeOptions"
+        />
         <KField
           id="reject-reason"
           v-model="rejectReason"

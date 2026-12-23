@@ -43,7 +43,13 @@ function parseModel(value: string) {
   const match = DATETIME_RE.exec(value)
   if (!match) return null
   const [, year, month, day, hour, minute] = match
-  return { year: Number(year), month: Number(month) - 1, day: Number(day), hour: Number(hour), minute: Number(minute) }
+  return {
+    year: Number(year),
+    month: Number(month) - 1,
+    day: Number(day),
+    hour: Number(hour),
+    minute: Number(minute),
+  }
 }
 
 const displayText = computed(() => {
@@ -59,12 +65,11 @@ const displayText = computed(() => {
   }).format(date)
 })
 
-const monthTitle = computed(
-  () =>
-    new Intl.DateTimeFormat(locale.value === 'en' ? 'en-US' : 'cs-CZ', {
-      month: 'long',
-      year: 'numeric',
-    }).format(new Date(viewYear.value, viewMonth.value, 1)),
+const monthTitle = computed(() =>
+  new Intl.DateTimeFormat(locale.value === 'en' ? 'en-US' : 'cs-CZ', {
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(viewYear.value, viewMonth.value, 1)),
 )
 
 const weekdayLabels = computed(() => {
@@ -81,7 +86,9 @@ const leadingBlanks = computed(() => {
   const first = new Date(viewYear.value, viewMonth.value, 1).getDay()
   return (first + 6) % 7
 })
-const calendarDays = computed(() => Array.from({ length: daysInMonth.value }, (_, index) => index + 1))
+const calendarDays = computed(() =>
+  Array.from({ length: daysInMonth.value }, (_, index) => index + 1),
+)
 
 function formatDate(year: number, month: number, day: number) {
   return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
@@ -178,6 +185,11 @@ function onTriggerKeydown(event: KeyboardEvent) {
   }
 }
 
+const attrClass = computed(() => {
+  const value = useAttrs().class
+  return typeof value === 'string' ? value : undefined
+})
+
 function onPointerDown(event: PointerEvent) {
   if (open.value && root.value && !root.value.contains(event.target as Node)) {
     closePicker()
@@ -194,17 +206,13 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div
-    ref="root"
-    :class="($attrs.class as string | undefined) ?? undefined"
-    class="relative flex flex-col gap-1.5"
-  >
+  <div ref="root" :class="attrClass" class="relative flex flex-col gap-1.5">
     <label :id="labelId" class="text-label text-text-primary">{{ label }}</label>
     <p v-if="hint" :id="hintId" class="text-tiny text-text-secondary">{{ hint }}</p>
     <div class="relative">
       <button
-        ref="trigger"
         :id="pickerId"
+        ref="trigger"
         type="button"
         :disabled="props.disabled"
         :aria-labelledby="labelId"
@@ -218,7 +226,12 @@ onBeforeUnmount(() => {
         @keydown="onTriggerKeydown"
       >
         <span class="flex-1 text-left">{{ displayText }}</span>
-        <CalendarDays :size="16" :stroke-width="2" class="shrink-0 text-icon-default" aria-hidden="true" />
+        <CalendarDays
+          :size="16"
+          :stroke-width="2"
+          class="shrink-0 text-icon-default"
+          aria-hidden="true"
+        />
       </button>
       <div
         v-if="open"
@@ -249,11 +262,11 @@ onBeforeUnmount(() => {
         </div>
         <div class="mt-3 grid grid-cols-7 gap-1">
           <span
-            v-for="label in weekdayLabels"
-            :key="label"
+            v-for="weekdayLabel in weekdayLabels"
+            :key="weekdayLabel"
             class="text-center text-tiny text-text-secondary"
           >
-            {{ label }}
+            {{ weekdayLabel }}
           </span>
           <span v-for="blank in leadingBlanks" :key="`blank-${blank}`" aria-hidden="true" />
           <button
@@ -289,7 +302,7 @@ onBeforeUnmount(() => {
               :value="draftHour ?? ''"
               class="h-10 w-20 rounded-[10px] border border-border-strong bg-surface-primary px-3 text-body text-text-primary"
               @input="onTimeInput('hour', $event)"
-            >
+            />
           </div>
           <span class="pb-2.5 text-body text-text-primary" aria-hidden="true">:</span>
           <div class="flex flex-col gap-1">
@@ -306,7 +319,7 @@ onBeforeUnmount(() => {
               :value="draftMinute ?? ''"
               class="h-10 w-20 rounded-[10px] border border-border-strong bg-surface-primary px-3 text-body text-text-primary"
               @input="onTimeInput('minute', $event)"
-            >
+            />
           </div>
           <button
             v-if="model"
