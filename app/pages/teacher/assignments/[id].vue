@@ -31,6 +31,9 @@ const reviewPathForAssignment = computed(() =>
     ? `/teacher/assignments/${assignmentId.value}/review/${reviewTarget.value.id}`
     : '',
 )
+const needsReviewCount = computed(
+  () => submissions.value.filter((submission) => submission.status === 'needs_review').length,
+)
 
 const assignment = ref<AssignmentDto | null>(null)
 const submissions = ref<SubmissionDto[]>([])
@@ -203,7 +206,7 @@ async function onAssignmentSaved() {
             <template #leading>
               <Sparkles :size="16" :stroke-width="2" aria-hidden="true" />
             </template>
-            {{ t('teacher.reviewSuggestions', { count: 1 }) }}
+            {{ t('teacher.reviewSuggestions', { count: needsReviewCount }) }}
           </KButton>
         </div>
       </header>

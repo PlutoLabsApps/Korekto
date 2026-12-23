@@ -98,18 +98,25 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 500, message: 'errors.unexpected' })
   }
 
-  const outcome = await extractAssignmentCriteria({
-    file: {
-      originalFilename: filePart.filename,
-      mimeType: verifiedMime,
-      sizeBytes: bytes.length,
-      bytes,
-    },
-    assignmentTitle: hintText('title'),
-    assignmentDescription: hintText('description'),
-    gradingNotes: hintText('gradingNotes'),
-    maxPoints: maxPointsHint,
-  })
+  let outcome: Awaited<ReturnType<typeof extractAssignmentCriteria>>
+  try {
+    outcome = await extractAssignmentCriteria({
+      file: {
+        originalFilename: filePart.filename,
+        mimeType: verifiedMime,
+        sizeBytes: bytes.length,
+        bytes,
+      },
+      assignmentTitle: hintText('title'),
+      assignmentDescription: hintText('description'),
+      gradingNotes: hintText('gradingNotes'),
+      maxPoints: maxPointsHint,
+    })
+  } finally {
+    await useObjectStorage()
+      .remove(objectKey)
+      .catch(() => undefined)
+  }
 
   if (outcome.outcome === 'succeeded') {
     useLogger('assignments').warn('AI criteria draft proposed from assignment image', {
@@ -125,13 +132,9 @@ export default defineEventHandler(async (event) => {
         position: index + 1,
       })),
       reliable: true,
-      objectKey,
     }
   }
 
-  await useObjectStorage()
-    .remove(objectKey)
-    .catch(() => undefined)
   useLogger('assignments').warn('AI criteria extraction refused; no draft criteria returned', {
     classId,
     teacherId: user.id,

@@ -114,6 +114,29 @@ describe('assignment image criteria draft', () => {
     )
   })
 
+  it('preserves manually entered criteria when an AI draft arrives', async () => {
+    api.aiCriteriaResponse = {
+      reliable: true,
+      criteria: [
+        { name: 'Úloha 1', description: 'Postup', maxPoints: 4, position: 1 },
+        { name: 'Úloha 2', description: 'Výsledek', maxPoints: 6, position: 2 },
+      ],
+    }
+    const dialog = await openCreateDialog()
+    await dialog.get('[data-criteria-add]').trigger('click')
+    await nextTick()
+    await dialog
+      .get('[data-criteria-editor] li input[type="text"]')
+      .setValue('Ručně zadané kritérium')
+    await uploadImage(dialog)
+    await vi.waitFor(() => expect(dialog.find('[data-ai-criteria-draft]').exists()).toBe(true))
+    const rendered = dialog.findAll('[data-criteria-editor] li input[type="text"]')
+    expect(rendered).toHaveLength(3)
+    expect((rendered[0]!.element as HTMLInputElement).value).toBe('Ručně zadané kritérium')
+    expect((rendered[1]!.element as HTMLInputElement).value).toBe('Úloha 1')
+    expect((rendered[2]!.element as HTMLInputElement).value).toBe('Úloha 2')
+  })
+
   it('adds nothing when extraction is unreliable', async () => {
     api.aiCriteriaResponse = { reliable: false, criteria: [] }
     const dialog = await openCreateDialog()

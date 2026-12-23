@@ -168,14 +168,39 @@ async function requestCriteriaDraft(file: File): Promise<void> {
       body,
     })
     if (result.criteria.length > 0 && result.reliable) {
-      criteriaRows.value = result.criteria.map((criterion) => ({
-        id: crypto.randomUUID(),
-        name: criterion.name,
-        description: criterion.description,
-        maxPoints: String(criterion.maxPoints),
-      }))
-      if (!String(maxPoints.value).trim()) {
-        maxPoints.value = String(criteriaPointsSum(result.criteria))
+      const hasManualCriteria = criteriaRows.value.some(
+        (row) =>
+          row.name.trim() !== '' || row.description.trim() !== '' || row.maxPoints.trim() !== '',
+      )
+      if (hasManualCriteria) {
+        criteriaRows.value = [
+          ...criteriaRows.value,
+          ...result.criteria
+            .filter(
+              (criterion) =>
+                !criteriaRows.value.some(
+                  (row) =>
+                    row.name.trim().toLowerCase() === criterion.name.trim().toLowerCase() &&
+                    String(row.maxPoints) === String(criterion.maxPoints),
+                ),
+            )
+            .map((criterion) => ({
+              id: crypto.randomUUID(),
+              name: criterion.name,
+              description: criterion.description,
+              maxPoints: String(criterion.maxPoints),
+            })),
+        ]
+      } else {
+        criteriaRows.value = result.criteria.map((criterion) => ({
+          id: crypto.randomUUID(),
+          name: criterion.name,
+          description: criterion.description,
+          maxPoints: String(criterion.maxPoints),
+        }))
+        if (!String(maxPoints.value).trim()) {
+          maxPoints.value = String(criteriaPointsSum(result.criteria))
+        }
       }
       sourceDraftStatus.value = 'success'
       return

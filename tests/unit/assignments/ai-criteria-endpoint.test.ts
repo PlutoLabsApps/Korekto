@@ -105,7 +105,7 @@ beforeEach(() => {
 })
 
 describe('POST /api/classes/:classId/assignments/ai-criteria', () => {
-  it('returns a draft criteria proposal and keeps the stored image on reliable extraction', async () => {
+  it('returns a draft criteria proposal and removes the stored image on reliable extraction', async () => {
     mocks.extractAssignmentCriteria.mockResolvedValue({
       outcome: 'succeeded',
       criteria: [
@@ -122,7 +122,8 @@ describe('POST /api/classes/:classId/assignments/ai-criteria', () => {
         { name: 'Úloha 2', description: 'Výsledek', maxPoints: 6, position: 2 },
       ],
     })
-    expect(storageStub.objects.size).toBe(1)
+    expect(response.body).not.toHaveProperty('objectKey')
+    expect(storageStub.objects.size).toBe(0)
   })
 
   it('returns no criteria and removes the stored image on unreliable extraction', async () => {
