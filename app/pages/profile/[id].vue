@@ -18,6 +18,7 @@ const profile = ref<PublicProfile | null>(null)
 const loading = ref(true)
 const loadError = ref<string | null>(null)
 const notFound = ref(false)
+const avatarFailed = ref(false)
 
 useHead({
   title: () =>
@@ -37,13 +38,16 @@ const initials = computed(() => {
 })
 
 async function loadProfile() {
+  profile.value = null
+  loadError.value = null
+  notFound.value = false
+  avatarFailed.value = false
   if (sessionUser.value && targetId.value === sessionUser.value.id) {
+    loading.value = false
     navigateTo('/profile')
     return
   }
   loading.value = true
-  loadError.value = null
-  notFound.value = false
   try {
     const { user } = await $fetch<{ user: PublicProfile }>(`/api/users/${targetId.value}`)
     profile.value = user
@@ -64,6 +68,9 @@ async function loadProfile() {
 }
 
 onMounted(loadProfile)
+watch(targetId, () => {
+  void loadProfile()
+})
 </script>
 
 <template>
@@ -91,11 +98,12 @@ onMounted(loadProfile)
         <div class="flex flex-col gap-4">
           <div class="flex items-center gap-4">
             <img
-              v-if="profile.avatarUrl"
+              v-if="profile.avatarUrl && !avatarFailed"
               :src="profile.avatarUrl"
               :alt="profile.name"
               class="size-16 shrink-0 rounded-full object-cover"
               data-public-profile-avatar-image
+              @error="avatarFailed = true"
             />
             <KAvatar v-else :initials="initials" />
             <h1 class="text-h1 text-text-primary">{{ profile.name }}</h1>

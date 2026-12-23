@@ -23,13 +23,13 @@ const expandLabel = computed(() =>
   showAll.value ? t('classes.showLess') : t('classes.allStudents', { count: props.members.length }),
 )
 
-const avatarUrls = ref<Record<string, string | null>>({})
-const avatarCache = new Map<string, string | null>()
+const avatarUrls = ref<Record<string, string>>({})
+const avatarUrlCache = new Map<string, string>()
+const failedAvatarUrls = new Set<string>()
 
 async function loadAvatarUrls(members: ApiClassMember[]) {
   const targets = members.filter(
-    (member) =>
-      !avatarCache.has(member.studentId) && avatarUrls.value[member.studentId] === undefined,
+    (member) => !avatarUrlCache.has(member.studentId) && !avatarUrls.value[member.studentId],
   )
   if (targets.length === 0) return
   const results = await Promise.allSettled(
@@ -42,14 +42,10 @@ async function loadAvatarUrls(members: ApiClassMember[]) {
   )
   results.forEach((result, index) => {
     const target = targets[index]
-    if (!target) return
-    if (result.status === 'fulfilled') {
-      avatarCache.set(target.studentId, result.value.avatarUrl)
-      avatarUrls.value[target.studentId] = result.value.avatarUrl
-    } else {
-      avatarCache.set(target.studentId, null)
-      avatarUrls.value[target.studentId] = null
-    }
+    if (!target || result.status !== 'fulfilled') return
+    if (!result.value.avatarUrl || failedAvatarUrls.has(result.value.avatarUrl)) return
+    avatarUrlCache.set(target.studentId, result.value.avatarUrl)
+    avatarUrls.value[target.studentId] = result.value.avatarUrl
   })
 }
 
@@ -64,8 +60,17 @@ watch(
 )
 
 function onAvatarError(studentId: string) {
-  avatarCache.set(studentId, null)
-  avatarUrls.value[studentId] = null
+  const url = avatarUrls.value[studentId]
+  if (url) {
+    failedAvatarUrls.add(url)
+  }
+  const { [studentId]: _removed, ...remainingAvatars } = avatarUrls.value
+  avatarUrls.value = remainingAvatars
+  avatarUrlCache.delete(studentId)
+  const member = props.members.find((entry) => entry.studentId === studentId)
+  if (member) {
+    void loadAvatarUrls([member])
+  }
 }
 
 function initials(name: string): string {

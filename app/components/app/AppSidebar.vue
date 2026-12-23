@@ -36,15 +36,30 @@ const icons = {
   upload: CloudUpload,
 } satisfies Partial<Record<NavigationIcon, unknown>>
 
-const { data: ownProfile } = useFetch<{ user: { avatarUrl: string | null } }>('/api/profile', {
+const { data: ownProfile, refresh: refreshOwnProfile } = useFetch<{
+  user: { avatarUrl: string | null }
+}>('/api/profile', {
   key: 'current-user-profile',
   server: false,
   immediate: true,
 })
-const avatarFailed = ref(false)
-const ownAvatarUrl = computed(() =>
-  avatarFailed.value ? null : (ownProfile.value?.user.avatarUrl ?? null),
-)
+const failedAvatarUrls = ref<Set<string>>(new Set())
+const ownAvatarUrl = computed(() => {
+  const url = ownProfile.value?.user.avatarUrl ?? null
+  return url && !failedAvatarUrls.value.has(url) ? url : null
+})
+
+async function onAvatarError() {
+  const url = ownProfile.value?.user.avatarUrl
+  if (url) {
+    failedAvatarUrls.value = new Set([...failedAvatarUrls.value, url])
+  }
+  try {
+    await refreshOwnProfile()
+  } catch {
+    // Keep the initials fallback while the fresh signed URL is unavailable.
+  }
+}
 
 const initials = computed(() => {
   const name = user.value?.name.trim()
@@ -134,7 +149,7 @@ function itemClasses(item: NavigationItem) {
             :alt="user?.name ?? ''"
             class="size-8 shrink-0 rounded-full object-cover"
             data-app-sidebar-avatar
-            @error="avatarFailed = true"
+            @error="onAvatarError"
           />
           <KAvatar v-else :initials="initials" />
           <div class="flex min-w-0 flex-1 flex-col">
