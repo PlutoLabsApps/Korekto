@@ -3,12 +3,6 @@ import type { UserRole } from '#shared/utils/auth'
 export type { UserRole }
 export type ChipTone = 'default' | 'success' | 'warning' | 'danger' | 'dark'
 
-export interface UserFixture {
-  name: string
-  initials: string
-  roleLabel: string
-}
-
 export type NavigationIcon =
   | 'dashboard'
   | 'assignments'
@@ -28,11 +22,7 @@ export interface NavigationItem {
 
 export const teacherNavigation: NavigationItem[] = [
   { labelKey: 'nav.app.overview', icon: 'dashboard', to: '/teacher' },
-  {
-    labelKey: 'nav.app.assignments',
-    icon: 'assignments',
-    to: '/teacher/assignments/pythagorova-veta',
-  },
+  { labelKey: 'nav.app.assignments', icon: 'assignments' },
   { labelKey: 'nav.app.classes', icon: 'classes', to: '/teacher/classes' },
   { labelKey: 'nav.app.appeals', icon: 'objections' },
   { labelKey: 'nav.app.settings', icon: 'settings' },
@@ -50,12 +40,6 @@ export const navigationByRole: Record<UserRole, NavigationItem[]> = {
   student: studentNavigation,
 }
 
-export interface StatFixture {
-  label: string
-  value: string | number
-  hint?: string
-}
-
 export interface AssignmentSummary {
   id: string
   title: string
@@ -70,36 +54,14 @@ export interface AssignmentSummary {
   to?: string
 }
 
-export type SubmissionStatus = 'review' | 'approved' | 'processing' | 'published' | 'missing'
-
-export interface SubmissionSummary {
+export interface PendingReviewItem {
   id: string
-  studentName: string
-  initials: string
+  assignmentId: string
+  studentName: string | null
   assignmentTitle: string
   className: string
-  points: number | null
-  maxPoints: number
-  status: SubmissionStatus
-  statusLabel: string
-  tone: ChipTone
-  submittedAt: string | null
-  timeLabel?: string
-  to?: string
-}
-
-export interface UncertaintyFixture {
-  title: string
-  description: string
-}
-
-export interface ReviewFixture extends SubmissionSummary {
-  fileName: string
-  evaluatedAt: string
-  model: string
-  feedback: string
-  mobileFeedback: string
-  uncertainties: UncertaintyFixture[]
+  createdAt: string
+  to: string
 }
 
 export interface StudentResult {
@@ -150,15 +112,6 @@ export interface ClassSummary {
   activeAssignments: number
   code: string
   to?: string
-}
-
-export interface ClassStudent {
-  id: string
-  name: string
-  initials: string
-  submitted: number
-  total: number
-  average: number
 }
 
 export interface ClassAssignment {

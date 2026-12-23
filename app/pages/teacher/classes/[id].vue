@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { UserRole } from '#shared/utils/auth'
-import type { ApiClassDetail, ApiClassMember } from '../../../types/korekto'
+import type { ApiClassDetail, ApiClassMember, ClassAssignment } from '../../../types/korekto'
+import type { AssignmentDto } from '~/composables/useAssignments'
+import { useAssignmentPresentation } from '../../../composables/useAssignments'
 import AppShell from '../../../components/app/AppShell.vue'
 import AppSectionHeader from '../../../components/app/AppSectionHeader.vue'
 import ClassAssignmentList from '../../../components/classes/ClassAssignmentList.vue'
@@ -10,7 +12,6 @@ import PendingStudentsSection from '../../../components/classes/PendingStudentsS
 import StudentTable from '../../../components/classes/StudentTable.vue'
 import KButton from '../../../components/ui/KButton.vue'
 import KDialog from '../../../components/ui/KDialog.vue'
-import { classAssignments } from '../../../fixtures/classes'
 
 definePageMeta({ middleware: ['auth', 'role'], role: 'teacher' })
 
@@ -22,6 +23,8 @@ const shellRole = computed(() => (user.value?.role as UserRole | undefined) ?? '
 const { fromFetchError } = useApiError()
 
 const classId = computed(() => String(route.params.id ?? ''))
+
+const { dueLabel, statusChip, formatDueDate } = useAssignmentPresentation()
 const classUrl = computed(() => `/api/classes/${classId.value}`)
 
 const {
@@ -42,8 +45,32 @@ const {
   { key: `class-detail-members-${classId.value}` },
 )
 
+const {
+  data: assignmentsData,
+  error: assignmentsError,
+  pending: assignmentsPending,
+} = useFetch<{ assignments: AssignmentDto[] }>(
+  computed(() => `/api/classes/${classId.value}/assignments`),
+  { key: `class-detail-assignments-${classId.value}` },
+)
+
 const classInfo = computed(() => classData.value?.class ?? null)
 const members = computed(() => membersData.value?.members ?? [])
+const classAssignments = computed<ClassAssignment[]>(() => {
+  return (assignmentsData.value?.assignments ?? []).map((assignment) => ({
+    id: assignment.id,
+    title: assignment.title,
+    submitted: assignment.submittedCount,
+    total: classInfo.value?.studentCount ?? 0,
+    dateLabel: formatDueDate(assignment.dueAt) ?? dueLabel(assignment.dueAt),
+    statusLabel: dueLabel(assignment.dueAt),
+    tone: statusChip(assignment.dueAt).tone,
+    to: `/teacher/assignments/${assignment.id}`,
+  }))
+})
+const assignmentsErrorMessage = computed(() =>
+  assignmentsError.value ? fromFetchError(assignmentsError.value).formError : null,
+)
 const classErrorMessage = computed(() =>
   classError.value ? fromFetchError(classError.value).formError : null,
 )
@@ -217,7 +244,29 @@ async function confirmRemove() {
             id="class-assignments-title"
             :title="t('classes.assignmentsInSection')"
           />
-          <ClassAssignmentList :assignments="classAssignments" />
+          <p
+            v-if="assignmentsPending"
+            data-assignments-loading
+            class="text-small text-text-secondary"
+          >
+            {{ t('classes.loading') }}
+          </p>
+          <p
+            v-else-if="assignmentsErrorMessage"
+            role="alert"
+            data-assignments-error
+            class="text-small text-status-danger"
+          >
+            {{ assignmentsErrorMessage }}
+          </p>
+          <p
+            v-else-if="classAssignments.length === 0"
+            data-assignments-empty
+            class="text-small text-text-secondary"
+          >
+            {{ t('classes.assignmentsEmpty') }}
+          </p>
+          <ClassAssignmentList v-else :assignments="classAssignments" />
         </section>
       </div>
     </div>

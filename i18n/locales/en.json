@@ -293,6 +293,7 @@
     "allStudents": "Show all {count} students",
     "showLess": "Show fewer",
     "assignmentsInSection": "Assignments in this class",
+    "assignmentsEmpty": "This class has no assignments yet.",
     "name": "Class name",
     "subject": "Subject",
     "schoolYear": "School year",
@@ -355,9 +356,11 @@
     "greetingAnon": "Hello",
     "manageClasses": "Manage classes",
     "dashboard": {
-      "title": "Teacher overview"
+      "title": "Teacher overview",
+      "totalAssignments": "Total assignments"
     },
     "pendingReview": "Waiting for review",
+    "pendingReviewEmpty": "No submissions are waiting for review.",
     "activeAssignments": "Active assignments",
     "viewAll": "View all",
     "newAssignment": "New assignment",

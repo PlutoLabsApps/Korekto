@@ -62,12 +62,12 @@ describe('AppShell', () => {
         .map((link) => ({ text: link.text(), href: link.attributes('href') })),
     ).toEqual([
       { text: 'Přehled', href: '/teacher' },
-      { text: 'Zadání', href: '/teacher/assignments/pythagorova-veta' },
       { text: 'Třídy', href: '/teacher/classes' },
     ])
     expect(sidebar.text()).toContain('Námitky')
     expect(sidebar.text()).toContain('Nastavení')
-    expect(sidebar.findAll('button[disabled]')).toHaveLength(2)
+    expect(sidebar.text()).toContain('Zadání')
+    expect(sidebar.findAll('button[disabled]')).toHaveLength(3)
     const profileLink = sidebar.get('a[href="/profile"]')
     expect(profileLink.text()).toContain('Jana Nováková')
     expect(profileLink.text()).toContain('Učitel')
@@ -102,7 +102,7 @@ describe('AppShell', () => {
     expect(wrapper.text()).toContain('Eliška Procházková')
   })
 
-  it('marks the assignment section active on nested review routes', async () => {
+  it('does not render an assignment navigation link on nested review routes', async () => {
     route.path = '/teacher/assignments/pythagorova-veta/review/eliska-prochazkova'
     const wrapper = await mountSuspended(AppShell, {
       props: {
@@ -114,9 +114,7 @@ describe('AppShell', () => {
     })
 
     const sidebar = wrapper.get('[data-app-sidebar]')
-    expect(
-      sidebar.get('a[href="/teacher/assignments/pythagorova-veta"]').attributes('aria-current'),
-    ).toBe('page')
+    expect(sidebar.findAll('a[href^="/teacher/assignments"]')).toHaveLength(0)
     expect(sidebar.get('a[href="/teacher"]').attributes('aria-current')).toBeUndefined()
     expect(sidebar.get('a[href="/teacher/classes"]').attributes('aria-current')).toBeUndefined()
   })

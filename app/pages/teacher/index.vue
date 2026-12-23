@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Bell, Plus } from '@lucide/vue'
 import type { UserRole } from '#shared/utils/auth'
+import type { SubmissionDto, SubmissionListResponse } from '~/types/submissions'
 import { loadTeacherAssignments, useAssignmentPresentation } from '../../composables/useAssignments'
-import type { AssignmentSummary } from '../../types/korekto'
+import type { PendingReviewItem, AssignmentSummary } from '../../types/korekto'
 import AppSectionHeader from '../../components/app/AppSectionHeader.vue'
 import AppShell from '../../components/app/AppShell.vue'
 import AssignmentCard from '../../components/teacher/AssignmentCard.vue'
@@ -11,11 +12,10 @@ import ReviewList from '../../components/teacher/ReviewList.vue'
 import KButton from '../../components/ui/KButton.vue'
 import KIconButton from '../../components/ui/KIconButton.vue'
 import KStat from '../../components/ui/KStat.vue'
-import { teacherFixture } from '../../fixtures/teacher'
 
 definePageMeta({ middleware: ['auth', 'role'], role: 'teacher' })
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { user } = useUserSession()
 const shellRole = computed(() => (user.value?.role as UserRole | undefined) ?? 'teacher')
 
@@ -24,8 +24,15 @@ const greeting = computed(() => {
   return name ? t('teacher.greeting', { name: name.split(/\s+/)[0] }) : t('teacher.greetingAnon')
 })
 
+const todayLabel = computed(() =>
+  new Date().toLocaleDateString(locale.value === 'en' ? 'en-US' : 'cs-CZ', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }),
+)
+
 const createOpen = ref(false)
-const pendingReviewCount = computed(() => teacherFixture.dashboard.pendingReviews.length)
 
 const { data: assignmentEntries, error: assignmentsError } = await useAsyncData(
   'teacher-assignments',
@@ -39,6 +46,73 @@ const activeAssignmentCount = computed(
   () => assignmentCards.value.filter((assignment) => !assignment.closed).length,
 )
 const viewAllPath = computed(() => assignmentCards.value[0]?.to ?? '/teacher/classes')
+
+async function fetchPendingReviewsForAssignment(entry: {
+  assignment: { id: string }
+}): Promise<{ items: SubmissionDto[]; failed: boolean }> {
+  const collected: SubmissionDto[] = []
+  let cursor: string | null = null
+  const seenCursors = new Set<string>()
+  while (true) {
+    const url = cursor
+      ? `/api/assignments/${entry.assignment.id}/submissions?status=needs_review&cursor=${encodeURIComponent(cursor)}`
+      : `/api/assignments/${entry.assignment.id}/submissions?status=needs_review`
+    try {
+      const headers = useRequestHeaders(['cookie'])
+      const response = await $fetch<SubmissionListResponse>(url, { headers })
+      collected.push(...response.items)
+      if (!response.nextCursor || seenCursors.has(response.nextCursor)) break
+      seenCursors.add(response.nextCursor)
+      cursor = response.nextCursor
+    } catch {
+      return { items: collected, failed: true }
+    }
+  }
+  return { items: collected, failed: false }
+}
+
+async function loadPendingReviews(): Promise<{ items: PendingReviewItem[]; failed: boolean }> {
+  const entries = assignmentEntries.value ?? []
+  if (!entries.length) return { items: [], failed: false }
+  const results = await Promise.all(entries.map((entry) => fetchPendingReviewsForAssignment(entry)))
+  const items: PendingReviewItem[] = []
+  let failed = false
+  for (const [index, result] of results.entries()) {
+    const entry = entries[index]
+    if (!entry) continue
+    if (result.failed) failed = true
+    for (const submission of result.items) {
+      items.push({
+        id: submission.id,
+        assignmentId: submission.assignmentId,
+        studentName: submission.studentName,
+        assignmentTitle: entry.assignment.title,
+        className: entry.assignment.className,
+        createdAt: submission.createdAt,
+        to: `/teacher/assignments/${submission.assignmentId}/review/${submission.id}`,
+      })
+    }
+  }
+  items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+  return { items, failed }
+}
+
+const { data: pendingData, pending: pendingReviewsLoading } = await useAsyncData(
+  'teacher-pending-reviews',
+  () => loadPendingReviews(),
+)
+const pendingReviews = computed<PendingReviewItem[]>(() => pendingData.value?.items ?? [])
+const pendingReviewsFailed = computed(() => pendingData.value?.failed ?? false)
+
+const dashboardStats = computed(() => [
+  { label: t('teacher.pendingReview'), value: pendingReviews.value.length },
+  { label: t('teacher.activeAssignments'), value: activeAssignmentCount.value },
+  { label: t('teacher.dashboard.totalAssignments'), value: assignmentCards.value.length },
+  {
+    label: t('teacher.submissions.stats.total'),
+    value: assignmentCards.value.reduce((sum, assignment) => sum + assignment.submitted, 0),
+  },
+])
 
 async function onAssignmentCreated(assignmentId: string) {
   await navigateTo(`/teacher/assignments/${assignmentId}`)
@@ -55,7 +129,7 @@ useHead({ title: () => t('teacher.dashboard.title') })
           <h1 class="truncate text-[20px]/[26px] font-semibold text-text-primary lg:text-h1">
             {{ greeting }}
           </h1>
-          <p class="mt-0.5 text-small lg:mt-1">{{ teacherFixture.dashboard.dateLabel }}</p>
+          <p class="mt-0.5 text-small lg:mt-1">{{ todayLabel }}</p>
         </div>
         <span class="relative lg:hidden">
           <KIconButton :label="t('a11y.notifications')" size="lg" outline>
@@ -70,18 +144,17 @@ useHead({ title: () => t('teacher.dashboard.title') })
 
       <div class="hidden grid-cols-4 gap-4 lg:grid" data-dashboard-stats>
         <KStat
-          v-for="stat in teacherFixture.dashboard.stats"
+          v-for="stat in dashboardStats"
           :key="stat.label"
           :label="stat.label"
           :value="stat.value"
-          :hint="stat.hint"
         />
       </div>
       <div class="grid grid-cols-2 gap-3 lg:hidden" data-mobile-dashboard-stats>
         <article
           class="flex flex-col gap-1 rounded-lg border border-border-default bg-surface-primary p-3.5"
         >
-          <strong class="text-h1 text-text-primary">{{ pendingReviewCount }}</strong>
+          <strong class="text-h1 text-text-primary">{{ pendingReviews.length }}</strong>
           <span class="text-tiny">{{ t('teacher.pendingReview') }}</span>
         </article>
         <NuxtLink
@@ -100,7 +173,29 @@ useHead({ title: () => t('teacher.dashboard.title') })
             {{ t('teacher.viewAll') }}
           </KButton>
         </AppSectionHeader>
-        <ReviewList :reviews="teacherFixture.dashboard.pendingReviews" />
+        <p
+          v-if="pendingReviewsLoading"
+          data-pending-reviews-loading
+          class="text-small text-text-secondary"
+        >
+          {{ t('common.loading') }}
+        </p>
+        <p
+          v-else-if="pendingReviewsFailed && !pendingReviews.length"
+          role="alert"
+          class="text-small text-status-danger"
+        >
+          {{ t('errors.unexpected') }}
+        </p>
+        <template v-else>
+          <p v-if="pendingReviewsFailed" role="alert" class="text-small text-status-danger">
+            {{ t('errors.unexpected') }}
+          </p>
+          <ReviewList v-if="pendingReviews.length" :reviews="pendingReviews" />
+          <p v-else data-pending-reviews-empty class="text-small text-text-secondary">
+            {{ t('teacher.pendingReviewEmpty') }}
+          </p>
+        </template>
       </section>
 
       <section class="flex flex-col gap-3 lg:hidden" :aria-label="t('classes.title')">

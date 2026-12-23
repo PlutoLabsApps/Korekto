@@ -293,6 +293,7 @@
     "allStudents": "Zobrazit všech {count} žáků",
     "showLess": "Zobrazit méně",
     "assignmentsInSection": "Zadání ve třídě",
+    "assignmentsEmpty": "Tato třída zatím nemá žádná zadání.",
     "name": "Název třídy",
     "subject": "Předmět",
     "schoolYear": "Školní rok",
@@ -355,9 +356,11 @@
     "greetingAnon": "Dobrý den",
     "manageClasses": "Spravovat třídy",
     "dashboard": {
-      "title": "Přehled učitele"
+      "title": "Přehled učitele",
+      "totalAssignments": "Zadání celkem"
     },
     "pendingReview": "Čeká na kontrolu",
+    "pendingReviewEmpty": "Žádné práce nečekají na kontrolu.",
     "activeAssignments": "Aktivní zadání",
     "viewAll": "Zobrazit vše",
     "newAssignment": "Nové zadání",
