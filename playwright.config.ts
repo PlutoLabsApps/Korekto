@@ -1,4 +1,6 @@
 import { defineConfig, devices } from '@playwright/test'
+import { randomUUID } from 'node:crypto'
+import { execSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 const PORT = 3020
@@ -12,6 +14,22 @@ try {
   process.loadEnvFile('.env')
 } catch {
   // Optional: the compose defaults below cover a fresh setup.
+}
+
+// One run id / commit for every worker of this invocation, so screenshot
+// uploads (tests/e2e/support/screenshot-upload.ts) group under a single run.
+// CI supplies both; only fill in what is missing.
+if (!process.env.E2E_UI_TESTS_RUN_ID) {
+  process.env.E2E_UI_TESTS_RUN_ID = randomUUID()
+}
+if (!process.env.E2E_UI_TESTS_COMMIT) {
+  try {
+    process.env.E2E_UI_TESTS_COMMIT = execSync('git rev-parse HEAD', {
+      encoding: 'utf8',
+    }).trim()
+  } catch {
+    // Not a git checkout: screenshot uploads will record the commit as unknown.
+  }
 }
 
 const databaseUrl =
@@ -85,6 +103,9 @@ export default defineConfig({
         NUXT_OBJECT_STORAGE_ACCESS_KEY_ID: 'e2e-access-key',
         NUXT_OBJECT_STORAGE_SECRET_ACCESS_KEY: 'e2e-secret-key',
         NODE_EXTRA_CA_CERTS: S3_CERT,
+        // Deterministic grading for the review flow: never use a real provider
+        // (and its API key) from a local `.env` during E2E.
+        NUXT_AI_PROVIDER: 'mock',
       },
     },
   ],
