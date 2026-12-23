@@ -142,6 +142,8 @@ function commitDraft() {
   if (!Number.isInteger(hour) || hour < 0 || hour > 23) return
   if (!Number.isInteger(minute) || minute < 0 || minute > 59) return
   model.value = `${draftDate.value}T${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
+  closePicker()
+  trigger.value?.focus()
 }
 
 function selectDay(day: number) {
@@ -178,10 +180,11 @@ function clearValue() {
   trigger.value?.focus()
 }
 
-function onTriggerKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape' && open.value) {
+function onGlobalKeydown(event: KeyboardEvent) {
+  if (open.value && event.key === 'Escape') {
     event.preventDefault()
     closePicker()
+    trigger.value?.focus()
   }
 }
 
@@ -198,10 +201,12 @@ function onPointerDown(event: PointerEvent) {
 
 onMounted(() => {
   document.addEventListener('pointerdown', onPointerDown, true)
+  document.addEventListener('keydown', onGlobalKeydown, true)
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('pointerdown', onPointerDown, true)
+  document.removeEventListener('keydown', onGlobalKeydown, true)
 })
 </script>
 
@@ -223,7 +228,6 @@ onBeforeUnmount(() => {
         class="flex h-10 w-full items-center gap-2 rounded-[10px] border border-border-strong bg-surface-primary px-3 text-body text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
         :class="[props.error && 'border-status-danger', !parseModel(model) && 'text-text-tertiary']"
         @click="togglePicker"
-        @keydown="onTriggerKeydown"
       >
         <span class="flex-1 text-left">{{ displayText }}</span>
         <CalendarDays

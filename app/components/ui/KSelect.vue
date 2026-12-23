@@ -203,6 +203,12 @@ const attrClass = computed(() => {
   return typeof value === 'string' ? value : undefined
 })
 
+watch(activeIndex, (index) => {
+  if (!open.value || index < 0) return
+  const element = document.getElementById(`${selectId.value}-option-${index}`)
+  element?.scrollIntoView?.({ block: 'nearest' })
+})
+
 const triggerAttrs = computed(() => {
   const attrs: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(useAttrs())) {
