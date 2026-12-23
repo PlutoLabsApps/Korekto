@@ -1,6 +1,11 @@
 import { aiGradingResultSchema } from '../../../../shared/utils/ai'
 import { AiOutputError, AiProviderError } from '../errors'
-import type { AiGradingInput, AiGradingProvider, AiGradingResult } from '../types'
+import type {
+  AiCriteriaExtractionProvider,
+  AiGradingInput,
+  AiGradingProvider,
+  AiGradingResult,
+} from '../types'
 
 export const OPENAI_COMPATIBLE_PROVIDER_NAME = 'openai-compatible'
 const OPENAI_REQUEST_TIMEOUT_MS = 30_000
@@ -132,6 +137,23 @@ export function createOpenAiCompatibleAiGradingProvider(
         })
       }
       return result.data
+    },
+  }
+}
+
+
+export function createOpenAiCompatibleAiCriteriaExtractionProvider(
+  _config: OpenAiCompatibleProviderConfig,
+): AiCriteriaExtractionProvider {
+  return {
+    name: OPENAI_COMPATIBLE_PROVIDER_NAME,
+    model: _config.model,
+    capabilities: { criteriaExtraction: false },
+    async extractCriteria(): Promise<never> {
+      throw new AiProviderError(
+        'errors.aiProviderFailed',
+        'OpenAI-compatible provider does not support criteria extraction from images.',
+      )
     },
   }
 }

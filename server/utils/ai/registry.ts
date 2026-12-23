@@ -1,10 +1,14 @@
 import { AI_PROVIDERS, type AiProviderName } from '../../../shared/utils/ai'
 import { resolveAiConfig, type AiRuntimeConfig, type ResolvedAiConfig } from './config'
 import { AiConfigError } from './errors'
-import { createGoogleAiGradingProvider } from './providers/google'
+import { createGoogleAiCriteriaExtractionProvider, createGoogleAiGradingProvider } from './providers/google'
+import { createMockAiCriteriaExtractionProvider } from './providers/mock-criteria'
 import { createMockAiGradingProvider } from './providers/mock'
-import { createOpenAiCompatibleAiGradingProvider } from './providers/openai-compatible'
-import type { AiGradingProvider } from './types'
+import {
+  createOpenAiCompatibleAiCriteriaExtractionProvider,
+  createOpenAiCompatibleAiGradingProvider,
+} from './providers/openai-compatible'
+import type { AiCriteriaExtractionProvider, AiGradingProvider } from './types'
 
 export type AiProviderFactory = (config: ResolvedAiConfig) => AiGradingProvider
 
@@ -44,4 +48,38 @@ export function getAiProvider(overrides: Partial<AiRuntimeConfig> = {}): AiGradi
 // #15 name kept for the prototype endpoints until the integration rebase.
 export function getAiGradingProvider(overrides: Partial<AiRuntimeConfig> = {}): AiGradingProvider {
   return getAiProvider(overrides)
+}
+
+export type AiCriteriaExtractionFactory = (config: ResolvedAiConfig) => AiCriteriaExtractionProvider
+
+export const AI_CRITERIA_EXTRACTION_FACTORIES: Record<AiProviderName, AiCriteriaExtractionFactory> = {
+  mock: () => createMockAiCriteriaExtractionProvider(),
+  google: (config) =>
+    createGoogleAiCriteriaExtractionProvider({ apiKey: config.apiKey, model: config.model }),
+  'openai-compatible': (config) =>
+    createOpenAiCompatibleAiCriteriaExtractionProvider({
+      apiKey: config.apiKey,
+      model: config.model,
+      baseUrl: config.openaiBaseUrl,
+    }),
+}
+
+export function getAiCriteriaExtractionProvider(
+  overrides: Partial<AiRuntimeConfig> = {},
+): AiCriteriaExtractionProvider {
+  const config = resolveAiConfig(overrides)
+  const factory = AI_CRITERIA_EXTRACTION_FACTORIES[config.provider]
+  if (!factory) {
+    throw new AiConfigError(`Unknown AI provider ${JSON.stringify(config.provider)}.`, {
+      fieldErrors: { provider: ['validation.aiProviderInvalid'] },
+    })
+  }
+  const provider = factory(config)
+  if (!provider.capabilities.criteriaExtraction) {
+    throw new AiConfigError(
+      `AI provider "${config.provider}" does not support criteria extraction.`,
+      { fieldErrors: { provider: ['validation.aiProviderInvalid'] } },
+    )
+  }
+  return provider
 }

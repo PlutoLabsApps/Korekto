@@ -2,6 +2,9 @@
 import {
   ASSIGNMENT_MESSAGE_PARAMS,
   MAX_POINTS_LIMIT,
+  ASSIGNMENT_SOURCE_IMAGE_MIME_TYPES,
+  ASSIGNMENT_SOURCE_IMAGE_FILENAME_MAX_LENGTH,
+  MAX_ASSIGNMENT_SOURCE_IMAGE_SIZE_BYTES,
   createAssignmentSchema,
   criteriaPointsSum,
   criteriaReplaceSchema,
@@ -35,9 +38,12 @@ const emit = defineEmits<{
 }>()
 
 const { t, locale } = useI18n()
-const { fromFetchError, fromZodError } = useApiError(() => ({
+const { fromFetchError, fromZodError, translate } = useApiError(() => ({
   ...ASSIGNMENT_MESSAGE_PARAMS,
   maxPointsMax: formatPoints(MAX_POINTS_LIMIT, locale.value),
+  maxFileSizeBytes: new Intl.NumberFormat(locale.value === 'cs' ? 'cs-CZ' : 'en-US').format(
+    MAX_ASSIGNMENT_SOURCE_IMAGE_SIZE_BYTES,
+  ),
 }))
 
 const classId = ref('')
@@ -53,6 +59,11 @@ const formError = ref<string | null>(null)
 const fieldErrors = ref<FieldErrors>({})
 const pending = ref(false)
 const classesLoading = ref(false)
+const sourceFile = ref<File | null>(null)
+const sourceUploading = ref(false)
+const sourceError = ref<string | null>(null)
+const sourceDraftStatus = ref<'success' | 'unreliable' | null>(null)
+const sourceFileInput = ref<HTMLInputElement | null>(null)
 
 const isEdit = computed(() => Boolean(props.assignment))
 const assignmentId = computed(() => props.assignment?.id ?? '')
@@ -90,6 +101,10 @@ function resetForm() {
   criteriaRows.value = []
   formError.value = null
   fieldErrors.value = {}
+  sourceFile.value = null
+  sourceError.value = null
+  sourceDraftStatus.value = null
+  if (sourceFileInput.value) sourceFileInput.value.value = ''
 }
 
 function fillFromAssignment(assignment: AssignmentDto) {
@@ -100,6 +115,10 @@ function fillFromAssignment(assignment: AssignmentDto) {
   dueAt.value = toDatetimeLocal(assignment.dueAt)
   maxPoints.value = String(assignment.maxPoints)
   criteriaRows.value = toCriteriaRows(assignment.criteria)
+  sourceFile.value = null
+  sourceError.value = null
+  sourceDraftStatus.value = null
+  if (sourceFileInput.value) sourceFileInput.value.value = ''
   criteriaInitial.value = JSON.stringify(criterionPayload())
   formError.value = null
   fieldErrors.value = {}
@@ -127,6 +146,80 @@ watch(
   },
   { immediate: true },
 )
+
+async function requestCriteriaDraft(file: File): Promise<void> {
+  sourceUploading.value = true
+  sourceError.value = null
+  try {
+    const body = new FormData()
+    body.append('file', file, file.name)
+    if (title.value.trim()) body.append('title', title.value)
+    if (description.value.trim()) body.append('description', description.value)
+    if (gradingNotes.value.trim()) body.append('gradingNotes', gradingNotes.value)
+    const maxPointsHint = Number(maxPoints.value)
+    if (Number.isFinite(maxPointsHint) && maxPointsHint > 0) {
+      body.append('maxPoints', String(maxPointsHint))
+    }
+    const result = await $fetch<{
+      criteria: { name: string; description: string; maxPoints: number }[]
+      reliable: boolean
+    }>(`/api/classes/${classId.value}/assignments/ai-criteria`, {
+      method: 'POST',
+      body,
+    })
+    if (result.criteria.length > 0 && result.reliable) {
+      criteriaRows.value = result.criteria.map((criterion) => ({
+        id: crypto.randomUUID(),
+        name: criterion.name,
+        description: criterion.description,
+        maxPoints: String(criterion.maxPoints),
+      }))
+      if (!String(maxPoints.value).trim()) {
+        maxPoints.value = String(criteriaPointsSum(result.criteria))
+      }
+      sourceDraftStatus.value = 'success'
+      return
+    }
+    sourceDraftStatus.value = 'unreliable'
+  } catch (error) {
+    const parsed = fromFetchError(error)
+    sourceError.value = parsed.formError
+    sourceDraftStatus.value = 'unreliable'
+  } finally {
+    sourceUploading.value = false
+  }
+}
+
+function onSourceFileChange(event: Event): void {
+  const file = (event.target as HTMLInputElement).files?.[0] ?? null
+  if (!file) {
+    sourceFile.value = null
+    return
+  }
+  if (
+    !(ASSIGNMENT_SOURCE_IMAGE_MIME_TYPES as readonly string[]).includes(file.type) ||
+    file.size === 0 ||
+    file.size > MAX_ASSIGNMENT_SOURCE_IMAGE_SIZE_BYTES ||
+    file.name.length > ASSIGNMENT_SOURCE_IMAGE_FILENAME_MAX_LENGTH
+  ) {
+    sourceFile.value = null
+    sourceError.value = translate('validation.assignmentSourceImageType')
+    if (sourceFileInput.value) sourceFileInput.value.value = ''
+    return
+  }
+  if (isEdit.value || !isUuidLike(classId.value)) {
+    sourceFile.value = null
+    sourceError.value = t('assignments.aiCriteriaBlockedClass')
+    if (sourceFileInput.value) sourceFileInput.value.value = ''
+    return
+  }
+  sourceFile.value = file
+  void requestCriteriaDraft(file)
+}
+
+function isUuidLike(value: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+}
 
 function criterionPayload(): AssignmentCriterionInput[] {
   return criteriaRows.value.map((row, index) => ({
@@ -292,6 +385,45 @@ async function submit() {
         :label="t('teacher.dueDate')"
         :error="fieldErrors.dueAt"
       />
+      <div v-if="!isEdit" class="flex flex-col gap-2" data-ai-criteria-upload>
+        <label for="assignment-source-image" class="text-label text-text-primary">
+          {{ t('assignments.aiCriteriaUploadLabel') }}
+        </label>
+        <input
+          id="assignment-source-image"
+          ref="sourceFileInput"
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          data-ai-criteria-upload-input
+          class="w-full cursor-pointer rounded-[10px] border border-border-strong bg-surface-primary px-3 py-2 text-body text-text-primary file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-surface-tertiary file:px-3 file:py-1.5 file:text-small file:text-text-primary"
+          @change="onSourceFileChange"
+        />
+        <p class="text-tiny text-text-secondary">{{ t('assignments.aiCriteriaUploadHint') }}</p>
+        <p
+          v-if="sourceError"
+          role="alert"
+          data-ai-criteria-upload-error
+          class="text-tiny text-status-danger"
+        >
+          {{ sourceError }}
+        </p>
+        <p
+          v-if="sourceDraftStatus === 'success'"
+          role="status"
+          data-ai-criteria-draft
+          class="text-tiny text-status-warning"
+        >
+          {{ t('assignments.aiCriteriaDraft') }}
+        </p>
+        <p
+          v-if="sourceDraftStatus === 'unreliable' && !sourceError"
+          role="alert"
+          data-ai-criteria-unreliable
+          class="text-tiny text-status-danger"
+        >
+          {{ t('assignments.aiCriteriaUnreliable') }}
+        </p>
+      </div>
       <fieldset data-criteria-editor class="flex flex-col gap-2">
         <legend class="text-label text-text-primary">{{ t('assignments.criteriaTitle') }}</legend>
         <CriteriaEditor
@@ -326,7 +458,7 @@ async function submit() {
       <KButton
         type="submit"
         form="create-assignment-form"
-        :disabled="pending || (!isEdit && classesLoading)"
+        :disabled="pending || sourceUploading || (!isEdit && classesLoading)"
       >
         {{ isEdit ? t('assignments.saveChanges') : t('teacher.createAssignment') }}
       </KButton>
