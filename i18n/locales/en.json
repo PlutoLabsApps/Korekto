@@ -416,6 +416,16 @@
     "approvedBanner": "The result was approved.",
     "rejectedBanner": "The submission was rejected."
   },
+  "datetimePicker": {
+    "placeholder": "Select date and time",
+    "clear": "Clear date and time",
+    "date": "Date",
+    "time": "Time",
+    "hour": "Hour",
+    "minute": "Minute",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month"
+  },
   "student": {
     "greeting": "Hello, {name}",
     "greetingAnon": "Hello",

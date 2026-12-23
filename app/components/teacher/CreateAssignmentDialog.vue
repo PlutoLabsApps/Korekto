@@ -55,6 +55,12 @@ const classesLoading = ref(false)
 
 const isEdit = computed(() => Boolean(props.assignment))
 const assignmentId = computed(() => props.assignment?.id ?? '')
+const classOptions = computed(() => {
+  if (props.assignment) {
+    return [{ value: props.assignment.classId, label: props.assignment.className }]
+  }
+  return classes.value.map((classItem) => ({ value: classItem.id, label: classItem.name }))
+})
 
 function toCriteriaRows(criteria: AssignmentDto['criteria']): CriteriaRow[] {
   return criteria.map((criterion) => ({
@@ -265,14 +271,8 @@ async function submit() {
           :label="t('teacher.classLabel')"
           class="flex-1"
           :disabled="isEdit"
-        >
-          <option v-if="isEdit" :value="props.assignment?.classId">
-            {{ props.assignment?.className }}
-          </option>
-          <option v-for="classItem in classes" :key="classItem.id" :value="classItem.id">
-            {{ classItem.name }}
-          </option>
-        </KSelect>
+          :options="classOptions"
+        />
         <KField
           id="assignment-points"
           v-model="maxPoints"

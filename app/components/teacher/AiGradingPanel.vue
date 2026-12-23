@@ -64,6 +64,13 @@ const evaluatedAt = computed(() => {
   })
 })
 
+const rejectCodeOptions = computed(() =>
+  SUBMISSION_REJECTION_CODES.map((code) => ({
+    value: code,
+    label: t(`rejectionCode.${code}`),
+  })),
+)
+
 function openReject() {
   rejectCode.value = 'file_quality'
   rejectReason.value = ''
@@ -274,11 +281,7 @@ function submitReject() {
 
     <KDialog :open="rejectOpen" :title="t('teacher.rejectDialogTitle')" @close="rejectOpen = false">
       <form class="flex flex-col gap-4" data-reject-form @submit.prevent="submitReject">
-        <KSelect id="reject-code" v-model="rejectCode" :label="t('teacher.rejectCode')">
-          <option v-for="code in SUBMISSION_REJECTION_CODES" :key="code" :value="code">
-            {{ t(`rejectionCode.${code}`) }}
-          </option>
-        </KSelect>
+        <KSelect id="reject-code" v-model="rejectCode" :label="t('teacher.rejectCode')" :options="rejectCodeOptions" />
         <KField
           id="reject-reason"
           v-model="rejectReason"
