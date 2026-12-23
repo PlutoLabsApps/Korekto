@@ -61,8 +61,8 @@ const contactSaved = ref(false)
 const contactDirty = computed(
   () =>
     profile.value !== null &&
-    (contactInfo.value.trim() !== (profile.value.contactInfo ?? '') ||
-      bio.value.trim() !== (profile.value.bio ?? '')),
+    ((contactInfo.value ?? '').trim() !== (profile.value.contactInfo ?? '') ||
+      (bio.value ?? '').trim() !== (profile.value.bio ?? '')),
 )
 
 const avatarError = ref<string | null>(null)
@@ -102,8 +102,8 @@ async function patchProfile(input: UpdateProfileInput) {
     body: input,
   })
   profile.value = user
-  if (user.contactInfo !== null) contactInfo.value = user.contactInfo
-  if (user.bio !== null) bio.value = user.bio
+  if (typeof user.contactInfo === 'string') contactInfo.value = user.contactInfo
+  if (typeof user.bio === 'string') bio.value = user.bio
   await fetchSession()
 }
 
@@ -295,7 +295,7 @@ async function submitPassword() {
               {{ t('profile.avatarRemoved') }}
             </p>
             <ProfileAvatar
-              :avatar-url="profile.avatarUrl"
+              :avatar-url="profile.avatarUrl ?? null"
               :name="profile.name"
               @upload="uploadAvatar"
               @remove="removeAvatar"

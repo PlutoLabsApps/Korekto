@@ -3,7 +3,7 @@ import avatarPost from '../../../server/api/profile/avatar.post'
 import avatarDelete from '../../../server/api/profile/avatar.delete'
 import getProfile from '../../../server/api/profile/index.get'
 import { callHandler, dbUser, publicUser } from '../auth/helpers'
-import { callMultipart, syntheticJpeg, syntheticPng } from '../submissions/helpers'
+import { callMultipart, syntheticPng } from '../submissions/helpers'
 import { MAX_AVATAR_FILE_SIZE_BYTES } from '../../../shared/utils/profile'
 
 const { db, logger } = vi.hoisted(() => {
