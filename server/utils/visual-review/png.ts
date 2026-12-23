@@ -137,7 +137,9 @@ export function decodePng(data: Uint8Array): DecodedPng {
     compressed.set(chunk, write)
     write += chunk.length
   }
-  const raw = inflateSync(compressed)
+  const raw = inflateSync(compressed, {
+    maxOutputLength: height * (width * channels + 1),
+  })
   const decoded = decodeScanlines(raw, width, height, channels)
   const pixels = new Uint8Array(width * height * 4)
   for (let i = 0; i < width * height; i++) {

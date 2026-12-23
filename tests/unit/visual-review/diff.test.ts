@@ -1,6 +1,39 @@
 import { describe, expect, it } from 'vitest'
+import { deflateSync } from 'node:zlib'
 import { computePixelDiff } from '../../../server/utils/visual-review/diff'
 import { decodePng, encodePng } from '../../../server/utils/visual-review/png'
+
+function chunk(type: string, data: Uint8Array): Uint8Array {
+  const out = new Uint8Array(12 + data.length)
+  new DataView(out.buffer, out.byteOffset, out.byteLength).setUint32(0, data.length, false)
+  out.set(
+    [...type].map((c) => c.charCodeAt(0)),
+    4,
+  )
+  out.set(data, 8)
+  return out
+}
+
+function pngWithOversizedIdat(): Uint8Array {
+  const header = new Uint8Array(13)
+  new DataView(header.buffer, header.byteOffset, header.byteLength).setUint32(0, 2, false)
+  new DataView(header.buffer, header.byteOffset, header.byteLength).setUint32(4, 2, false)
+  header[8] = 8
+  header[9] = 6
+  const parts = [
+    new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(new Uint8Array(64))),
+    chunk('IEND', new Uint8Array(0)),
+  ]
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0))
+  let offset = 0
+  for (const part of parts) {
+    out.set(part, offset)
+    offset += part.length
+  }
+  return out
+}
 
 function image(
   width: number,
@@ -34,6 +67,10 @@ describe('PNG codec', () => {
 
   it('rejects non-PNG data', () => {
     expect(() => decodePng(new Uint8Array([1, 2, 3, 4]))).toThrow()
+  })
+
+  it('rejects PNGs whose IDAT decompresses beyond the declared image size', () => {
+    expect(() => decodePng(pngWithOversizedIdat())).toThrow()
   })
 
   it('rejects PNGs whose IHDR declares excessive dimensions', () => {
