@@ -490,3 +490,97 @@ export type AiStudentIdentification = typeof aiStudentIdentifications.$inferSele
 export type PublishedEvaluation = typeof publishedEvaluations.$inferSelect
 export type PublishedCriterionEvaluation = typeof publishedCriterionEvaluations.$inferSelect
 export type Appeal = typeof appeals.$inferSelect
+
+export const visualReviewRunSource = pgEnum('visual_review_run_source', ['ci', 'manual', 'import'])
+
+export const visualReviewDecision = pgEnum('visual_review_decision', [
+  'approved',
+  'rejected',
+  'needs_changes',
+])
+
+export const visualReviewRuns = pgTable(
+  'visual_review_runs',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    label: varchar({ length: 200 }).notNull(),
+    commitSha: varchar({ length: 64 }),
+    source: visualReviewRunSource().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('visual_review_runs_created_at_idx').on(table.createdAt)],
+)
+
+export type VisualReviewRun = typeof visualReviewRuns.$inferSelect
+
+export const visualReviewScreenshots = pgTable(
+  'visual_review_screenshots',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    runId: uuid()
+      .notNull()
+      .references(() => visualReviewRuns.id, { onDelete: 'cascade' }),
+    testId: varchar({ length: 200 }).notNull(),
+    objectKey: varchar({ length: 1024 }).notNull(),
+    sha256: varchar({ length: 64 }),
+    sizeBytes: integer(),
+    width: integer(),
+    height: integer(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('visual_review_screenshots_run_id_test_id_idx').on(table.runId, table.testId),
+    index('visual_review_screenshots_test_id_idx').on(table.testId),
+  ],
+)
+
+export type VisualReviewScreenshot = typeof visualReviewScreenshots.$inferSelect
+
+export const visualReviewApprovals = pgTable(
+  'visual_review_approvals',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    screenshotId: uuid().references(() => visualReviewScreenshots.id, {
+      onDelete: 'set null',
+    }),
+    runId: uuid().references(() => visualReviewRuns.id, { onDelete: 'set null' }),
+    actorId: uuid().references(() => users.id, { onDelete: 'set null' }),
+    decision: visualReviewDecision().notNull(),
+    reason: text(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('visual_review_approvals_screenshot_id_created_at_idx').on(
+      table.screenshotId,
+      table.createdAt,
+    ),
+  ],
+)
+
+export type VisualReviewApproval = typeof visualReviewApprovals.$inferSelect
+
+export const visualReviewComparisons = pgTable(
+  'visual_review_comparisons',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    baselineScreenshotId: uuid()
+      .notNull()
+      .references(() => visualReviewScreenshots.id, { onDelete: 'cascade' }),
+    candidateScreenshotId: uuid()
+      .notNull()
+      .references(() => visualReviewScreenshots.id, { onDelete: 'cascade' }),
+    differingPixels: integer().notNull(),
+    diffRatio: numeric({ precision: 8, scale: 6, mode: 'number' }).notNull(),
+    width: integer().notNull(),
+    height: integer().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('visual_review_comparisons_baseline_candidate_idx').on(
+      table.baselineScreenshotId,
+      table.candidateScreenshotId,
+    ),
+  ],
+)
+
+export type VisualReviewComparison = typeof visualReviewComparisons.$inferSelect
