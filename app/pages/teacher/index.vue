@@ -54,12 +54,14 @@ async function fetchPendingReviewsForAssignment(entry: {
   let cursor: string | null = null
   const seenCursors = new Set<string>()
   while (true) {
-    const url = cursor
+    const url: string = cursor
       ? `/api/assignments/${entry.assignment.id}/submissions?status=needs_review&cursor=${encodeURIComponent(cursor)}`
       : `/api/assignments/${entry.assignment.id}/submissions?status=needs_review`
     try {
       const headers = useRequestHeaders(['cookie'])
-      const response = await $fetch<SubmissionListResponse>(url, { headers })
+      const response: SubmissionListResponse = await $fetch<SubmissionListResponse>(url, {
+        headers,
+      })
       collected.push(...response.items)
       if (!response.nextCursor || seenCursors.has(response.nextCursor)) break
       seenCursors.add(response.nextCursor)
