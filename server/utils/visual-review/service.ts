@@ -393,8 +393,12 @@ export async function computeVisualReviewComparison(
     }
     baseline = requested.screenshot
   } else {
-    baseline = await findBaselineScreenshot(candidate.screenshot, candidate.run.createdAt)
-    if (!baseline) notFound()
+    const foundBaseline = await findBaselineScreenshot(
+      candidate.screenshot,
+      candidate.run.createdAt,
+    )
+    if (!foundBaseline) notFound()
+    baseline = foundBaseline
   }
   if (
     !isVisualReviewScreenshotKeyAllowed(baseline.objectKey) ||

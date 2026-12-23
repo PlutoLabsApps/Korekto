@@ -21,15 +21,12 @@ export const VISUAL_REVIEW_CHANGE_THRESHOLD = 0.001
 export function isVisualReviewScreenshotKeyAllowed(objectKey: string): boolean {
   if (objectKey.length > VISUAL_REVIEW_OBJECT_KEY_MAX_LENGTH) return false
   const segments = objectKey.split('/')
-  return (
-    segments.length === 3 &&
-    segments[0] === VISUAL_REVIEW_SCREENSHOT_PREFIX &&
-    segments[1] !== '' &&
-    !segments[1].startsWith('.') &&
-    segments[2] !== '' &&
-    !segments[2].startsWith('.') &&
-    /\.png$/i.test(segments[2])
-  )
+  if (segments.length !== 3 || segments[0] !== VISUAL_REVIEW_SCREENSHOT_PREFIX) return false
+  const runSegment = segments[1]
+  const fileSegment = segments[2]
+  if (!runSegment || runSegment.startsWith('.')) return false
+  if (!fileSegment || fileSegment.startsWith('.') || !/\.png$/i.test(fileSegment)) return false
+  return true
 }
 
 export const visualReviewRunSourceSchema = z.enum(VISUAL_REVIEW_RUN_SOURCE_VALUES, {

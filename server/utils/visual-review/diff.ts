@@ -12,10 +12,10 @@ export interface PixelDiffResult {
 
 function isDiffering(a: Uint8Array, b: Uint8Array, index: number): boolean {
   return (
-    Math.abs(a[index] - b[index]) > VISUAL_REVIEW_DIFF_TOLERANCE ||
-    Math.abs(a[index + 1] - b[index + 1]) > VISUAL_REVIEW_DIFF_TOLERANCE ||
-    Math.abs(a[index + 2] - b[index + 2]) > VISUAL_REVIEW_DIFF_TOLERANCE ||
-    Math.abs(a[index + 3] - b[index + 3]) > VISUAL_REVIEW_DIFF_TOLERANCE
+    Math.abs((a[index] ?? 0) - (b[index] ?? 0)) > VISUAL_REVIEW_DIFF_TOLERANCE ||
+    Math.abs((a[index + 1] ?? 0) - (b[index + 1] ?? 0)) > VISUAL_REVIEW_DIFF_TOLERANCE ||
+    Math.abs((a[index + 2] ?? 0) - (b[index + 2] ?? 0)) > VISUAL_REVIEW_DIFF_TOLERANCE ||
+    Math.abs((a[index + 3] ?? 0) - (b[index + 3] ?? 0)) > VISUAL_REVIEW_DIFF_TOLERANCE
   )
 }
 
@@ -56,10 +56,10 @@ export function computePixelDiff(baseline: Uint8Array, candidate: Uint8Array): P
       overlay[index + 2] = 0
       overlay[index + 3] = 255
     } else {
-      overlay[index] = Math.floor(candidateImage.pixels[index] * 0.35)
-      overlay[index + 1] = Math.floor(candidateImage.pixels[index + 1] * 0.35)
-      overlay[index + 2] = Math.floor(candidateImage.pixels[index + 2] * 0.35)
-      overlay[index + 3] = candidateImage.pixels[index + 3]
+      overlay[index] = Math.floor((candidateImage.pixels[index] ?? 0) * 0.35)
+      overlay[index + 1] = Math.floor((candidateImage.pixels[index + 1] ?? 0) * 0.35)
+      overlay[index + 2] = Math.floor((candidateImage.pixels[index + 2] ?? 0) * 0.35)
+      overlay[index + 3] = candidateImage.pixels[index + 3] ?? 0
     }
   }
   return {

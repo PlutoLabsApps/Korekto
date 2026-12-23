@@ -49,17 +49,17 @@ function decodeScanlines(
   const pixels = new Uint8Array(width * height * channels)
   let offset = 0
   for (let y = 0; y < height; y++) {
-    const filter = raw[offset]
+    const filter = raw[offset] ?? 0
     offset += 1
     if (filter > 4) throw new Error('Unsupported PNG filter')
     const rowStart = y * rowBytes
     const prevRowStart = (y - 1) * rowBytes
     for (let x = 0; x < rowBytes; x++) {
-      const value = raw[offset]
+      const value = raw[offset] ?? 0
       offset += 1
-      const left = x >= channels ? pixels[rowStart + x - channels] : 0
-      const up = y > 0 ? pixels[prevRowStart + x] : 0
-      const upperLeft = x >= channels && y > 0 ? pixels[prevRowStart + x - channels] : 0
+      const left = x >= channels ? (pixels[rowStart + x - channels] ?? 0) : 0
+      const up = y > 0 ? (pixels[prevRowStart + x] ?? 0) : 0
+      const upperLeft = x >= channels && y > 0 ? (pixels[prevRowStart + x - channels] ?? 0) : 0
       let reconstructed: number
       switch (filter) {
         case 0:
@@ -143,31 +143,31 @@ export function decodePng(data: Uint8Array): DecodedPng {
   for (let i = 0; i < width * height; i++) {
     const out = i * 4
     if (colorType === 0) {
-      pixels[out] = decoded[i]
-      pixels[out + 1] = decoded[i]
-      pixels[out + 2] = decoded[i]
+      pixels[out] = decoded[i] ?? 0
+      pixels[out + 1] = decoded[i] ?? 0
+      pixels[out + 2] = decoded[i] ?? 0
       pixels[out + 3] = 255
     } else if (colorType === 2) {
-      pixels[out] = decoded[i * 3]
-      pixels[out + 1] = decoded[i * 3 + 1]
-      pixels[out + 2] = decoded[i * 3 + 2]
+      pixels[out] = decoded[i * 3] ?? 0
+      pixels[out + 1] = decoded[i * 3 + 1] ?? 0
+      pixels[out + 2] = decoded[i * 3 + 2] ?? 0
       pixels[out + 3] = 255
     } else if (colorType === 3) {
-      const color = palette!.subarray(decoded[i] * 3, decoded[i] * 3 + 3)
+      const color = palette!.subarray((decoded[i] ?? 0) * 3, (decoded[i] ?? 0) * 3 + 3)
       pixels[out] = color[0] ?? 0
       pixels[out + 1] = color[1] ?? 0
       pixels[out + 2] = color[2] ?? 0
-      pixels[out + 3] = transparency?.[decoded[i]] ?? 255
+      pixels[out + 3] = transparency?.[decoded[i] ?? 0] ?? 255
     } else if (colorType === 4) {
-      pixels[out] = decoded[i * 2]
-      pixels[out + 1] = decoded[i * 2]
-      pixels[out + 2] = decoded[i * 2]
-      pixels[out + 3] = decoded[i * 2 + 1]
+      pixels[out] = decoded[i * 2] ?? 0
+      pixels[out + 1] = decoded[i * 2] ?? 0
+      pixels[out + 2] = decoded[i * 2] ?? 0
+      pixels[out + 3] = decoded[i * 2 + 1] ?? 0
     } else {
-      pixels[out] = decoded[i * 4]
-      pixels[out + 1] = decoded[i * 4 + 1]
-      pixels[out + 2] = decoded[i * 4 + 2]
-      pixels[out + 3] = decoded[i * 4 + 3]
+      pixels[out] = decoded[i * 4] ?? 0
+      pixels[out + 1] = decoded[i * 4 + 1] ?? 0
+      pixels[out + 2] = decoded[i * 4 + 2] ?? 0
+      pixels[out + 3] = decoded[i * 4 + 3] ?? 0
     }
   }
   return { width, height, pixels }
@@ -185,7 +185,7 @@ const CRC_TABLE = (() => {
 
 function crc32(data: Uint8Array): number {
   let crc = -1
-  for (const byte of data) crc = CRC_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8)
+  for (const byte of data) crc = (CRC_TABLE[(crc ^ byte) & 0xff] ?? 0) ^ (crc >>> 8)
   return (crc ^ -1) >>> 0
 }
 
