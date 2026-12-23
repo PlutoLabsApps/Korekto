@@ -30,7 +30,10 @@ export default defineEventHandler(async (event) => {
 
   const [updated] = await useDb()
     .update(users)
-    .set({ passwordHash: await hashPassword(input.newPassword), sessionVersion: current.sessionVersion + 1 })
+    .set({
+      passwordHash: await hashPassword(input.newPassword),
+      sessionVersion: current.sessionVersion + 1,
+    })
     .where(eq(users.id, sessionUser.id))
     .returning()
   if (!updated) {

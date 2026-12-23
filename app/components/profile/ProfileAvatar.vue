@@ -1,8 +1,5 @@
 <script setup lang="ts">
-import {
-  AVATAR_MIME_TYPES,
-  MAX_AVATAR_FILE_SIZE_BYTES,
-} from '#shared/utils/profile'
+import { AVATAR_MIME_TYPES, MAX_AVATAR_FILE_SIZE_BYTES } from '#shared/utils/profile'
 import KAvatar from '../ui/KAvatar.vue'
 import KButton from '../ui/KButton.vue'
 
@@ -22,6 +19,7 @@ const { t } = useI18n()
 const pendingFile = ref<File | null>(null)
 const previewUrl = ref<string | null>(null)
 const dragActive = ref(false)
+const avatarFailed = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 
 const initials = computed(() => {
@@ -35,6 +33,7 @@ const initials = computed(() => {
 })
 
 const hasAvatar = computed(() => Boolean(props.avatarUrl))
+const showAvatar = computed(() => Boolean(props.avatarUrl) && !avatarFailed.value)
 const hasPending = computed(() => pendingFile.value !== null)
 
 function clearPending() {
@@ -78,6 +77,10 @@ function onDrop(event: DragEvent) {
   handleFile(event.dataTransfer?.files?.[0])
 }
 
+function onDragEnter(event: DragEvent) {
+  if (event.dataTransfer?.types.includes('Files')) dragActive.value = true
+}
+
 function confirmUpload() {
   if (!pendingFile.value) return
   const file = pendingFile.value
@@ -85,18 +88,25 @@ function confirmUpload() {
   emit('upload', file)
 }
 
+function openFilePicker() {
+  fileInput.value?.click()
+}
+
 onBeforeUnmount(clearPending)
 
 watch(
   () => props.avatarUrl,
   (next, prev) => {
-    if (next && next !== prev) clearPending()
+    if (next && next !== prev) {
+      clearPending()
+      avatarFailed.value = false
+    }
   },
 )
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
+  <div class="flex flex-col gap-3">
     <div v-if="hasPending" class="flex flex-col gap-3">
       <div class="flex items-center gap-4">
         <img
@@ -117,58 +127,52 @@ watch(
       </div>
     </div>
 
-    <div v-else class="flex flex-col gap-4">
+    <div
+      v-else
+      class="flex flex-col gap-3 rounded-lg"
+      :class="dragActive && 'border-2 border-text-primary bg-surface-tertiary'"
+      @dragenter.prevent="onDragEnter"
+      @dragover.prevent="dragActive = true"
+      @dragleave.prevent="dragActive = false"
+      @drop="onDrop"
+    >
       <div class="flex items-center gap-4">
         <img
-          v-if="hasAvatar"
+          v-if="showAvatar"
           :src="props.avatarUrl ?? ''"
           :alt="t('profile.avatarTitle')"
           class="size-16 shrink-0 rounded-full object-cover"
           data-profile-avatar-image
+          @error="avatarFailed = true"
         />
         <KAvatar v-else :initials="initials" />
-
-        <label
-          class="flex min-h-16 flex-1 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed px-4 py-3 text-center transition-colors"
-          :class="
-            dragActive
-              ? 'border-status-danger bg-status-danger-bg'
-              : 'border-border-strong bg-surface-tertiary hover:bg-surface-primary'
-          "
-          :aria-label="
-            hasAvatar ? t('profile.avatarChange') : t('profile.avatarUpload')
-          "
-          @dragover.prevent="dragActive = true"
-          @dragleave.prevent="dragActive = false"
-          @drop="onDrop"
-        >
-          <span class="text-small font-medium text-text-primary">
-            {{
-              hasAvatar ? t('profile.avatarChange') : t('profile.avatarDrop')
-            }}
-          </span>
-          <span class="text-tiny text-text-secondary">
-            {{ t('profile.avatarDropHint') }}
-          </span>
-          <input
-            ref="fileInput"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            class="sr-only"
-            data-profile-avatar-upload
-            :aria-label="
-              hasAvatar ? t('profile.avatarChange') : t('profile.avatarUpload')
-            "
-            @change="onFileChange"
-          />
-        </label>
+        <div class="flex flex-col items-start gap-1">
+          <KButton
+            kind="secondary"
+            size="sm"
+            data-profile-avatar-upload-button
+            @click="openFilePicker"
+          >
+            {{ hasAvatar ? t('profile.avatarChange') : t('profile.avatarUpload') }}
+          </KButton>
+          <p class="text-tiny text-text-tertiary">{{ t('profile.avatarDrop') }}</p>
+        </div>
+        <input
+          ref="fileInput"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          class="sr-only"
+          data-profile-avatar-upload
+          :aria-label="hasAvatar ? t('profile.avatarChange') : t('profile.avatarUpload')"
+          @change="onFileChange"
+        />
       </div>
+    </div>
 
-      <div v-if="hasAvatar" class="flex justify-end">
-        <KButton kind="secondary" size="sm" data-profile-avatar-remove @click="emit('remove')">
-          {{ t('profile.avatarRemove') }}
-        </KButton>
-      </div>
+    <div v-if="hasAvatar" class="flex justify-end">
+      <KButton kind="secondary" size="sm" data-profile-avatar-remove @click="emit('remove')">
+        {{ t('profile.avatarRemove') }}
+      </KButton>
     </div>
   </div>
 </template>

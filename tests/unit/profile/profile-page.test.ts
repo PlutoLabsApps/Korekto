@@ -1,8 +1,8 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { readBody, setResponseStatus } from 'h3'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import ProfilePage from '../../app/pages/profile.vue'
-import { MAX_AVATAR_FILE_SIZE_BYTES } from '../../shared/utils/profile'
+import ProfilePage from '../../../app/pages/profile/index.vue'
+import { MAX_AVATAR_FILE_SIZE_BYTES } from '../../../shared/utils/profile'
 
 const { sessionUser, fetchSessionMock, api } = vi.hoisted(() => ({
   sessionUser: {
@@ -175,24 +175,13 @@ describe('profile page', () => {
     )
   })
 
-  it('shows the wrong current password error on the password field', async () => {
-    api.patchError = {
-      statusCode: 400,
-      message: 'errors.invalidInput',
-      data: { fieldErrors: { currentPassword: ['validation.currentPasswordInvalid'] } },
-    }
+  it('links to the separate password page instead of editing passwords here', async () => {
     const wrapper = await mountedProfilePage()
 
-    await wrapper.get('#profile-current-password').setValue('spatne-heslo')
-    await wrapper.get('#profile-new-password').setValue('nove-heslo1234')
-    await wrapper.get('form[data-profile-password-form]').trigger('submit')
-    await vi.waitFor(() =>
-      expect(wrapper.find('#profile-current-password-error').exists()).toBe(true),
-    )
-
-    expect(wrapper.get('#profile-current-password-error').text()).toBe('Současné heslo nesouhlasí.')
-    expect(fetchSessionMock).not.toHaveBeenCalled()
-    expect(wrapper.find('[data-profile-password-saved]').exists()).toBe(false)
+    expect(wrapper.get('[data-profile-password-link]').attributes('href')).toBe('/profile/password')
+    expect(wrapper.find('#profile-current-password').exists()).toBe(false)
+    expect(wrapper.find('#profile-new-password').exists()).toBe(false)
+    expect(wrapper.find('[data-profile-password-form]').exists()).toBe(false)
   })
 
   it('shows a form alert for an error without field errors', async () => {
@@ -215,45 +204,6 @@ describe('profile page', () => {
 
     expect(wrapper.get('#profile-name-error').text()).toBe('Zadejte jméno.')
     expect(api.requests).toEqual([])
-  })
-
-  it('requires the current password when a new password is given', async () => {
-    const wrapper = await mountedProfilePage()
-
-    await wrapper.get('#profile-new-password').setValue('nove-heslo1234')
-    await wrapper.get('form[data-profile-password-form]').trigger('submit')
-
-    expect(wrapper.get('#profile-current-password-error').text()).toBe('Zadejte současné heslo.')
-    expect(api.requests).toEqual([])
-  })
-
-  it('asks for both passwords when the password form is empty', async () => {
-    const wrapper = await mountedProfilePage()
-
-    await wrapper.get('form[data-profile-password-form]').trigger('submit')
-
-    expect(wrapper.get('#profile-current-password-error').text()).toBe('Zadejte heslo.')
-    expect(wrapper.get('#profile-new-password-error').text()).toBe('Zadejte heslo.')
-    expect(api.requests).toEqual([])
-  })
-
-  it('changes the password and refreshes the session', async () => {
-    const wrapper = await mountedProfilePage()
-
-    await wrapper.get('#profile-current-password').setValue('heslo1234')
-    await wrapper.get('#profile-new-password').setValue('nove-heslo1234')
-    await wrapper.get('form[data-profile-password-form]').trigger('submit')
-    await vi.waitFor(() => expect(fetchSessionMock).toHaveBeenCalledTimes(1))
-
-    expect(api.requests).toEqual([
-      { method: 'PATCH', body: { currentPassword: 'heslo1234', newPassword: 'nove-heslo1234' } },
-    ])
-    await vi.waitFor(() =>
-      expect(wrapper.find('[data-profile-password-saved]').exists()).toBe(true),
-    )
-    expect(wrapper.get('[data-profile-password-saved]').text()).toBe('Heslo bylo změněno.')
-    expect((wrapper.get('#profile-current-password').element as HTMLInputElement).value).toBe('')
-    expect((wrapper.get('#profile-new-password').element as HTMLInputElement).value).toBe('')
   })
 
   it('disables name save until the name actually changes', async () => {
@@ -284,14 +234,6 @@ describe('profile page', () => {
     api.getFail = false
     await wrapper.get('[data-profile-retry]').trigger('click')
     await vi.waitFor(() => expect(wrapper.find('#profile-name').exists()).toBe(true))
-  })
-
-  it('toggles password visibility on the profile password fields', async () => {
-    const wrapper = await mountedProfilePage()
-
-    expect(wrapper.get('#profile-new-password').attributes('type')).toBe('password')
-    await wrapper.get('[data-toggle-password="profile-new-password"]').trigger('click')
-    expect(wrapper.get('#profile-new-password').attributes('type')).toBe('text')
   })
 
   it('prefills contact info and bio from the loaded profile', async () => {
@@ -391,15 +333,36 @@ describe('profile page', () => {
     expect(fetchSessionMock).not.toHaveBeenCalled()
   })
 
-  it('uploads an avatar and shows the saved avatar', async () => {
+  it('shows a preview and uploads the avatar only after confirmation', async () => {
     const wrapper = await mountedProfilePage()
 
     selectAvatarFile(wrapper, new File(['fake-jpeg'], 'avatar.jpg', { type: 'image/jpeg' }))
 
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-profile-avatar-preview]').exists()).toBe(true),
+    )
+    expect(api.avatarRequests).toEqual([])
+
+    await wrapper.get('[data-profile-avatar-confirm]').trigger('click')
     await vi.waitFor(() => expect(wrapper.find('[data-profile-avatar-saved]').exists()).toBe(true))
     expect(wrapper.get('[data-profile-avatar-saved]').text()).toBe('Profilový obrázek byl nahrán.')
     expect(wrapper.find('[data-profile-avatar-image]').exists()).toBe(true)
     expect(api.avatarRequests).toEqual([{ method: 'POST' }])
+  })
+
+  it('discards the preview when the upload is cancelled', async () => {
+    const wrapper = await mountedProfilePage()
+
+    selectAvatarFile(wrapper, new File(['fake-jpeg'], 'avatar.jpg', { type: 'image/jpeg' }))
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-profile-avatar-preview]').exists()).toBe(true),
+    )
+
+    await wrapper.get('[data-profile-avatar-cancel]').trigger('click')
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-profile-avatar-preview]').exists()).toBe(false),
+    )
+    expect(api.avatarRequests).toEqual([])
   })
 
   it('removes the avatar and hides the image', async () => {

@@ -28,7 +28,8 @@ const avatarCache = new Map<string, string | null>()
 
 async function loadAvatarUrls(members: ApiClassMember[]) {
   const targets = members.filter(
-    (member) => !avatarCache.has(member.studentId) && avatarUrls.value[member.studentId] === undefined,
+    (member) =>
+      !avatarCache.has(member.studentId) && avatarUrls.value[member.studentId] === undefined,
   )
   if (targets.length === 0) return
   const results = await Promise.allSettled(

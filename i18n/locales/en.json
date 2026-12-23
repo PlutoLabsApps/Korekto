@@ -225,7 +225,6 @@
     "avatarUpload": "Upload a profile picture",
     "avatarRemove": "Remove profile picture",
     "avatarDrop": "Drag an image here or click to select",
-    "avatarDropHint": "The image is uploaded only after confirmation.",
     "avatarChange": "Change profile picture",
     "avatarConfirm": "Upload image",
     "avatarPreviewAlt": "Profile picture preview",

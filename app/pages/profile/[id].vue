@@ -24,9 +24,7 @@ useHead({
     profile.value ? `${profile.value.name} — ${t('profile.title')}` : t('profile.publicTitle'),
 })
 
-const shellRole = computed(() =>
-  sessionUser.value?.role === 'teacher' ? 'teacher' : 'student',
-)
+const shellRole = computed(() => (sessionUser.value?.role === 'teacher' ? 'teacher' : 'student'))
 
 const initials = computed(() => {
   const name = profile.value?.name ?? ''
