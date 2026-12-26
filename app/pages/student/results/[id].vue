@@ -30,6 +30,7 @@ interface ResultDetail {
   feedback: string
   criteria: CriterionResult[]
   appealStatus: string | null
+  appealTeacherResponse: string | null
 }
 
 const detail = ref<ResultDetail | null>(null)
@@ -87,6 +88,8 @@ function parseDetail(payload: unknown): ResultDetail | null {
           : '',
     criteria: parseCriteria(source.criteria),
     appealStatus: appeal && typeof appeal.status === 'string' ? appeal.status : null,
+    appealTeacherResponse:
+      appeal && typeof appeal.teacherResponse === 'string' ? appeal.teacherResponse : null,
   }
 }
 
@@ -277,7 +280,13 @@ function appealStatusLabel(): string | null {
         class="rounded-2xl border border-border-default bg-surface-primary p-5 shadow-sm"
       >
         <p class="text-sm font-semibold text-text-primary">{{ appealStatusLabel() }}</p>
-        <p class="mt-2 text-sm text-text-secondary">{{ t('student.appealStatusNote') }}</p>
+        <div v-if="detail.appealTeacherResponse" class="mt-3 border-t border-border-default pt-3">
+          <p class="text-sm font-semibold text-text-primary">
+            {{ t('student.appealTeacherResponseLabel') }}
+          </p>
+          <p class="mt-1 text-sm text-text-secondary">{{ detail.appealTeacherResponse }}</p>
+        </div>
+        <p v-else class="mt-2 text-sm text-text-secondary">{{ t('student.appealStatusNote') }}</p>
       </div>
 
       <form

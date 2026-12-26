@@ -481,7 +481,29 @@
     "rejectReason": "Description for the student",
     "rejectSubmit": "Reject",
     "approvedBanner": "The result was approved.",
-    "rejectedBanner": "The submission was rejected."
+    "rejectedBanner": "The submission was rejected.",
+    "appeals": {
+      "title": "Appeals",
+      "filterAll": "All appeals",
+      "statusOpen": "Open",
+      "statusUnderReview": "Under review",
+      "statusAccepted": "Accepted",
+      "statusDismissed": "Dismissed",
+      "student": "Student: {name}",
+      "className": "Class: {className}",
+      "filedAt": "Filed {date}",
+      "reasonLabel": "Appeal reason",
+      "teacherResponseHeading": "Teacher's response",
+      "responseLabel": "Response to the appeal",
+      "markUnderReview": "Mark as under review",
+      "accept": "Accept appeal",
+      "dismiss": "Dismiss appeal",
+      "actionFailed": "The appeal could not be updated. Please try again.",
+      "empty": "No appeals in this category.",
+      "loading": "Loading appeals…",
+      "error": "Appeals could not be loaded.",
+      "loadMore": "Load more appeals"
+    }
   },
   "datetimePicker": {
     "placeholder": "Select date and time",
@@ -549,6 +571,7 @@
       "dismissed": "Appeal dismissed"
     },
     "appealStatusNote": "An appeal for this result is already on file.",
+    "appealTeacherResponseLabel": "Teacher's response",
     "appealReasonRequired": "Enter a reason for the appeal.",
     "loadMore": "Load more results",
     "loadMoreErrorTitle": "Additional results could not be loaded",

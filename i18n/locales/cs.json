@@ -481,7 +481,29 @@
     "rejectReason": "Popis pro žáka",
     "rejectSubmit": "Zamítnout",
     "approvedBanner": "Výsledek byl schválen.",
-    "rejectedBanner": "Práce byla zamítnuta."
+    "rejectedBanner": "Práce byla zamítnuta.",
+    "appeals": {
+      "title": "Námitky",
+      "filterAll": "Všechny námitky",
+      "statusOpen": "Otevřené",
+      "statusUnderReview": "Posuzuje se",
+      "statusAccepted": "Akceptováno",
+      "statusDismissed": "Zamítnuto",
+      "student": "Žák: {name}",
+      "className": "Třída: {className}",
+      "filedAt": "Podáno {date}",
+      "reasonLabel": "Důvod námitky",
+      "teacherResponseHeading": "Odpověď učitele",
+      "responseLabel": "Odpověď na námitku",
+      "markUnderReview": "Označit k posouzení",
+      "accept": "Akceptovat námitku",
+      "dismiss": "Zamítnout námitku",
+      "actionFailed": "Námitku se nepodařilo aktualizovat. Zkuste to prosím znovu.",
+      "empty": "V této kategorii nejsou žádné námitky.",
+      "loading": "Načítají se námitky…",
+      "error": "Námitky se nepodařilo načíst.",
+      "loadMore": "Načíst další námitky"
+    }
   },
   "datetimePicker": {
     "placeholder": "Vybrat termín",
@@ -549,6 +571,7 @@
       "dismissed": "Námitka byla zamítnuta"
     },
     "appealStatusNote": "Pro tento výsledek už je námitka podána.",
+    "appealTeacherResponseLabel": "Odpověď učitele",
     "appealReasonRequired": "Uveďte důvod námitky.",
     "loadMore": "Načíst další výsledky",
     "loadMoreErrorTitle": "Další výsledky se nepodařilo načíst",
