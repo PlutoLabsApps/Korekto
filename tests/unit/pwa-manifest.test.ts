@@ -55,13 +55,12 @@ describe('PWA manifest', () => {
 
   it('declares installable 192 and 512 icons, including a maskable 512 icon', () => {
     const icons = manifest.icons ?? []
-    const purposes = (predicate: (icon: ManifestIcon) => boolean) =>
-      icons.filter(predicate).length
+    const purposes = (predicate: (icon: ManifestIcon) => boolean) => icons.filter(predicate).length
 
     expect(purposes((icon) => icon.sizes === '192x192')).toBeGreaterThan(0)
-    expect(
-      purposes((icon) => icon.sizes === '512x512' && icon.purpose === 'any'),
-    ).toBeGreaterThan(0)
+    expect(purposes((icon) => icon.sizes === '512x512' && icon.purpose === 'any')).toBeGreaterThan(
+      0,
+    )
     expect(
       purposes((icon) => icon.sizes === '512x512' && icon.purpose === 'maskable'),
     ).toBeGreaterThan(0)
