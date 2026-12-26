@@ -4,6 +4,7 @@ import {
   check,
   index,
   integer,
+  jsonb,
   numeric,
   pgEnum,
   pgTable,
@@ -489,10 +490,33 @@ export const submissionCriterionEvaluations = pgTable(
   ],
 )
 
+export const evaluationHistory = pgTable(
+  'evaluation_history',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    submissionId: uuid()
+      .notNull()
+      .references(() => submissions.id, { onDelete: 'cascade' }),
+    actorId: uuid().references(() => users.id, { onDelete: 'set null' }),
+    action: varchar({ length: 64 }).notNull(),
+    fromStatus: submissionStatus(),
+    toStatus: submissionStatus(),
+    changes: jsonb().notNull().default({}),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('evaluation_history_submission_id_created_at_idx').on(
+      table.submissionId,
+      table.createdAt,
+    ),
+  ],
+)
+
 export type AiGradingRun = typeof aiGradingRuns.$inferSelect
 export type AiCriterionSuggestion = typeof aiCriterionSuggestions.$inferSelect
 export type SubmissionEvaluation = typeof submissionEvaluations.$inferSelect
 export type SubmissionCriterionEvaluation = typeof submissionCriterionEvaluations.$inferSelect
+export type EvaluationHistory = typeof evaluationHistory.$inferSelect
 
 export const aiStudentIdentificationDecision = pgEnum('ai_student_identification_decision', [
   'auto_assigned',

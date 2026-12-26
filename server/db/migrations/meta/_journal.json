@@ -113,6 +113,13 @@
       "when": 1798283635680,
       "tag": "0015_damp_sprite",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798284313811,
+      "tag": "0016_fuzzy_bishop",
+      "breakpoints": true
     }
   ]
 }
