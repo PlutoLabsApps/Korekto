@@ -9,7 +9,7 @@ const SUBMISSION_ID = '11111111-1111-4111-8111-111111111111'
 const { api } = vi.hoisted(() => ({
   api: {
     listMode: 'list' as 'list' | 'empty' | 'error' | 'paginated' | 'page2-error',
-    detailMode: 'detail' as 'detail' | 'appeal' | 'not-found',
+    detailMode: 'detail' as 'detail' | 'appeal' | 'not-found' | 'resolved',
     appealCalls: [] as unknown[],
     listCalls: 0,
   },
@@ -33,6 +33,29 @@ registerEndpoint(`/api/student/results/${SUBMISSION_ID}`, {
   handler: () => {
     if (api.detailMode === 'not-found') {
       throw createError({ statusCode: 404, message: 'errors.notFound' })
+    }
+    if (api.detailMode === 'resolved') {
+      return {
+        submissionId: SUBMISSION_ID,
+        title: 'Pythagorova věta',
+        totalPoints: 16,
+        maxPoints: 20,
+        publishedAt: '2026-03-13T09:41:00.000Z',
+        publicationVersion: 1,
+        overallFeedback: 'Správný postup, chybí odmocnění výsledku.',
+        criteria: [
+          {
+            name: 'Úloha 1',
+            points: 3,
+            maxPoints: 5,
+            feedback: 'Správně určená přepona.',
+          },
+        ],
+        appeal: {
+          status: 'accepted',
+          teacherResponse: 'Souhlasím, hodnocení opravím.',
+        },
+      }
     }
     return {
       submissionId: SUBMISSION_ID,
@@ -218,6 +241,14 @@ describe('student result detail', () => {
     const wrapper = await mountSuspended(StudentResultPage)
 
     expect(wrapper.text()).toContain('Námitka se posuzuje')
+    expect(wrapper.find('#appeal-reason').exists()).toBe(false)
+  })
+
+  it('shows the teacher response for a resolved appeal', async () => {
+    api.detailMode = 'resolved'
+    const wrapper = await mountSuspended(StudentResultPage)
+
+    expect(wrapper.text()).toContain('Souhlasím, hodnocení opravím.')
     expect(wrapper.find('#appeal-reason').exists()).toBe(false)
   })
 

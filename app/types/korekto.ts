@@ -24,7 +24,7 @@ export const teacherNavigation: NavigationItem[] = [
   { labelKey: 'nav.app.overview', icon: 'dashboard', to: '/teacher' },
   { labelKey: 'nav.app.assignments', icon: 'assignments' },
   { labelKey: 'nav.app.classes', icon: 'classes', to: '/teacher/classes' },
-  { labelKey: 'nav.app.appeals', icon: 'objections' },
+  { labelKey: 'nav.app.appeals', icon: 'objections', to: '/teacher/appeals' },
   { labelKey: 'nav.app.settings', icon: 'settings' },
 ]
 

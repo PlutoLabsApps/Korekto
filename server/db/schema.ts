@@ -419,6 +419,7 @@ export const appeals = pgTable(
   (table) => [
     uniqueIndex('appeals_submission_id_idx').on(table.submissionId),
     index('appeals_student_id_status_idx').on(table.studentId, table.status),
+    index('appeals_created_at_idx').on(table.createdAt),
   ],
 )
 
@@ -658,3 +659,61 @@ export const visualReviewComparisons = pgTable(
 )
 
 export type VisualReviewComparison = typeof visualReviewComparisons.$inferSelect
+
+export const notificationChannel = pgEnum('notification_channel', ['in_app', 'email'])
+export const deliveryStatus = pgEnum('delivery_status', ['pending', 'running', 'sent', 'failed'])
+
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    type: varchar({ length: 64 }).notNull(),
+    entityType: varchar({ length: 40 }).notNull(),
+    entityId: uuid().notNull(),
+    dedupeKey: varchar({ length: 160 }).notNull().unique(),
+    payload: jsonb().notNull().default({}),
+    readAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('notifications_user_id_read_at_created_at_idx').on(
+      table.userId,
+      table.readAt,
+      table.createdAt,
+    ),
+  ],
+)
+
+export type Notification = typeof notifications.$inferSelect
+
+export const notificationDeliveries = pgTable(
+  'notification_deliveries',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    notificationId: uuid()
+      .notNull()
+      .references(() => notifications.id, { onDelete: 'cascade' }),
+    channel: notificationChannel().notNull(),
+    status: deliveryStatus().notNull().default('pending'),
+    attempts: integer().notNull().default(0),
+    nextRunAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    lockToken: uuid(),
+    lockedAt: timestamp({ withTimezone: true }),
+    heartbeatAt: timestamp({ withTimezone: true }),
+    lastError: text(),
+    sentAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('notification_deliveries_notification_id_channel_idx').on(
+      table.notificationId,
+      table.channel,
+    ),
+    index('notification_deliveries_status_next_run_at_idx').on(table.status, table.nextRunAt),
+  ],
+)
+
+export type NotificationDelivery = typeof notificationDeliveries.$inferSelect

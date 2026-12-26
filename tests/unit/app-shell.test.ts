@@ -63,11 +63,11 @@ describe('AppShell', () => {
     ).toEqual([
       { text: 'Přehled', href: '/teacher' },
       { text: 'Třídy', href: '/teacher/classes' },
+      { text: 'Námitky', href: '/teacher/appeals' },
     ])
-    expect(sidebar.text()).toContain('Námitky')
     expect(sidebar.text()).toContain('Nastavení')
     expect(sidebar.text()).toContain('Zadání')
-    expect(sidebar.findAll('button[disabled]')).toHaveLength(3)
+    expect(sidebar.findAll('button[disabled]')).toHaveLength(2)
     const profileLink = sidebar.get('a[href="/profile"]')
     expect(profileLink.text()).toContain('Jana Nováková')
     expect(profileLink.text()).toContain('Učitel')
