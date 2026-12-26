@@ -263,6 +263,18 @@ function validateCase(
   if (typeof raw.workPresent !== 'boolean' || typeof raw.uncertaintyExpected !== 'boolean') {
     fail(`case ${id} workPresent and uncertaintyExpected must be booleans`)
   }
+  if (raw.qualityBand === 'blank' && raw.workPresent) {
+    fail(`case ${id} is marked blank but claims work is present`)
+  }
+  if (raw.qualityBand !== 'blank' && !raw.workPresent) {
+    fail(`case ${id} claims work is absent but is not marked blank`)
+  }
+  if (raw.qualityBand === 'ambiguous' && !raw.uncertaintyExpected) {
+    fail(`case ${id} is marked ambiguous but does not expect uncertainty`)
+  }
+  if (raw.qualityBand !== 'ambiguous' && raw.uncertaintyExpected) {
+    fail(`case ${id} expects uncertainty but is not marked ambiguous`)
+  }
   if (typeof raw.studentWorkText !== 'string') fail(`case ${id} studentWorkText must be a string`)
   if (raw.workPresent === false && raw.studentWorkText !== '') {
     fail(`case ${id} is marked blank but contains student work text`)
@@ -597,7 +609,7 @@ export function buildEvalSummary(
   }
 }
 
-function validateProviderOutput(
+export function validateProviderOutput(
   result: AiGradingResult,
   assignment: EvalDatasetAssignment,
   evalCase: EvalDatasetCase,
@@ -610,15 +622,18 @@ function validateProviderOutput(
   }
   const seen = new Set<string>()
   for (const criterion of result.criteria) {
-    if (
-      seen.has(criterion.criterionId) ||
-      !assignment.criteria.some((item) => item.id === criterion.criterionId)
-    ) {
+    const rubricCriterion = assignment.criteria.find((item) => item.id === criterion.criterionId)
+    if (seen.has(criterion.criterionId) || !rubricCriterion) {
       throw new Error(
         `Provider output for case ${evalCase.id} targets an unknown or duplicate criterion`,
       )
     }
-    if (criterion.score < 0 || criterion.score > criterion.maxPoints) {
+    if (criterion.maxPoints !== rubricCriterion.maxPoints) {
+      throw new Error(
+        `Provider output for case ${evalCase.id} mismatches the rubric maxPoints for ${criterion.criterionId}`,
+      )
+    }
+    if (criterion.score < 0 || criterion.score > rubricCriterion.maxPoints) {
       throw new Error(`Provider output for case ${evalCase.id} scores outside the rubric`)
     }
     if (criterion.confidence < 0 || criterion.confidence > 1) {
@@ -637,13 +652,10 @@ export async function evaluateDataset(
       'The AI quality evaluation harness only accepts the deterministic mock provider',
     )
   }
-  const resolvedDataset = dataset ?? (await loadEvalDataset())
-  if (
-    resolvedDataset.datasetId !== EVAL_DATASET_ID ||
-    resolvedDataset.version !== EVAL_DATASET_VERSION
-  ) {
-    throw new Error('Refusing to evaluate against an unexpected dataset')
-  }
+  // Caller-supplied datasets are re-validated through the same parser as the
+  // committed fixture: rubric totals, gold totals, criterion coverage, blank
+  // markers and uncertainty consistency must all hold before any provider call.
+  const resolvedDataset = dataset ? parseEvalDataset(dataset) : await loadEvalDataset()
   const caseEvals: CaseEval[] = []
   for (const evalCase of resolvedDataset.cases) {
     const assignment = resolvedDataset.assignments.find((item) => item.id === evalCase.assignmentId)

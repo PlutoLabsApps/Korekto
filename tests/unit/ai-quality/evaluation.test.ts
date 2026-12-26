@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createMockAiGradingProvider } from '../../../server/utils/ai/providers/mock'
-import type { AiGradingProvider } from '../../../server/utils/ai/types'
+import type { AiGradingProvider, AiGradingResult } from '../../../server/utils/ai/types'
 import {
   buildGradingInputForCase,
   computeCriterionMetrics,
@@ -9,7 +9,9 @@ import {
   loadEvalDataset,
   parseEvalDataset,
   renderEvalReport,
+  validateProviderOutput,
   type CriterionEval,
+  type EvalDataset,
 } from './harness'
 
 function criterionEval(overrides: Partial<CriterionEval> = {}): CriterionEval {
@@ -84,6 +86,150 @@ describe('AI quality eval dataset', () => {
       dataset.synthetic = false
     })
     expect(() => parseEvalDataset(tampered)).toThrow(/synthetic/)
+  })
+
+  it('rejects a case that claims work is absent but is not marked blank', async () => {
+    const tampered = await mutatedDataset((dataset) => {
+      const cases = dataset.cases as Array<Record<string, unknown>>
+      cases[0]!.workPresent = false
+    })
+    expect(() => parseEvalDataset(tampered)).toThrow(/not marked blank/)
+  })
+})
+
+describe('evaluateDataset entry-point validation', () => {
+  it('rejects a caller-supplied dataset with a tampered gold total', async () => {
+    const tampered = await mutatedDataset((dataset) => {
+      const cases = dataset.cases as Array<Record<string, unknown>>
+      ;(cases[0]!.gold as Record<string, unknown>).totalScore = 0
+    })
+    await expect(
+      evaluateDataset(createMockAiGradingProvider(), tampered as EvalDataset),
+    ).rejects.toThrow(/gold totalScore/)
+  })
+
+  it('rejects a caller-supplied dataset whose rubric total is tampered', async () => {
+    const tampered = await mutatedDataset((dataset) => {
+      const assignments = dataset.assignments as Array<Record<string, unknown>>
+      assignments[0]!.maxPoints = 11
+    })
+    await expect(
+      evaluateDataset(createMockAiGradingProvider(), tampered as EvalDataset),
+    ).rejects.toThrow(/rubric total/)
+  })
+
+  it('rejects a caller-supplied dataset with gold missing a rubric criterion', async () => {
+    const tampered = await mutatedDataset((dataset) => {
+      const cases = dataset.cases as Array<Record<string, unknown>>
+      ;(cases[0]!.gold as Record<string, unknown>).criteria = []
+    })
+    await expect(
+      evaluateDataset(createMockAiGradingProvider(), tampered as EvalDataset),
+    ).rejects.toThrow(/gold does not cover/)
+  })
+
+  it('rejects a caller-supplied blank case that claims work is present', async () => {
+    const tampered = await mutatedDataset((dataset) => {
+      const cases = dataset.cases as Array<Record<string, unknown>>
+      const blank = cases.find((item) => item.qualityBand === 'blank')!
+      blank.workPresent = true
+    })
+    await expect(
+      evaluateDataset(createMockAiGradingProvider(), tampered as EvalDataset),
+    ).rejects.toThrow(/marked blank/)
+  })
+
+  it('rejects a caller-supplied ambiguous case that drops its uncertainty expectation', async () => {
+    const tampered = await mutatedDataset((dataset) => {
+      const cases = dataset.cases as Array<Record<string, unknown>>
+      const ambiguous = cases.find((item) => item.qualityBand === 'ambiguous')!
+      ambiguous.uncertaintyExpected = false
+    })
+    await expect(
+      evaluateDataset(createMockAiGradingProvider(), tampered as EvalDataset),
+    ).rejects.toThrow(/ambiguous/)
+  })
+})
+
+describe('provider output validation', () => {
+  function providerResult(
+    overrides: Partial<Record<string, { score: number; maxPoints: number }>>,
+  ): AiGradingResult {
+    const base = {
+      provider: 'mock',
+      model: 'mock-deterministic',
+      recognizedText: null,
+      overallFeedback: 'synthetic test result',
+      createdAt: '2026-12-26T00:00:00.000Z',
+      usage: { promptTokens: 0, completionTokens: 0 },
+    }
+    const criteria = [
+      {
+        criterionId: 'aiq-linear-equations-method',
+        name: 'Correct method',
+        maxPoints: 4,
+        score: 2,
+        feedback: 'x',
+        confidence: 0.9,
+      },
+      {
+        criterionId: 'aiq-linear-equations-final-value',
+        name: 'Correct final value',
+        maxPoints: 3,
+        score: 0,
+        feedback: 'x',
+        confidence: 0.9,
+      },
+      {
+        criterionId: 'aiq-linear-equations-check',
+        name: 'Verification',
+        maxPoints: 3,
+        score: 0,
+        feedback: 'x',
+        confidence: 0.9,
+      },
+    ]
+    for (const item of criteria) {
+      const override = overrides[item.criterionId]
+      if (override) {
+        item.score = override.score
+        item.maxPoints = override.maxPoints
+      }
+    }
+    return { ...base, criteria } as unknown as AiGradingResult
+  }
+
+  it('accepts provider output that stays inside the rubric', async () => {
+    const dataset = await loadEvalDataset()
+    const assignment = dataset.assignments.find((item) => item.id === 'aiq-linear-equations')!
+    const target = dataset.cases.find((item) => item.assignmentId === assignment.id)!
+    expect(() => validateProviderOutput(providerResult({}), assignment, target)).not.toThrow()
+  })
+
+  it('rejects a score above the rubric maximum even when the provider inflates its own maxPoints', async () => {
+    const dataset = await loadEvalDataset()
+    const assignment = dataset.assignments.find((item) => item.id === 'aiq-linear-equations')!
+    const target = dataset.cases.find((item) => item.assignmentId === assignment.id)!
+    expect(() =>
+      validateProviderOutput(
+        providerResult({ 'aiq-linear-equations-method': { score: 5, maxPoints: 10 } }),
+        assignment,
+        target,
+      ),
+    ).toThrow(/scores outside the rubric|mismatches the rubric maxPoints/)
+  })
+
+  it('rejects mismatched maxPoints even when the score itself is inside the rubric', async () => {
+    const dataset = await loadEvalDataset()
+    const assignment = dataset.assignments.find((item) => item.id === 'aiq-linear-equations')!
+    const target = dataset.cases.find((item) => item.assignmentId === assignment.id)!
+    expect(() =>
+      validateProviderOutput(
+        providerResult({ 'aiq-linear-equations-method': { score: 1, maxPoints: 10 } }),
+        assignment,
+        target,
+      ),
+    ).toThrow(/mismatches the rubric maxPoints/)
   })
 })
 

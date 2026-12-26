@@ -131,10 +131,15 @@ the flag, not the score, is the safety mechanism.
 
 ## Changing the dataset
 
-- Keep every assignment at 6 cases covering full, partial, incorrect, blank,
-  and ambiguous work, and keep gold totals equal to the sum of gold criterion
-  scores. The harness's `parseEvalDataset` validation enforces these
-  invariants and the test suite checks the distribution.
+- Keep the dataset at 24 cases across 4 assignments (6 per assignment) with
+  the global quality-band distribution above: 4 full, 9 partial, 3 incorrect,
+  4 blank, and 4 ambiguous. Individual assignments do not each cover every
+  band — for example, pipe-fill has no incorrect case — so do not describe or
+  rebalance the dataset as per-assignment band coverage. Keep gold totals
+  equal to the sum of gold criterion scores. The harness's
+  `parseEvalDataset` validation enforces these invariants (including
+  band/workPresent and ambiguous/uncertainty consistency) and the test suite
+  checks the distribution.
 - Add scoring anchors to any new rubric before adding cases; gold without an
   anchor is not auditable.
 - Never add real student work, names, or school data. Transcripts must stay
