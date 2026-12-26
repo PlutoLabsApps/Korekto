@@ -1,4 +1,4 @@
-import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import AppBottomNav from '../../app/components/app/AppBottomNav.vue'
@@ -10,13 +10,21 @@ import AppTopbar from '../../app/components/app/AppTopbar.vue'
 import type { UserRole } from '../../app/types/korekto'
 
 const route = vi.hoisted(() => ({ path: '/teacher' }))
-const { navigateToMock, clearMock, sessionUser } = vi.hoisted(() => ({
+const { navigateToMock, clearMock, sessionUser, notificationApi } = vi.hoisted(() => ({
   navigateToMock: vi.fn(),
   clearMock: vi.fn(),
   sessionUser: {
     value: null as null | { id: string; name: string; email: string; role: UserRole },
   },
+  notificationApi: {
+    items: [] as Record<string, unknown>[],
+  },
 }))
+
+registerEndpoint('/api/notifications', {
+  method: 'GET',
+  handler: () => ({ items: notificationApi.items, nextCursor: null }),
+})
 
 mockNuxtImport('useRoute', () => () => route)
 mockNuxtImport('navigateTo', () => navigateToMock)
@@ -43,6 +51,7 @@ describe('AppShell', () => {
   beforeEach(async () => {
     route.path = '/teacher'
     sessionUser.value = teacherSession
+    notificationApi.items = []
     clearMock.mockReset()
     navigateToMock.mockReset()
     await useNuxtApp().$i18n.setLocale('cs')
@@ -121,6 +130,17 @@ describe('AppShell', () => {
 
   it('provides accessible back and notification controls in both responsive chrome modes', async () => {
     route.path = '/teacher/assignments/pythagorova-veta/review/eliska-prochazkova'
+    notificationApi.items = [
+      {
+        id: '11111111-1111-4111-8111-111111111111',
+        type: 'appeal_filed',
+        entityType: 'appeal',
+        entityId: '11111111-1111-4111-8111-111111111111',
+        payload: { submissionId: '22222222-2222-4222-8222-222222222222' },
+        readAt: null,
+        createdAt: '2026-03-15T10:00:00.000Z',
+      },
+    ]
     const wrapper = await mountSuspended(AppShell, {
       props: {
         role: 'teacher',
@@ -137,27 +157,42 @@ describe('AppShell', () => {
       expect(link.attributes('href')).toBe('/teacher/assignments/pythagorova-veta')
     }
     expect(wrapper.get('[data-app-topbar] button[aria-label="Upozornění"]').exists()).toBe(true)
-    expect(wrapper.get('[data-app-topbar] [data-notification-dot]').exists()).toBe(true)
+    await vi.waitFor(() => {
+      expect(wrapper.get('[data-app-topbar] [data-notification-badge]').text()).toBe('1')
+    })
     expect(wrapper.get('[data-mobile-nav]').classes()).toContain('lg:hidden')
     expect(wrapper.find('[data-bottom-nav]').exists()).toBe(false)
   })
 
   it('uses exact mobile tab labels, safe-area spacing, and a notification badge', async () => {
+    notificationApi.items = [
+      {
+        id: '11111111-1111-4111-8111-111111111111',
+        type: 'appeal_filed',
+        entityType: 'appeal',
+        entityId: '11111111-1111-4111-8111-111111111111',
+        payload: { submissionId: '22222222-2222-4222-8222-222222222222' },
+        readAt: null,
+        createdAt: '2026-03-15T10:00:00.000Z',
+      },
+    ]
     const wrapper = await mountSuspended(AppShell, {
       props: { role: 'teacher', title: 'Přehled', notification: true },
     })
 
     const bottomNav = wrapper.get('[data-bottom-nav]')
     expect(bottomNav.attributes('aria-label')).toBe('Mobilní navigace')
-    expect(bottomNav.findAll('a, button').map((item) => item.text())).toEqual([
-      'Přehled',
-      'Hledat',
-      'Upozornění3',
-      'Profil',
-    ])
+    await vi.waitFor(() => {
+      expect(bottomNav.findAll('a, button').map((item) => item.text())).toEqual([
+        'Přehled',
+        'Hledat',
+        'Upozornění1',
+        'Profil',
+      ])
+    })
     expect(bottomNav.get('a').attributes('href')).toBe('/teacher')
     expect(bottomNav.get('a[href="/profile"]').text()).toContain('Profil')
-    expect(bottomNav.findAll('button[disabled]')).toHaveLength(2)
+    expect(bottomNav.findAll('button[disabled]')).toHaveLength(1)
     expect(bottomNav.classes()).toContain('pb-[env(safe-area-inset-bottom)]')
     expect(wrapper.find('[data-mobile-nav]').exists()).toBe(false)
   })

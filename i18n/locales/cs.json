@@ -181,6 +181,14 @@
     "zoomFull": "Zobrazit na celé obrazovce",
     "close": "Zavřít"
   },
+  "notifications": {
+    "title": "Upozornění",
+    "resultPublished": "Výsledek byl zveřejněn",
+    "appealResolved": "Námitka byla vyřízena",
+    "appealFiled": "Byla podána námitka",
+    "empty": "Žádná nová upozornění",
+    "markAllRead": "Označit vše jako přečtené"
+  },
   "review": {
     "aiDraft": "AI návrh",
     "previousWork": "Předchozí práce",

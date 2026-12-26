@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { Bell, House, Search, UserRound } from '@lucide/vue'
+import { House, Search, UserRound } from '@lucide/vue'
 import { NuxtLink } from '#components'
 import type { NavigationItem, UserRole } from '../../types/korekto'
+import AppNotificationBell from './AppNotificationBell.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -26,7 +27,6 @@ const items = computed<NavigationItem[]>(() => [
 const icons = {
   dashboard: House,
   search: Search,
-  notifications: Bell,
   profile: UserRound,
 }
 
@@ -49,34 +49,30 @@ function isActive(item: NavigationItem) {
     data-bottom-nav
   >
     <div class="flex h-[49px] items-center">
-      <component
-        :is="item.to ? NuxtLink : 'button'"
-        v-for="item in items"
-        :key="item.labelKey"
-        :to="item.to"
-        :type="item.to ? undefined : 'button'"
-        :disabled="item.to ? undefined : true"
-        :aria-current="isActive(item) ? 'page' : undefined"
-        class="relative flex h-full flex-1 flex-col items-center justify-center gap-0.5"
-        :class="[
-          isActive(item) ? 'text-text-primary' : 'text-[#8e8e93]',
-          !item.to && 'cursor-not-allowed',
-        ]"
-      >
+      <template v-for="item in items" :key="item.labelKey">
+        <AppNotificationBell v-if="item.icon === 'notifications'" variant="bottomnav" />
         <component
-          :is="icons[item.icon as keyof typeof icons]"
-          :size="25"
-          :stroke-width="2"
-          aria-hidden="true"
-        />
-        <span class="text-[10px]/3 font-medium">{{ t(item.labelKey) }}</span>
-        <span
-          v-if="item.icon === 'notifications' && notification"
-          class="absolute top-0 left-[calc(50%+6px)] flex h-5 min-w-5 items-center justify-center rounded-full bg-[#ff3b30] px-1 text-[13px]/4 text-white"
-          data-notification-badge
-          >3</span
+          :is="item.to ? NuxtLink : 'button'"
+          v-else
+          :to="item.to"
+          :type="item.to ? undefined : 'button'"
+          :disabled="item.to ? undefined : true"
+          :aria-current="isActive(item) ? 'page' : undefined"
+          class="relative flex h-full flex-1 flex-col items-center justify-center gap-0.5"
+          :class="[
+            isActive(item) ? 'text-text-primary' : 'text-[#8e8e93]',
+            !item.to && 'cursor-not-allowed',
+          ]"
         >
-      </component>
+          <component
+            :is="icons[item.icon as keyof typeof icons]"
+            :size="25"
+            :stroke-width="2"
+            aria-hidden="true"
+          />
+          <span class="text-[10px]/3 font-medium">{{ t(item.labelKey) }}</span>
+        </component>
+      </template>
     </div>
   </nav>
 </template>

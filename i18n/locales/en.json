@@ -181,6 +181,14 @@
     "zoomFull": "View full screen",
     "close": "Close"
   },
+  "notifications": {
+    "title": "Notifications",
+    "resultPublished": "A result has been published",
+    "appealResolved": "An appeal has been resolved",
+    "appealFiled": "An appeal has been filed",
+    "empty": "No new notifications",
+    "markAllRead": "Mark all as read"
+  },
   "review": {
     "aiDraft": "AI draft",
     "previousWork": "Previous submission",
