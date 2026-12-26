@@ -33,6 +33,7 @@ const props = defineProps<{
   pending: PendingAction | null
   actionError: string | null
   actionSuccess: string | null
+  publicationVersion: number | null
 }>()
 
 const emit = defineEmits<{
@@ -232,17 +233,11 @@ const runSelectorOptions = computed(() =>
   })),
 )
 
-const publishedVersion = computed(() => {
-  const entry = [...props.history]
-    .reverse()
-    .find(
-      (item) =>
-        item.action === 'published' &&
-        typeof item.changes.publicationVersion === 'number' &&
-        item.changes.publicationVersion > 0,
-    )
-  return entry ? (entry.changes.publicationVersion as number) : null
-})
+const publishedVersion = computed(() =>
+  typeof props.publicationVersion === 'number' && props.publicationVersion > 0
+    ? props.publicationVersion
+    : null,
+)
 
 const selectedRunIsSource = computed(
   () => !!selectedRun.value && props.evaluation?.sourceAiRunId === selectedRun.value.id,
@@ -382,7 +377,7 @@ function confirmReopen() {
 
     <StudentIdentificationPanel
       v-if="selectedRun"
-      :key="selectedRun.id"
+      :key="selectedRun.submissionId"
       :submission-id="selectedRun.submissionId"
     />
 

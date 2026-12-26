@@ -308,6 +308,7 @@ function onReopen() {
           :pending="pending"
           :action-error="actionError"
           :action-success="actionSuccess"
+          :publication-version="submission?.publicationVersion ?? null"
           @grade="onGrade"
           @apply-ai-run="onApplyAiRun"
           @save-evaluation="onSaveEvaluation"

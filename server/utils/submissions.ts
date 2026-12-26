@@ -27,6 +27,7 @@ export interface SubmissionDto {
   studentId: string | null
   studentName: string | null
   status: Submission['status']
+  publicationVersion: number
   createdAt: Date
   updatedAt: Date
   files: SubmissionFileDto[]
@@ -54,6 +55,7 @@ export function toSubmissionDto(
     studentId: submission.studentId,
     studentName,
     status: submission.status,
+    publicationVersion: submission.publicationVersion,
     createdAt: submission.createdAt,
     updatedAt: submission.updatedAt,
     files,

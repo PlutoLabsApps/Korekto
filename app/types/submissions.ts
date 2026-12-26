@@ -15,6 +15,7 @@ export interface SubmissionDto {
   studentId: string | null
   studentName: string | null
   status: SubmissionStatus
+  publicationVersion: number
   createdAt: string
   updatedAt: string
   files: SubmissionFileDto[]
