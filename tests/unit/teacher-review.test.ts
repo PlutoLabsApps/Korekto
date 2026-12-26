@@ -302,38 +302,6 @@ const reviewApi = vi.hoisted(() => ({
   history: [] as Record<string, unknown>[],
 }))
 
-function reviewHistoryEntry(action: string, changes: Record<string, unknown> = {}) {
-  return {
-    id: `history-${reviewApi.history.length + 1}-${action}`,
-    submissionId: REVIEW_SUBMISSION_ID,
-    actorId: 'teacher-1',
-    action,
-    fromStatus: 'needs_review',
-    toStatus: 'needs_review',
-    changes,
-    createdAt: '2026-12-18T10:30:00.000Z',
-  }
-}
-
-function evaluationFromRun(version: number) {
-  const run = reviewRun(version)
-  return {
-    submissionId: REVIEW_SUBMISSION_ID,
-    sourceAiRunId: run.id,
-    recognizedText: run.recognizedText,
-    overallFeedback: run.overallFeedback,
-    totalPoints: run.criteria.reduce((sum, item) => sum + item.score, 0),
-    reviewedById: 'teacher-1',
-    reviewedAt: '2026-12-18T10:30:00.000Z',
-    criteria: run.criteria.map((item) => ({
-      criterionId: item.criterionId,
-      points: item.score,
-      feedback: item.feedback,
-      uncertainResolved: !item.uncertain,
-    })),
-  }
-}
-
 const reviewRun = (version: number) => ({
   id: `review-run-${version}`,
   submissionId: REVIEW_SUBMISSION_ID,
@@ -428,6 +396,14 @@ registerEndpoint(`/api/assignments/${REVIEW_ASSIGNMENT_ID}/submissions`, () => (
   nextCursor: null,
 }))
 
+registerEndpoint(`/api/submissions/${REVIEW_SUBMISSION_ID}/evaluation`, {
+  method: 'GET',
+  handler: async () => ({ evaluation: reviewApi.evaluation }),
+})
+registerEndpoint(`/api/submissions/${REVIEW_SUBMISSION_ID}/history`, {
+  method: 'GET',
+  handler: async () => ({ items: reviewApi.history, nextCursor: null }),
+})
 registerEndpoint(`/api/submissions/${REVIEW_SUBMISSION_ID}/ai-runs`, () => ({
   items: [reviewRun(reviewApi.runVersion)],
 }))
@@ -493,6 +469,13 @@ describe('teacher AI review', () => {
     reviewApi.approveFails = false
     reviewApi.status = 'needs_review'
     reviewApi.runVersion = 2
+    reviewApi.evaluation = null
+    reviewApi.history = []
+    reviewApi.applyBodies = []
+    reviewApi.evaluationPutBodies = []
+    reviewApi.publishBodies = []
+    reviewApi.publishApprovedBodies = []
+    reviewApi.reopenBodies = []
   })
 
   it('renders the latest AI run with criteria, confidence chips and the status chip', async () => {

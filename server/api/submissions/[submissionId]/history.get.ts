@@ -51,7 +51,10 @@ export default defineEventHandler(async (event) => {
       conditions.push(
         or(
           gt(evaluationHistory.createdAt, cursor.createdAt),
-          and(eq(evaluationHistory.createdAt, cursor.createdAt), gt(evaluationHistory.id, cursor.id)),
+          and(
+            eq(evaluationHistory.createdAt, cursor.createdAt),
+            gt(evaluationHistory.id, cursor.id),
+          ),
         ) as never,
       )
     }

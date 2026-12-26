@@ -34,11 +34,19 @@ const historyNextCursor = ref<string | null>(null)
 const loading = ref(true)
 const loadError = ref<string | null>(null)
 const pending = ref<
-  'grade' | 'apply' | 'save' | 'approve' | 'reject' | 'publish' | 'publish-approved' | 'reopen' | null
+  | 'grade'
+  | 'apply'
+  | 'save'
+  | 'approve'
+  | 'reject'
+  | 'publish'
+  | 'publish-approved'
+  | 'reopen'
+  | null
 >(null)
 const actionError = ref<string | null>(null)
 const actionSuccess = ref<string | null>(null)
-const evaluationFieldErrors = ref<Record<string, string>>({})
+const evaluationFieldErrors = ref<Partial<Record<string, string>>>({})
 const evaluationSync = ref(0)
 
 const submissionName = computed(
@@ -89,7 +97,9 @@ async function loadAll(): Promise<void> {
       await Promise.all([
         $fetch<{ assignment: AssignmentDto }>(`/api/assignments/${assignmentId.value}`),
         $fetch<{ items: AiRunDto[] }>(`/api/submissions/${submissionId.value}/ai-runs`),
-        $fetch<{ evaluation: EvaluationDto | null }>(`/api/submissions/${submissionId.value}/evaluation`),
+        $fetch<{ evaluation: EvaluationDto | null }>(
+          `/api/submissions/${submissionId.value}/evaluation`,
+        ),
         $fetch<{ items: EvaluationHistoryDto[]; nextCursor: string | null }>(
           `/api/submissions/${submissionId.value}/history`,
         ),
@@ -206,7 +216,8 @@ function onApprove() {
 function onReject(payload: { code: string; reason: string }) {
   return runAction(
     'reject',
-    () => $fetch(`/api/submissions/${submissionId.value}/reject`, { method: 'POST', body: payload }),
+    () =>
+      $fetch(`/api/submissions/${submissionId.value}/reject`, { method: 'POST', body: payload }),
     t('teacher.rejectedBanner'),
   )
 }
