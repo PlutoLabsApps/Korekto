@@ -127,6 +127,13 @@
       "when": 1798286682731,
       "tag": "0017_soft_northstar",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798290054024,
+      "tag": "0018_massive_kronos",
+      "breakpoints": true
     }
   ]
 }

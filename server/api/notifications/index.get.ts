@@ -1,8 +1,8 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { z } from 'zod'
-import { notificationListQuerySchema } from '../../../../shared/utils/notifications'
-import { requireUser } from '../../../utils/auth'
-import { decodeNotificationCursor, listNotificationsForUser } from '../../../utils/notifications'
+import { notificationListQuerySchema } from '../../../shared/utils/notifications'
+import { requireUser } from '../../utils/auth'
+import { decodeNotificationCursor, listNotificationsForUser } from '../../utils/notifications'
 
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)

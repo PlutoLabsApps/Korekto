@@ -1,7 +1,7 @@
 import { createError, defineEventHandler, getRouterParam } from 'h3'
-import { isUuid } from '../../../../../utils/classes'
-import { requireUser } from '../../../../../utils/auth'
-import { markNotificationRead } from '../../../../../utils/notifications'
+import { isUuid } from '../../../utils/classes'
+import { requireUser } from '../../../utils/auth'
+import { markNotificationRead } from '../../../utils/notifications'
 
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
