@@ -9,6 +9,7 @@ import { toAppealDto } from '../../utils/appeals'
 import { loadSubmissionContext } from '../../utils/submissions'
 import { readValidatedJson } from '../../utils/validation'
 import { useLogger } from '../../utils/logger'
+import { emitAppealResolvedNotification } from '../../utils/notifications'
 
 class AppealPreconditionError extends Error {}
 
@@ -76,6 +77,11 @@ export default defineEventHandler(async (event) => {
           .where(and(eq(submissions.id, appeal.submissionId), eq(submissions.status, 'published')))
           .returning()
         if (!reopened) throw new AppealPreconditionError()
+        await emitAppealResolvedNotification(tx, {
+          appealId,
+          submissionId: appeal.submissionId,
+          studentId: appeal.studentId,
+        })
         updatedAppeal = updated
       })
     } catch (error) {
@@ -110,6 +116,11 @@ export default defineEventHandler(async (event) => {
         .where(and(eq(appeals.id, appealId), eq(appeals.status, 'under_review')))
         .returning()
       if (!updated) throw new AppealPreconditionError()
+      await emitAppealResolvedNotification(tx, {
+        appealId,
+        submissionId: appeal.submissionId,
+        studentId: appeal.studentId,
+      })
       updatedAppeal = updated
     })
   } catch (error) {
