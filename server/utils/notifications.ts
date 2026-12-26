@@ -9,9 +9,7 @@ import type { Database } from './db'
 import { isUniqueViolation, useDb } from './db'
 import { useLogger } from './logger'
 
-export type NotificationDb =
-  | Database
-  | Parameters<Parameters<Database['transaction']>[0]>[0]
+export type NotificationDb = Database | Parameters<Parameters<Database['transaction']>[0]>[0]
 
 export interface NotificationCursor {
   createdAt: Date
