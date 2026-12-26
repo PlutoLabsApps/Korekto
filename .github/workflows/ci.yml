@@ -51,6 +51,30 @@ jobs:
       - run: npm run build
       - run: npm audit --audit-level=critical
 
+      # Full audit + SBOM are collected before the policy gate so the evidence
+      # is preserved as an artifact even when the gate fails. The policy gate
+      # (vuln-policy.mjs) fails on critical and on non-allowlisted high
+      # findings; moderate findings and the allowlisted `tar` high are
+      # warn-only. See docs/security-scanning.md.
+      - name: Collect full dependency audit
+        run: npm audit --json > npm-audit.json || true
+
+      - name: Generate SBOM
+        run: node .github/scripts/generate-sbom.mjs package-lock.json sbom.cdx.json
+
+      - name: Upload SBOM and audit report
+        uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: sbom-and-audit
+          path: |
+            sbom.cdx.json
+            npm-audit.json
+          retention-days: 30
+
+      - name: Enforce vulnerability policy
+        run: node .github/scripts/vuln-policy.mjs npm-audit.json
+
       - name: Verify production Compose networking
         env:
           APP_IMAGE: ghcr.io/plutolabsapps/korekto:test
