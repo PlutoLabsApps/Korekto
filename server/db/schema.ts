@@ -4,6 +4,7 @@ import {
   check,
   index,
   integer,
+  jsonb,
   numeric,
   pgEnum,
   pgTable,
@@ -353,6 +354,9 @@ export const publishedEvaluations = pgTable(
     overallFeedback: text().notNull().default(''),
     totalPoints: numeric({ precision: 6, scale: 2, mode: 'number' }).notNull(),
     maxPoints: numeric({ precision: 6, scale: 2, mode: 'number' }).notNull().default(0),
+    sourceEvaluationId: uuid().references(() => submissionEvaluations.id, {
+      onDelete: 'restrict',
+    }),
     publishedById: uuid().references(() => users.id, { onDelete: 'set null' }),
     publishedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
@@ -441,8 +445,78 @@ export const aiCriterionSuggestions = pgTable(
   ],
 )
 
+export const submissionEvaluations = pgTable(
+  'submission_evaluations',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    submissionId: uuid()
+      .notNull()
+      .unique('submission_evaluations_submission_id_unique')
+      .references(() => submissions.id, { onDelete: 'cascade' }),
+    sourceAiRunId: uuid().references(() => aiGradingRuns.id, { onDelete: 'set null' }),
+    recognizedText: text().notNull().default(''),
+    overallFeedback: text().notNull().default(''),
+    totalPoints: numeric({ precision: 6, scale: 2, mode: 'number' }).notNull().default(0),
+    reviewedById: uuid().references(() => users.id, { onDelete: 'set null' }),
+    reviewedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [index('submission_evaluations_submission_id_idx').on(table.submissionId)],
+)
+
+export const submissionCriterionEvaluations = pgTable(
+  'submission_criterion_evaluations',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    evaluationId: uuid()
+      .notNull()
+      .references(() => submissionEvaluations.id, { onDelete: 'cascade' }),
+    criterionId: uuid()
+      .notNull()
+      .references(() => assignmentCriteria.id, { onDelete: 'restrict' }),
+    points: numeric({ precision: 6, scale: 2, mode: 'number' }).notNull(),
+    feedback: text().notNull().default(''),
+    uncertainResolved: boolean().notNull().default(true),
+  },
+  (table) => [
+    uniqueIndex('submission_criterion_evaluations_evaluation_id_criterion_id_idx').on(
+      table.evaluationId,
+      table.criterionId,
+    ),
+  ],
+)
+
+export const evaluationHistory = pgTable(
+  'evaluation_history',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    submissionId: uuid()
+      .notNull()
+      .references(() => submissions.id, { onDelete: 'restrict' }),
+    actorId: uuid().references(() => users.id, { onDelete: 'set null' }),
+    action: varchar({ length: 64 }).notNull(),
+    fromStatus: submissionStatus(),
+    toStatus: submissionStatus(),
+    changes: jsonb().notNull().default({}),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('evaluation_history_submission_id_created_at_idx').on(
+      table.submissionId,
+      table.createdAt,
+    ),
+  ],
+)
+
 export type AiGradingRun = typeof aiGradingRuns.$inferSelect
 export type AiCriterionSuggestion = typeof aiCriterionSuggestions.$inferSelect
+export type SubmissionEvaluation = typeof submissionEvaluations.$inferSelect
+export type SubmissionCriterionEvaluation = typeof submissionCriterionEvaluations.$inferSelect
+export type EvaluationHistory = typeof evaluationHistory.$inferSelect
 
 export const aiStudentIdentificationDecision = pgEnum('ai_student_identification_decision', [
   'auto_assigned',
