@@ -7,6 +7,7 @@ Related documents:
 - [Data model](data-model.md) — PostgreSQL + Drizzle ORM tables, constraints, and ER diagram
 - [API contracts](api-contracts.md) — HTTP endpoints, validation schemas, authorization rules, and payloads
 - [Authentication](auth.md) — cookie sessions, `requireUser` / `requireRole`, CSRF protection
+- [Google OAuth proposal](google-oauth.md) — design proposal only (#101), not implemented
 - [Database](database.md) — PostgreSQL 18, Drizzle migrations, local and production setup
 - [Object storage](object-storage.md) — Hetzner S3-compatible storage for all uploaded files
 - [Deployment](deployment.md) — Docker Compose, GHCR, Hetzner release and rollback
