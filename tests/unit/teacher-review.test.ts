@@ -290,10 +290,49 @@ const reviewApi = vi.hoisted(() => ({
   gradeCalls: 0,
   approveBodies: [] as unknown[],
   rejectBodies: [] as unknown[],
+  applyBodies: [] as unknown[],
+  evaluationPutBodies: [] as unknown[],
+  publishBodies: [] as unknown[],
+  publishApprovedBodies: [] as unknown[],
+  reopenBodies: [] as unknown[],
   approveFails: false,
   status: 'needs_review' as string,
   runVersion: 2,
+  evaluation: null as null | Record<string, unknown>,
+  history: [] as Record<string, unknown>[],
 }))
+
+function reviewHistoryEntry(action: string, changes: Record<string, unknown> = {}) {
+  return {
+    id: `history-${reviewApi.history.length + 1}-${action}`,
+    submissionId: REVIEW_SUBMISSION_ID,
+    actorId: 'teacher-1',
+    action,
+    fromStatus: 'needs_review',
+    toStatus: 'needs_review',
+    changes,
+    createdAt: '2026-12-18T10:30:00.000Z',
+  }
+}
+
+function evaluationFromRun(version: number) {
+  const run = reviewRun(version)
+  return {
+    submissionId: REVIEW_SUBMISSION_ID,
+    sourceAiRunId: run.id,
+    recognizedText: run.recognizedText,
+    overallFeedback: run.overallFeedback,
+    totalPoints: run.criteria.reduce((sum, item) => sum + item.score, 0),
+    reviewedById: 'teacher-1',
+    reviewedAt: '2026-12-18T10:30:00.000Z',
+    criteria: run.criteria.map((item) => ({
+      criterionId: item.criterionId,
+      points: item.score,
+      feedback: item.feedback,
+      uncertainResolved: !item.uncertain,
+    })),
+  }
+}
 
 const reviewRun = (version: number) => ({
   id: `review-run-${version}`,
