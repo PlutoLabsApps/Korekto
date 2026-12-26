@@ -58,10 +58,14 @@ assignments. From there the teacher can open their classes and assignments.
 - A teacher may upload assignment material and ask the AI to draft criteria
   from it; the draft still has to be reviewed and confirmed by the teacher
   before the assignment is created.
-- Criteria can be edited while no criterion is referenced by an AI suggestion,
-  teacher evaluation or published snapshot. Once any of those exist, criteria
-  are locked and the assignment must be recreated for changed grading
-  semantics.
+- Criteria can be edited only while no AI-suggestion content references them.
+  Once an AI grading run has produced a suggestion against a criterion,
+  criteria are locked for that assignment and the assignment must be
+  recreated for changed grading semantics. Note: `docs/api-contracts.md`
+  describes a broader lock (teacher evaluations and published snapshots also
+  blocking criteria changes), but the server currently enforces only the
+  AI-suggestion part — the broader lock is a known gap between the contract
+  and the implementation, flagged for follow-up.
 - Assignments can be edited and deleted from the assignment detail page
   (`/teacher/assignments/:id`).
 
@@ -150,7 +154,8 @@ no email notification channel in the current version.
 `/profile` is available to both roles:
 
 - change the display name;
-- change contact information (email/phone);
+- change contact information (free-text contact details); the account email
+  address is not editable;
 - upload or remove an avatar;
 - change the password at `/profile/password`.
 
