@@ -290,47 +290,127 @@ const reviewApi = vi.hoisted(() => ({
   gradeCalls: 0,
   approveBodies: [] as unknown[],
   rejectBodies: [] as unknown[],
+  applyBodies: [] as unknown[],
+  evaluationPutBodies: [] as unknown[],
+  publishBodies: [] as unknown[],
+  publishApprovedBodies: [] as unknown[],
+  reopenBodies: [] as unknown[],
   approveFails: false,
   status: 'needs_review' as string,
   runVersion: 2,
+  evaluation: null as null | Record<string, unknown>,
+  history: [] as Record<string, unknown>[],
+  publicationVersion: 0,
 }))
 
-const reviewRun = (version: number) => ({
-  id: `review-run-${version}`,
-  submissionId: REVIEW_SUBMISSION_ID,
-  version,
-  provider: 'mock',
-  model: 'mock-deterministic',
-  status: 'succeeded',
-  recognizedText: 'Synthetic text extraction (prototype; real OCR arrives with #22).',
-  overallFeedback: 'Deterministic mock grading: 9 of 20 points suggested across 2 criteria.',
-  promptTokens: 0,
-  completionTokens: 0,
-  estimatedCostCents: 0,
-  latencyMs: 3,
-  errorCode: null,
-  createdAt: '2026-12-18T10:00:00.000Z',
-  criteria: [
-    {
-      criterionId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
-      name: 'Úloha 1',
-      maxPoints: 10,
-      score: 8.5,
-      feedback: 'Mock suggestion for "Úloha 1": 8.5 of 10 points.',
-      uncertain: false,
-      uncertaintyReason: null,
-    },
-    {
-      criterionId: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
-      name: 'Úloha 2',
-      maxPoints: 10,
-      score: 0.5,
-      feedback: 'Mock suggestion for "Úloha 2": 0.5 of 10 points.',
-      uncertain: true,
-      uncertaintyReason: 'ai.lowConfidence',
-    },
-  ],
-})
+function reviewHistoryEntry(action: string, changes: Record<string, unknown> = {}) {
+  return {
+    id: `history-${reviewApi.history.length + 1}-${action}`,
+    submissionId: REVIEW_SUBMISSION_ID,
+    actorId: 'teacher-1',
+    action,
+    fromStatus: 'needs_review',
+    toStatus: 'needs_review',
+    changes,
+    createdAt: '2026-12-18T10:30:00.000Z',
+  }
+}
+
+function evaluationFromRun(version: number) {
+  const run = reviewRun(version)
+  return {
+    submissionId: REVIEW_SUBMISSION_ID,
+    sourceAiRunId: run.id,
+    recognizedText: run.recognizedText,
+    overallFeedback: run.overallFeedback,
+    totalPoints: run.criteria.reduce((sum, item) => sum + item.score, 0),
+    reviewedById: 'teacher-1',
+    reviewedAt: '2026-12-18T10:30:00.000Z',
+    criteria: run.criteria.map((item) => ({
+      criterionId: item.criterionId,
+      points: item.score,
+      feedback: item.feedback,
+      uncertainResolved: !item.uncertain,
+    })),
+  }
+}
+
+const reviewRun = (version: number) => {
+  if (version === 1) {
+    return {
+      id: `review-run-${version}`,
+      submissionId: REVIEW_SUBMISSION_ID,
+      version,
+      provider: 'mock',
+      model: 'mock-deterministic',
+      status: 'succeeded' as const,
+      recognizedText: 'Older run recognized text.',
+      overallFeedback: 'Older run feedback: 3 of 20 points suggested.',
+      promptTokens: 0,
+      completionTokens: 0,
+      estimatedCostCents: 0,
+      latencyMs: 3,
+      errorCode: null,
+      createdAt: '2026-12-18T09:30:00.000Z',
+      criteria: [
+        {
+          criterionId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+          name: 'Úloha 1',
+          maxPoints: 10,
+          score: 1,
+          feedback: 'Older mock suggestion for "Úloha 1".',
+          uncertain: false,
+          uncertaintyReason: null,
+        },
+        {
+          criterionId: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+          name: 'Úloha 2',
+          maxPoints: 10,
+          score: 2,
+          feedback: 'Older mock suggestion for "Úloha 2".',
+          uncertain: true,
+          uncertaintyReason: 'ai.lowConfidence',
+        },
+      ],
+    }
+  }
+  return {
+    id: `review-run-${version}`,
+    submissionId: REVIEW_SUBMISSION_ID,
+    version,
+    provider: 'mock',
+    model: 'mock-deterministic',
+    status: 'succeeded' as const,
+    recognizedText: 'Synthetic text extraction (prototype; real OCR arrives with #22).',
+    overallFeedback: 'Deterministic mock grading: 9 of 20 points suggested across 2 criteria.',
+    promptTokens: 0,
+    completionTokens: 0,
+    estimatedCostCents: 0,
+    latencyMs: 3,
+    errorCode: null,
+    createdAt: '2026-12-18T10:00:00.000Z',
+    criteria: [
+      {
+        criterionId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+        name: 'Úloha 1',
+        maxPoints: 10,
+        score: 8.5,
+        feedback: 'Mock suggestion for "Úloha 1": 8.5 of 10 points.',
+        uncertain: false,
+        uncertaintyReason: null,
+      },
+      {
+        criterionId: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+        name: 'Úloha 2',
+        maxPoints: 10,
+        score: 0.5,
+        feedback: 'Mock suggestion for "Úloha 2": 0.5 of 10 points.',
+        uncertain: true,
+        uncertaintyReason: 'ai.lowConfidence',
+      },
+    ],
+  }
+}
 
 registerEndpoint(`/api/assignments/${REVIEW_ASSIGNMENT_ID}`, () => ({
   assignment: {
@@ -372,6 +452,7 @@ registerEndpoint(`/api/assignments/${REVIEW_ASSIGNMENT_ID}/submissions`, () => (
       studentId: 'student-1',
       studentName: 'Eliška Procházková',
       status: reviewApi.status,
+      publicationVersion: reviewApi.publicationVersion,
       createdAt: '2026-12-18T09:00:00.000Z',
       updatedAt: '2026-12-18T09:00:00.000Z',
       files: [
@@ -389,9 +470,109 @@ registerEndpoint(`/api/assignments/${REVIEW_ASSIGNMENT_ID}/submissions`, () => (
   nextCursor: null,
 }))
 
+registerEndpoint(`/api/submissions/${REVIEW_SUBMISSION_ID}/evaluation`, {
+  method: 'GET',
+  handler: async () => ({ evaluation: reviewApi.evaluation }),
+})
+registerEndpoint(`/api/submissions/${REVIEW_SUBMISSION_ID}/history`, {
+  method: 'GET',
+  handler: async () => ({ items: reviewApi.history, nextCursor: null }),
+})
 registerEndpoint(`/api/submissions/${REVIEW_SUBMISSION_ID}/ai-runs`, () => ({
-  items: [reviewRun(reviewApi.runVersion)],
+  items: [reviewRun(reviewApi.runVersion), reviewRun(1)],
 }))
+
+registerEndpoint(`/api/submissions/${REVIEW_SUBMISSION_ID}/apply-ai-run`, async (event) => {
+  const body = (await readBody(event)) as { aiRunId?: string }
+  reviewApi.applyBodies.push(body)
+  const version = Number(body.aiRunId?.replace('review-run-', '') ?? NaN)
+  if (!Number.isInteger(version) || version < 1) {
+    return new Response(JSON.stringify({ statusCode: 404, message: 'errors.notFound' }), {
+      status: 404,
+      headers: { 'content-type': 'application/json' },
+    })
+  }
+  reviewApi.evaluation = evaluationFromRun(version)
+  reviewApi.history.push(reviewHistoryEntry('ai_draft_applied', { aiRunId: body.aiRunId }))
+  return { evaluation: reviewApi.evaluation }
+})
+
+registerEndpoint(`/api/submissions/${REVIEW_SUBMISSION_ID}/evaluation`, {
+  method: 'PUT',
+  handler: async (event) => {
+    const body = (await readBody(event)) as {
+      recognizedText?: string
+      overallFeedback?: string
+      criteria?: {
+        criterionId: string
+        points: number
+        feedback: string
+        uncertainResolved?: boolean
+      }[]
+    }
+    reviewApi.evaluationPutBodies.push(body)
+    reviewApi.evaluation = {
+      submissionId: REVIEW_SUBMISSION_ID,
+      sourceAiRunId:
+        typeof reviewApi.evaluation?.sourceAiRunId === 'string'
+          ? reviewApi.evaluation.sourceAiRunId
+          : null,
+      recognizedText: body.recognizedText ?? '',
+      overallFeedback: body.overallFeedback ?? '',
+      totalPoints: (body.criteria ?? []).reduce((sum, item) => sum + item.points, 0),
+      reviewedById: 'teacher-1',
+      reviewedAt: '2026-12-18T10:30:00.000Z',
+      criteria: (body.criteria ?? []).map((item) => ({
+        criterionId: item.criterionId,
+        points: item.points,
+        feedback: item.feedback,
+        uncertainResolved: item.uncertainResolved ?? true,
+      })),
+    }
+    reviewApi.history.push(
+      reviewHistoryEntry('teacher_edited', { totalPoints: reviewApi.evaluation.totalPoints }),
+    )
+    return { evaluation: reviewApi.evaluation }
+  },
+})
+
+registerEndpoint(`/api/submissions/${REVIEW_SUBMISSION_ID}/publish`, async (event) => {
+  reviewApi.publishBodies.push(await readBody(event))
+  reviewApi.status = 'published'
+  reviewApi.publicationVersion = 1
+  reviewApi.history.push(reviewHistoryEntry('published', { publicationVersion: 1 }))
+  return {
+    submission: {
+      id: REVIEW_SUBMISSION_ID,
+      status: 'published',
+      publicationVersion: 1,
+      publishedAt: '2026-12-18T10:40:00.000Z',
+    },
+  }
+})
+
+registerEndpoint(`/api/assignments/${REVIEW_ASSIGNMENT_ID}/publish-approved`, async (event) => {
+  reviewApi.publishApprovedBodies.push(await readBody(event))
+  reviewApi.status = 'published'
+  reviewApi.publicationVersion = 1
+  reviewApi.history.push(reviewHistoryEntry('published', { publicationVersion: 1 }))
+  return {
+    published: [
+      {
+        submissionId: REVIEW_SUBMISSION_ID,
+        publicationVersion: 1,
+        publishedAt: '2026-12-18T10:40:00.000Z',
+      },
+    ],
+  }
+})
+
+registerEndpoint(`/api/submissions/${REVIEW_SUBMISSION_ID}/reopen`, async (event) => {
+  reviewApi.reopenBodies.push(await readBody(event))
+  reviewApi.status = 'needs_review'
+  reviewApi.history.push(reviewHistoryEntry('reopened'))
+  return { submission: { id: REVIEW_SUBMISSION_ID, status: 'needs_review' } }
+})
 
 registerEndpoint(`/api/submissions/${REVIEW_SUBMISSION_ID}/grade`, async () => {
   reviewApi.gradeCalls += 1
@@ -454,6 +635,14 @@ describe('teacher AI review', () => {
     reviewApi.approveFails = false
     reviewApi.status = 'needs_review'
     reviewApi.runVersion = 2
+    reviewApi.evaluation = null
+    reviewApi.history = []
+    reviewApi.applyBodies = []
+    reviewApi.evaluationPutBodies = []
+    reviewApi.publishBodies = []
+    reviewApi.publishApprovedBodies = []
+    reviewApi.reopenBodies = []
+    reviewApi.publicationVersion = 0
   })
 
   it('renders the latest AI run with criteria, confidence chips and the status chip', async () => {
@@ -534,5 +723,145 @@ describe('teacher AI review', () => {
     const skipLink = wrapper.get('a[href="#main-content"]')
     expect(skipLink.text()).toBe('Přeskočit na hlavní obsah')
     expect(wrapper.get('main#main-content').attributes('tabindex')).toBe('-1')
+  })
+
+  it('selects a prior AI run without populating the working evaluation', async () => {
+    const wrapper = await mountReview()
+    await wrapper.get('#ai-run-version').trigger('click')
+    await wrapper.get('[data-select-option="review-run-1"]').trigger('click')
+    await flushReview(wrapper)
+
+    expect(wrapper.get('[data-run-version]').text()).toBe('Pokus 1')
+    expect(wrapper.get('[data-recognized-text]').text()).toContain('Older run recognized text')
+    expect(wrapper.get('[data-criterion-score]').text()).toBe('1 / 10')
+    expect(wrapper.get('[data-evaluation-editor]').exists()).toBe(true)
+    expect(
+      wrapper.get('#evaluation-points-cccccccc-cccc-4ccc-8ccc-cccccccccccc')
+        .element as HTMLInputElement,
+    ).toHaveProperty('value', '')
+    expect(wrapper.get('[data-apply-ai-run]').exists()).toBe(true)
+  })
+
+  it('applies a selected run and then edits and saves the working evaluation', async () => {
+    const wrapper = await mountReview()
+    await wrapper.get('#ai-run-version').trigger('click')
+    await wrapper.get('[data-select-option="review-run-1"]').trigger('click')
+    await flushReview(wrapper)
+    await wrapper.get('[data-apply-ai-run]').trigger('click')
+    await flushReview(wrapper)
+
+    expect(reviewApi.applyBodies).toEqual([{ aiRunId: 'review-run-1' }])
+    expect(
+      (
+        wrapper.get('#evaluation-points-cccccccc-cccc-4ccc-8ccc-cccccccccccc')
+          .element as HTMLInputElement
+      ).value,
+    ).toBe('1')
+    expect(wrapper.get('[data-save-evaluation]').attributes('disabled')).toBeDefined()
+
+    await wrapper.get('#evaluation-points-cccccccc-cccc-4ccc-8ccc-cccccccccccc').setValue('9')
+    await wrapper
+      .get('#evaluation-feedback-cccccccc-cccc-4ccc-8ccc-cccccccccccc')
+      .setValue('Opraveno.')
+    await wrapper.get('#evaluation-recognized-text').setValue('opravený rozpoznaný text')
+    await wrapper.get('[data-evaluation-form]').trigger('submit')
+    await flushReview(wrapper)
+
+    expect(reviewApi.evaluationPutBodies).toHaveLength(1)
+    expect(reviewApi.evaluationPutBodies[0]).toMatchObject({
+      recognizedText: 'opravený rozpoznaný text',
+    })
+    expect(
+      (
+        reviewApi.evaluationPutBodies[0] as {
+          criteria: { criterionId: string; points: number; feedback: string }[]
+        }
+      ).criteria.find((item) => item.criterionId === 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'),
+    ).toMatchObject({ points: 9, feedback: 'Opraveno.' })
+    expect(wrapper.get('[data-action-success]').text()).toBe('Hodnocení bylo uloženo.')
+    const historyEntries = wrapper.findAll('[data-history-entry]')
+    expect(historyEntries.length).toBeGreaterThanOrEqual(2)
+    expect(historyEntries[0]!.text()).toContain('Návrh AI byl použit jako hodnocení')
+    expect(historyEntries[1]!.text()).toContain('Učitel upravil hodnocení')
+  })
+
+  it('blocks saving evaluation points above a criterion maximum', async () => {
+    const wrapper = await mountReview()
+    await wrapper.get('[data-apply-ai-run]').trigger('click')
+    await flushReview(wrapper)
+
+    await wrapper.get('#evaluation-points-cccccccc-cccc-4ccc-8ccc-cccccccccccc').setValue('11')
+    await flushReview(wrapper)
+
+    expect(wrapper.get('[data-save-evaluation]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-evaluation-form]').exists()).toBe(true)
+    expect(reviewApi.evaluationPutBodies).toEqual([])
+  })
+
+  it('publishes only after approval and renders published history', async () => {
+    const wrapper = await mountReview()
+    expect(wrapper.find('[data-publish-button]').exists()).toBe(false)
+    await wrapper.get('[data-apply-ai-run]').trigger('click')
+    await flushReview(wrapper)
+    await wrapper.get('[data-approve-button]').trigger('click')
+    await flushReview(wrapper)
+    await wrapper.get('[data-approve-confirm]').trigger('click')
+    await flushReview(wrapper)
+
+    expect(wrapper.get('[data-status-chip]').text()).toBe('Schváleno')
+    await wrapper.get('[data-publish-button]').trigger('click')
+    await flushReview(wrapper)
+    await wrapper.get('[data-publish-confirm]').trigger('click')
+    await flushReview(wrapper)
+
+    expect(reviewApi.publishBodies).toHaveLength(1)
+    expect(wrapper.get('[data-status-chip]').text()).toBe('Zveřejněno')
+    const historyEntries = wrapper.findAll('[data-history-entry]')
+    expect(historyEntries.some((entry) => entry.text().includes('Výsledek byl zveřejněn'))).toBe(
+      true,
+    )
+    expect(wrapper.get('[data-run-published]').exists()).toBe(true)
+  })
+
+  it('publishes approved evaluations in bulk only after approval', async () => {
+    const wrapper = await mountReview()
+    expect(wrapper.find('[data-publish-approved-button]').exists()).toBe(false)
+    await wrapper.get('[data-apply-ai-run]').trigger('click')
+    await flushReview(wrapper)
+    await wrapper.get('[data-approve-button]').trigger('click')
+    await flushReview(wrapper)
+    await wrapper.get('[data-approve-confirm]').trigger('click')
+    await flushReview(wrapper)
+
+    await wrapper.get('[data-publish-approved-button]').trigger('click')
+    await flushReview(wrapper)
+    await wrapper.get('[data-publish-approved-confirm]').trigger('click')
+    await flushReview(wrapper)
+
+    expect(reviewApi.publishApprovedBodies).toHaveLength(1)
+    expect(wrapper.get('[data-status-chip]').text()).toBe('Zveřejněno')
+  })
+
+  it('reopens a published submission for re-review', async () => {
+    const wrapper = await mountReview()
+    await wrapper.get('[data-apply-ai-run]').trigger('click')
+    await flushReview(wrapper)
+    await wrapper.get('[data-approve-button]').trigger('click')
+    await flushReview(wrapper)
+    await wrapper.get('[data-approve-confirm]').trigger('click')
+    await flushReview(wrapper)
+    await wrapper.get('[data-publish-button]').trigger('click')
+    await flushReview(wrapper)
+    await wrapper.get('[data-publish-confirm]').trigger('click')
+    await flushReview(wrapper)
+
+    expect(wrapper.get('[data-status-chip]').text()).toBe('Zveřejněno')
+    await wrapper.get('[data-reopen-button]').trigger('click')
+    await flushReview(wrapper)
+    await wrapper.get('[data-reopen-confirm]').trigger('click')
+    await flushReview(wrapper)
+
+    expect(reviewApi.reopenBodies).toHaveLength(1)
+    expect(wrapper.get('[data-status-chip]').text()).toBe('Ke kontrole')
   })
 })

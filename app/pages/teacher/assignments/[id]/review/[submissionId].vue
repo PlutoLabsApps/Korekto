@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { UserRole } from '#shared/utils/auth'
 import type { AiRunDto } from '#shared/utils/ai'
+import type { EvaluationDto, EvaluationHistoryDto } from '#shared/utils/evaluations'
 import type { AssignmentDto } from '~/composables/useAssignments'
 import type { SubmissionDto, SubmissionListResponse } from '~/types/submissions'
 import AppDocumentPreview from '../../../../../components/app/AppDocumentPreview.vue'
@@ -27,13 +28,27 @@ const submission = ref<SubmissionDto | null>(null)
 const position = ref<number | null>(null)
 const total = ref<number | null>(null)
 const runs = ref<AiRunDto[]>([])
+const evaluation = ref<EvaluationDto | null>(null)
+const history = ref<EvaluationHistoryDto[]>([])
+const historyNextCursor = ref<string | null>(null)
 const loading = ref(true)
 const loadError = ref<string | null>(null)
-const pending = ref<'grade' | 'approve' | 'reject' | null>(null)
+const pending = ref<
+  | 'grade'
+  | 'apply'
+  | 'save'
+  | 'approve'
+  | 'reject'
+  | 'publish'
+  | 'publish-approved'
+  | 'reopen'
+  | null
+>(null)
 const actionError = ref<string | null>(null)
 const actionSuccess = ref<string | null>(null)
+const evaluationFieldErrors = ref<Partial<Record<string, string>>>({})
+const evaluationSync = ref(0)
 
-const latestRun = computed(() => runs.value[0] ?? null)
 const submissionName = computed(
   () => submission.value?.studentName ?? t('teacher.submissions.assignNone'),
 )
@@ -78,12 +93,23 @@ async function loadAll(): Promise<void> {
   loading.value = true
   loadError.value = null
   try {
-    const [assignmentResponse, runsResponse] = await Promise.all([
-      $fetch<{ assignment: AssignmentDto }>(`/api/assignments/${assignmentId.value}`),
-      $fetch<{ items: AiRunDto[] }>(`/api/submissions/${submissionId.value}/ai-runs`),
-    ])
+    const [assignmentResponse, runsResponse, evaluationResponse, historyResponse] =
+      await Promise.all([
+        $fetch<{ assignment: AssignmentDto }>(`/api/assignments/${assignmentId.value}`),
+        $fetch<{ items: AiRunDto[] }>(`/api/submissions/${submissionId.value}/ai-runs`),
+        $fetch<{ evaluation: EvaluationDto | null }>(
+          `/api/submissions/${submissionId.value}/evaluation`,
+        ),
+        $fetch<{ items: EvaluationHistoryDto[]; nextCursor: string | null }>(
+          `/api/submissions/${submissionId.value}/history`,
+        ),
+      ])
     assignment.value = assignmentResponse.assignment
     runs.value = runsResponse.items
+    evaluation.value = evaluationResponse.evaluation ?? null
+    history.value = historyResponse.items
+    historyNextCursor.value = historyResponse.nextCursor
+    evaluationSync.value += 1
     await locateSubmission()
     if (!submission.value) {
       loadError.value = t('errors.notFound')
@@ -95,13 +121,29 @@ async function loadAll(): Promise<void> {
   }
 }
 
+async function loadMoreHistory(): Promise<void> {
+  if (!historyNextCursor.value) return
+  loading.value = true
+  try {
+    const response = await $fetch<{ items: EvaluationHistoryDto[]; nextCursor: string | null }>(
+      `/api/submissions/${submissionId.value}/history?cursor=${encodeURIComponent(historyNextCursor.value)}`,
+    )
+    history.value = [...history.value, ...response.items]
+    historyNextCursor.value = response.nextCursor
+  } catch (error) {
+    actionError.value = errorText(error)
+  } finally {
+    loading.value = false
+  }
+}
+
 onMounted(loadAll)
 
 async function runAction(
-  action: 'grade' | 'approve' | 'reject',
+  action: Exclude<typeof pending.value, null>,
   perform: () => Promise<unknown>,
   success: string,
-) {
+): Promise<void> {
   pending.value = action
   actionError.value = null
   actionSuccess.value = null
@@ -124,6 +166,45 @@ function onGrade() {
   )
 }
 
+function onApplyAiRun(aiRunId: string) {
+  return runAction(
+    'apply',
+    () =>
+      $fetch(`/api/submissions/${submissionId.value}/apply-ai-run`, {
+        method: 'POST',
+        body: { aiRunId },
+      }),
+    t('teacher.evaluationApplied'),
+  )
+}
+
+function onSaveEvaluation(payload: {
+  recognizedText: string
+  overallFeedback: string
+  criteria: { criterionId: string; points: number; feedback: string; uncertainResolved: boolean }[]
+}) {
+  pending.value = 'save'
+  actionError.value = null
+  actionSuccess.value = null
+  evaluationFieldErrors.value = {}
+  return (async () => {
+    try {
+      await $fetch(`/api/submissions/${submissionId.value}/evaluation`, {
+        method: 'PUT',
+        body: payload,
+      })
+      actionSuccess.value = t('teacher.evaluationSaved')
+      await loadAll()
+    } catch (error) {
+      const { formError, fieldErrors } = fromFetchError(error)
+      actionError.value = formError ?? t('errors.invalidInput')
+      evaluationFieldErrors.value = fieldErrors
+    } finally {
+      pending.value = null
+    }
+  })()
+}
+
 function onApprove() {
   return runAction(
     'approve',
@@ -138,6 +219,34 @@ function onReject(payload: { code: string; reason: string }) {
     () =>
       $fetch(`/api/submissions/${submissionId.value}/reject`, { method: 'POST', body: payload }),
     t('teacher.rejectedBanner'),
+  )
+}
+
+function onPublish() {
+  return runAction(
+    'publish',
+    () => $fetch(`/api/submissions/${submissionId.value}/publish`, { method: 'POST', body: {} }),
+    t('teacher.publishSuccess'),
+  )
+}
+
+function onPublishApproved() {
+  return runAction(
+    'publish-approved',
+    () =>
+      $fetch(`/api/assignments/${assignmentId.value}/publish-approved`, {
+        method: 'POST',
+        body: {},
+      }),
+    t('teacher.publishApprovedSuccess'),
+  )
+}
+
+function onReopen() {
+  return runAction(
+    'reopen',
+    () => $fetch(`/api/submissions/${submissionId.value}/reopen`, { method: 'POST', body: {} }),
+    t('teacher.reopenSuccess'),
   )
 }
 </script>
@@ -186,15 +295,29 @@ function onReject(payload: { code: string; reason: string }) {
         </p>
         <AiGradingPanel
           v-else
-          :run="latestRun"
+          :runs="runs"
+          :evaluation="evaluation"
+          :history="history"
+          :history-next-cursor="historyNextCursor"
+          :rubric="assignment?.criteria ?? []"
+          :assignment-max-points="assignment?.maxPoints ?? 0"
+          :evaluation-sync="evaluationSync"
+          :evaluation-field-errors="evaluationFieldErrors"
           :status="submission?.status ?? 'uploaded'"
           :loading="loading"
           :pending="pending"
           :action-error="actionError"
           :action-success="actionSuccess"
+          :publication-version="submission?.publicationVersion ?? null"
           @grade="onGrade"
+          @apply-ai-run="onApplyAiRun"
+          @save-evaluation="onSaveEvaluation"
           @approve="onApprove"
           @reject="onReject"
+          @publish="onPublish"
+          @publish-approved="onPublishApproved"
+          @reopen="onReopen"
+          @load-more-history="loadMoreHistory"
         />
       </main>
     </div>

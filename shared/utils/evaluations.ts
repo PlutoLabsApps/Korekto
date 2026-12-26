@@ -28,6 +28,19 @@ export const applyAiRunSchema = z.object({
   aiRunId: z.uuid('validation.aiRunIdInvalid'),
 })
 
+export const EVALUATION_HISTORY_LIST_DEFAULT_LIMIT = 50
+export const EVALUATION_HISTORY_LIST_MAX_LIMIT = 100
+
+export const evaluationHistoryQuerySchema = z.object({
+  limit: z.coerce
+    .number('validation.evaluationHistoryListLimitInvalid')
+    .int('validation.evaluationHistoryListLimitInvalid')
+    .positive('validation.evaluationHistoryListLimitInvalid')
+    .max(EVALUATION_HISTORY_LIST_MAX_LIMIT, 'validation.evaluationHistoryListLimitMax')
+    .default(EVALUATION_HISTORY_LIST_DEFAULT_LIMIT),
+  cursor: z.string('validation.evaluationHistoryCursorInvalid').optional(),
+})
+
 export type TeacherEvaluationInput = z.infer<typeof teacherEvaluationSchema>
 export type EvaluationCriterionInput = z.infer<typeof evaluationCriterionSchema>
 export type ApplyAiRunInput = z.infer<typeof applyAiRunSchema>
@@ -48,4 +61,15 @@ export interface EvaluationDto {
   reviewedById: string | null
   reviewedAt: string | null
   criteria: EvaluationCriterionDto[]
+}
+
+export interface EvaluationHistoryDto {
+  id: string
+  submissionId: string
+  actorId: string | null
+  action: string
+  fromStatus: string | null
+  toStatus: string | null
+  changes: Record<string, unknown>
+  createdAt: string
 }

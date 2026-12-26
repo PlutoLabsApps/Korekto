@@ -7,10 +7,11 @@ import {
   submissionEvaluations,
   submissions,
   type AssignmentCriterion,
+  type EvaluationHistory,
   type SubmissionCriterionEvaluation,
   type SubmissionEvaluation,
 } from '../db/schema'
-import type { EvaluationDto } from '../../shared/utils/evaluations'
+import type { EvaluationDto, EvaluationHistoryDto } from '../../shared/utils/evaluations'
 
 type Tx = Parameters<Parameters<Database['transaction']>[0]>[0]
 
@@ -94,6 +95,48 @@ export function toEvaluationDto(
       feedback: row.feedback,
       uncertainResolved: row.uncertainResolved,
     })),
+  }
+}
+
+export interface EvaluationHistoryCursor {
+  createdAt: Date
+  id: string
+}
+
+export function encodeEvaluationHistoryCursor(cursor: EvaluationHistoryCursor): string {
+  return Buffer.from(
+    JSON.stringify({ createdAt: cursor.createdAt.toISOString(), id: cursor.id }),
+  ).toString('base64url')
+}
+
+export function decodeEvaluationHistoryCursor(value: string): EvaluationHistoryCursor | null {
+  try {
+    const parsed = JSON.parse(Buffer.from(value, 'base64url').toString('utf8')) as {
+      createdAt?: unknown
+      id?: unknown
+    }
+    if (typeof parsed.id !== 'string' || typeof parsed.createdAt !== 'string') return null
+    const createdAt = new Date(parsed.createdAt)
+    if (Number.isNaN(createdAt.getTime())) return null
+    return { createdAt, id: parsed.id }
+  } catch {
+    return null
+  }
+}
+
+export function toEvaluationHistoryDto(entry: EvaluationHistory): EvaluationHistoryDto {
+  return {
+    id: entry.id,
+    submissionId: entry.submissionId,
+    actorId: entry.actorId,
+    action: entry.action,
+    fromStatus: entry.fromStatus,
+    toStatus: entry.toStatus,
+    changes:
+      entry.changes && typeof entry.changes === 'object' && !Array.isArray(entry.changes)
+        ? (entry.changes as Record<string, unknown>)
+        : {},
+    createdAt: entry.createdAt.toISOString(),
   }
 }
 

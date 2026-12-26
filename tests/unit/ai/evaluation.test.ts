@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { eq } from 'drizzle-orm'
 import evaluationHandler from '../../../server/api/submissions/[submissionId]/evaluation.put'
+import evaluationGetHandler from '../../../server/api/submissions/[submissionId]/evaluation.get'
 import {
   evaluationHistory,
   submissionCriterionEvaluations,
@@ -9,6 +10,7 @@ import {
 } from '../../../server/db/schema'
 import { closeDb, useDb } from '../../../server/utils/db'
 import {
+  callHandler,
   callJson,
   cleanupSubmissionFixture,
   clearAssignmentSubmissions,
@@ -77,6 +79,10 @@ function asOtherTeacher() {
 
 async function saveEvaluation(submissionId: string, body: unknown) {
   return callJson(evaluationHandler, body, { method: 'PUT', params: { submissionId } })
+}
+
+async function readEvaluation(submissionId: string) {
+  return callHandler(evaluationGetHandler, { method: 'GET', params: { submissionId } })
 }
 
 function evaluationBody(overrides: Record<string, unknown> = {}) {
@@ -413,5 +419,65 @@ describe('PUT /api/submissions/:submissionId/evaluation', () => {
     expect(await saveEvaluation(seeded.submissionId, evaluationBody())).toMatchObject({
       status: 404,
     })
+  })
+})
+
+describe('GET /api/submissions/:submissionId/evaluation', () => {
+  it('returns the saved working evaluation to the owner teacher', async () => {
+    asTeacher()
+    const seeded = await seedAiSubmission({
+      assignmentId: fixture.assignment.id,
+      uploadedById: fixture.teacher.id,
+      status: 'needs_review',
+      criteria,
+      storage: storageStub,
+    })
+    expect((await saveEvaluation(seeded.submissionId, evaluationBody())).status).toBe(200)
+
+    const response = await readEvaluation(seeded.submissionId)
+    expect(response.status).toBe(200)
+    expect(response.body.evaluation).toMatchObject({
+      submissionId: seeded.submissionId,
+      recognizedText: '1) 2x + 3 = 11 -> x = 4',
+      totalPoints: 7,
+      sourceAiRunId: null,
+    })
+    expect(response.body.evaluation.criteria).toHaveLength(2)
+  })
+
+  it('returns null when no working evaluation has been saved', async () => {
+    asTeacher()
+    const seeded = await seedAiSubmission({
+      assignmentId: fixture.assignment.id,
+      uploadedById: fixture.teacher.id,
+      status: 'needs_review',
+      criteria,
+      storage: storageStub,
+    })
+    const response = await readEvaluation(seeded.submissionId)
+    expect(response.status).toBe(200)
+    expect(response.body.evaluation).toBeNull()
+  })
+
+  it('enforces the teacher role matrix', async () => {
+    const seeded = await seedAiSubmission({
+      assignmentId: fixture.assignment.id,
+      uploadedById: fixture.teacher.id,
+      status: 'needs_review',
+      criteria,
+      storage: storageStub,
+    })
+    asGuest()
+    expect(await readEvaluation(seeded.submissionId)).toMatchObject({ status: 401 })
+    asStudent()
+    expect(await readEvaluation(seeded.submissionId)).toMatchObject({ status: 403 })
+    asOtherTeacher()
+    expect(await readEvaluation(seeded.submissionId)).toMatchObject({ status: 404 })
+    expect(
+      await callHandler(evaluationGetHandler, {
+        method: 'GET',
+        params: { submissionId: 'not-a-uuid' },
+      }),
+    ).toMatchObject({ status: 404 })
   })
 })
