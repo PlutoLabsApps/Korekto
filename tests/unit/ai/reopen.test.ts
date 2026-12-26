@@ -81,7 +81,6 @@ beforeAll(async () => {
   criteria = await seedAiCriteria(fixture.assignment.id)
 })
 afterAll(async () => {
-  await useDb().delete(submissions).where(eq(submissions.assignmentId, fixture.assignment.id))
   await cleanupSubmissionFixture(fixture)
   await closeDb()
 })

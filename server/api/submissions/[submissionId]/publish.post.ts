@@ -22,7 +22,12 @@ export default defineEventHandler(async (event) => {
 
   const result = await useDb().transaction(async (tx) => {
     const [locked] = await tx
-      .select({ status: submissions.status })
+      .select({
+        id: submissions.id,
+        status: submissions.status,
+        assignmentId: submissions.assignmentId,
+        publicationVersion: submissions.publicationVersion,
+      })
       .from(submissions)
       .where(eq(submissions.id, submissionId))
       .for('update')
@@ -32,7 +37,7 @@ export default defineEventHandler(async (event) => {
     if (locked.status !== 'approved') {
       throw createError({ statusCode: 409, message: 'errors.invalidStateTransition' })
     }
-    return publishSubmissionInTx(tx, context.submission, user.id)
+    return publishSubmissionInTx(tx, locked, user.id)
   })
 
   useLogger('submissions').info('Submission published', {

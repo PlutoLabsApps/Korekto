@@ -64,7 +64,7 @@ export default defineEventHandler(async (event) => {
         criterionId: criterion.criterionId,
         points: criterion.points,
         feedback: criterion.feedback,
-        uncertainResolved: criterion.uncertainResolved ?? true,
+        uncertainResolved: criterion.uncertainResolved,
       })),
     })
     await recordEvaluationHistory(tx, {

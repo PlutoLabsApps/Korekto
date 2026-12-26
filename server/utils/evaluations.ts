@@ -18,7 +18,7 @@ export interface EvaluationCriterionWrite {
   criterionId: string
   points: number
   feedback: string
-  uncertainResolved: boolean
+  uncertainResolved?: boolean
 }
 
 function round2(value: number): number {
@@ -139,6 +139,17 @@ export async function persistTeacherEvaluation(
 
   const totalPoints = round2(input.criteria.reduce((sum, criterion) => sum + criterion.points, 0))
 
+  // Omitted uncertainResolved preserves the previously stored flag for the
+  // criterion; only a first-time write defaults to resolved.
+  const previousCriteria = existing
+    ? await tx.query.submissionCriterionEvaluations.findMany({
+        where: eq(submissionCriterionEvaluations.evaluationId, existing.id),
+      })
+    : []
+  const previousUncertain = new Map(
+    previousCriteria.map((row) => [row.criterionId, row.uncertainResolved]),
+  )
+
   let evaluation: SubmissionEvaluation
   if (existing) {
     const [updated] = await tx
@@ -183,7 +194,8 @@ export async function persistTeacherEvaluation(
         criterionId: criterion.criterionId,
         points: criterion.points,
         feedback: criterion.feedback,
-        uncertainResolved: criterion.uncertainResolved,
+        uncertainResolved:
+          criterion.uncertainResolved ?? previousUncertain.get(criterion.criterionId) ?? true,
       })),
     )
     .returning()

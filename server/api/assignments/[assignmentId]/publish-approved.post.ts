@@ -6,7 +6,7 @@ import { requireRole } from '../../../utils/auth'
 import { isUuid } from '../../../utils/classes'
 import { useDb } from '../../../utils/db'
 import { useLogger } from '../../../utils/logger'
-import { hasPersistedEvaluation, publishSubmissionInTx } from '../../../utils/publish'
+import { hasCompleteEvaluation, publishSubmissionInTx } from '../../../utils/publish'
 
 export default defineEventHandler(async (event) => {
   const user = await requireRole(event, 'teacher')
@@ -34,9 +34,9 @@ export default defineEventHandler(async (event) => {
       .for('update')
     if (approved.length === 0) return []
 
-    // All-or-nothing: every candidate needs a persisted evaluation.
+    // All-or-nothing: every candidate needs a complete persisted evaluation.
     for (const candidate of approved) {
-      if (!(await hasPersistedEvaluation(tx, candidate.id))) {
+      if (!(await hasCompleteEvaluation(tx, candidate.id))) {
         throw createError({ statusCode: 409, message: 'errors.invalidStateTransition' })
       }
     }

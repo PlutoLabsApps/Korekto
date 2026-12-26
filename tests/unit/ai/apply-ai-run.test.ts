@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { eq } from 'drizzle-orm'
 import applyAiRunHandler from '../../../server/api/submissions/[submissionId]/apply-ai-run.post'
-import { evaluationHistory, submissionEvaluations, submissions } from '../../../server/db/schema'
+import { evaluationHistory, submissionEvaluations } from '../../../server/db/schema'
 import { closeDb, useDb } from '../../../server/utils/db'
 import {
   callJson,
@@ -100,7 +100,6 @@ beforeAll(async () => {
   criteria = await seedAiCriteria(fixture.assignment.id)
 })
 afterAll(async () => {
-  await useDb().delete(submissions).where(eq(submissions.assignmentId, fixture.assignment.id))
   await cleanupSubmissionFixture(fixture)
   await closeDb()
 })

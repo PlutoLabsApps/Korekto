@@ -106,7 +106,6 @@ beforeAll(async () => {
   criteria = await seedAiCriteria(fixture.assignment.id)
 })
 afterAll(async () => {
-  await useDb().delete(submissions).where(eq(submissions.assignmentId, fixture.assignment.id))
   await cleanupSubmissionFixture(fixture)
   await closeDb()
 })
@@ -291,6 +290,106 @@ describe('PUT /api/submissions/:submissionId/evaluation', () => {
     )
     expect(unknown.status).toBe(400)
     expect(unknown.body.data.fieldErrors['criteria.0']).toEqual(['validation.aiUnknownCriterion'])
+  })
+
+  it('preserves previously stored uncertainResolved when omitted', async () => {
+    asTeacher()
+    const seeded = await seedAiSubmission({
+      assignmentId: fixture.assignment.id,
+      uploadedById: fixture.teacher.id,
+      status: 'needs_review',
+      criteria,
+      storage: storageStub,
+    })
+
+    const first = await saveEvaluation(
+      seeded.submissionId,
+      evaluationBody({
+        criteria: [
+          {
+            criterionId: criteria.first.id,
+            points: 4,
+            feedback: 'Uncertain.',
+            uncertainResolved: false,
+          },
+          {
+            criterionId: criteria.second.id,
+            points: 3,
+            feedback: 'Chybí zkouška.',
+            uncertainResolved: true,
+          },
+        ],
+      }),
+    )
+    expect(first.status).toBe(200)
+
+    const second = await saveEvaluation(
+      seeded.submissionId,
+      evaluationBody({
+        criteria: [
+          {
+            criterionId: criteria.first.id,
+            points: 2,
+            feedback: 'Opraveno.',
+          },
+          {
+            criterionId: criteria.second.id,
+            points: 2,
+            feedback: 'Opraveno.',
+          },
+        ],
+      }),
+    )
+    expect(second.status).toBe(200)
+    const firstCriterion = second.body.evaluation.criteria.find(
+      (criterion: { criterionId: string }) => criterion.criterionId === criteria.first.id,
+    )
+    expect(firstCriterion.uncertainResolved).toBe(false)
+    const secondCriterion = second.body.evaluation.criteria.find(
+      (criterion: { criterionId: string }) => criterion.criterionId === criteria.second.id,
+    )
+    expect(secondCriterion.uncertainResolved).toBe(true)
+
+    const third = await saveEvaluation(
+      seeded.submissionId,
+      evaluationBody({
+        criteria: [
+          {
+            criterionId: criteria.first.id,
+            points: 2,
+            feedback: 'Opraveno.',
+            uncertainResolved: true,
+          },
+          {
+            criterionId: criteria.second.id,
+            points: 2,
+            feedback: 'Opraveno.',
+            uncertainResolved: true,
+          },
+        ],
+      }),
+    )
+    expect(third.status).toBe(200)
+    const resolved = third.body.evaluation.criteria.find(
+      (criterion: { criterionId: string }) => criterion.criterionId === criteria.first.id,
+    )
+    expect(resolved.uncertainResolved).toBe(true)
+  })
+
+  it('evaluation history blocks hard deletion of the submission', async () => {
+    asTeacher()
+    const seeded = await seedAiSubmission({
+      assignmentId: fixture.assignment.id,
+      uploadedById: fixture.teacher.id,
+      status: 'needs_review',
+      criteria,
+      storage: storageStub,
+    })
+    expect((await saveEvaluation(seeded.submissionId, evaluationBody())).status).toBe(200)
+
+    await expect(
+      useDb().delete(submissions).where(eq(submissions.id, seeded.submissionId)),
+    ).rejects.toThrow()
   })
 
   it('enforces the teacher role matrix', async () => {

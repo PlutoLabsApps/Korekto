@@ -496,7 +496,7 @@ export const evaluationHistory = pgTable(
     id: uuid().primaryKey().defaultRandom(),
     submissionId: uuid()
       .notNull()
-      .references(() => submissions.id, { onDelete: 'cascade' }),
+      .references(() => submissions.id, { onDelete: 'restrict' }),
     actorId: uuid().references(() => users.id, { onDelete: 'set null' }),
     action: varchar({ length: 64 }).notNull(),
     fromStatus: submissionStatus(),

@@ -5,6 +5,11 @@ import {
   assignments,
   classes,
   classMembers,
+  aiCriterionSuggestions,
+  aiGradingRuns,
+  evaluationHistory,
+  publishedEvaluations,
+  submissionEvaluations,
   submissions,
   users,
   type Assignment,
@@ -337,11 +342,46 @@ export async function seedSubmissionFixture(): Promise<SubmissionFixture> {
   }
 }
 
+async function purgeEvaluationHistoryForAssignments(assignmentIds: string[]): Promise<void> {
+  if (assignmentIds.length === 0) return
+  const db = useDb()
+  const targets = await db.query.submissions.findMany({
+    where: inArray(submissions.assignmentId, assignmentIds),
+    columns: { id: true },
+  })
+  if (targets.length === 0) return
+  const targetIds = targets.map((target) => target.id)
+  // Order matters: history (RESTRICT), published snapshots and working
+  // evaluations must go before the submissions/criteria they reference.
+  await db.delete(evaluationHistory).where(inArray(evaluationHistory.submissionId, targetIds))
+  await db.delete(publishedEvaluations).where(inArray(publishedEvaluations.submissionId, targetIds))
+  await db
+    .delete(submissionEvaluations)
+    .where(inArray(submissionEvaluations.submissionId, targetIds))
+  await db.delete(aiCriterionSuggestions).where(
+    inArray(
+      aiCriterionSuggestions.runId,
+      (
+        await db.query.aiGradingRuns.findMany({
+          where: inArray(aiGradingRuns.submissionId, targetIds),
+          columns: { id: true },
+        })
+      ).map((row) => row.id),
+    ),
+  )
+  await db.delete(aiGradingRuns).where(inArray(aiGradingRuns.submissionId, targetIds))
+}
+
 export async function cleanupSubmissionFixture(
   fixture: SubmissionFixture | undefined,
 ): Promise<void> {
   if (!fixture) return
   const db = useDb()
+  const fixtureAssignments = await db.query.assignments.findMany({
+    where: inArray(assignments.classId, [fixture.classRow.id, fixture.archivedClassRow.id]),
+    columns: { id: true },
+  })
+  await purgeEvaluationHistoryForAssignments(fixtureAssignments.map((row) => row.id))
   await db
     .delete(classes)
     .where(inArray(classes.id, [fixture.classRow.id, fixture.archivedClassRow.id]))
@@ -359,5 +399,6 @@ export async function cleanupSubmissionFixture(
 }
 
 export async function clearAssignmentSubmissions(assignmentId: string): Promise<void> {
+  await purgeEvaluationHistoryForAssignments([assignmentId])
   await useDb().delete(submissions).where(eq(submissions.assignmentId, assignmentId))
 }

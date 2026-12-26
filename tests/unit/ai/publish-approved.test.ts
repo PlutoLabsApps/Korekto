@@ -3,7 +3,12 @@ import { eq } from 'drizzle-orm'
 import evaluationHandler from '../../../server/api/submissions/[submissionId]/evaluation.put'
 import approveHandler from '../../../server/api/submissions/[submissionId]/approve.post'
 import publishApprovedHandler from '../../../server/api/assignments/[assignmentId]/publish-approved.post'
-import { publishedEvaluations, submissions } from '../../../server/db/schema'
+import {
+  publishedEvaluations,
+  submissionCriterionEvaluations,
+  submissionEvaluations,
+  submissions,
+} from '../../../server/db/schema'
 import { closeDb, useDb } from '../../../server/utils/db'
 import {
   callJson,
@@ -128,7 +133,6 @@ beforeAll(async () => {
   criteria = await seedAiCriteria(fixture.assignment.id)
 })
 afterAll(async () => {
-  await useDb().delete(submissions).where(eq(submissions.assignmentId, fixture.assignment.id))
   await cleanupSubmissionFixture(fixture)
   await closeDb()
 })
@@ -182,6 +186,52 @@ describe('POST /api/assignments/:assignmentId/publish-approved', () => {
     expect(response.body.message).toBe('errors.invalidStateTransition')
 
     for (const seeded of [legitimate, withoutEvaluation]) {
+      const row = await useDb().query.submissions.findFirst({
+        where: eq(submissions.id, seeded.submissionId),
+      })
+      expect(row?.status).toBe('approved')
+      expect(row?.publicationVersion).toBe(0)
+      const snapshots = await useDb()
+        .select()
+        .from(publishedEvaluations)
+        .where(eq(publishedEvaluations.submissionId, seeded.submissionId))
+      expect(snapshots).toHaveLength(0)
+    }
+  })
+
+  it('aborts the whole request when a candidate has an incomplete evaluation', async () => {
+    asTeacher()
+    const legitimate = await approveWithEvaluation()
+    const incomplete = await seedAiSubmission({
+      assignmentId: fixture.assignment.id,
+      uploadedById: fixture.teacher.id,
+      status: 'approved',
+      criteria,
+      storage: storageStub,
+    })
+    const [evaluation] = await useDb()
+      .insert(submissionEvaluations)
+      .values({
+        submissionId: incomplete.submissionId,
+        recognizedText: 'seeded',
+        overallFeedback: 'seeded',
+        totalPoints: 4,
+        reviewedById: fixture.teacher.id,
+        reviewedAt: new Date(),
+      })
+      .returning()
+    await useDb().insert(submissionCriterionEvaluations).values({
+      evaluationId: evaluation!.id,
+      criterionId: criteria.first.id,
+      points: 4,
+      feedback: 'seeded',
+    })
+
+    const response = await publishApproved()
+    expect(response.status).toBe(409)
+    expect(response.body.message).toBe('errors.invalidStateTransition')
+
+    for (const seeded of [legitimate, incomplete]) {
       const row = await useDb().query.submissions.findFirst({
         where: eq(submissions.id, seeded.submissionId),
       })

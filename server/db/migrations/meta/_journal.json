@@ -120,6 +120,13 @@
       "when": 1798284313811,
       "tag": "0016_fuzzy_bishop",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798286682731,
+      "tag": "0017_soft_northstar",
+      "breakpoints": true
     }
   ]
 }

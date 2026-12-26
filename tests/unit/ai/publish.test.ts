@@ -7,6 +7,8 @@ import reopenHandler from '../../../server/api/submissions/[submissionId]/reopen
 import {
   publishedCriterionEvaluations,
   publishedEvaluations,
+  submissionCriterionEvaluations,
+  submissionEvaluations,
   submissions,
 } from '../../../server/db/schema'
 import { closeDb, useDb } from '../../../server/utils/db'
@@ -127,7 +129,6 @@ beforeAll(async () => {
   criteria = await seedAiCriteria(fixture.assignment.id)
 })
 afterAll(async () => {
-  await useDb().delete(submissions).where(eq(submissions.assignmentId, fixture.assignment.id))
   await cleanupSubmissionFixture(fixture)
   await closeDb()
 })
@@ -193,6 +194,49 @@ describe('POST /api/submissions/:submissionId/publish', () => {
     })
     expect(row?.status).toBe('approved')
     expect(row?.publicationVersion).toBe(0)
+  })
+
+  it('refuses approved submissions with an incomplete evaluation', async () => {
+    asTeacher()
+    const seeded = await seedAiSubmission({
+      assignmentId: fixture.assignment.id,
+      uploadedById: fixture.teacher.id,
+      status: 'approved',
+      criteria,
+      storage: storageStub,
+    })
+    const [evaluation] = await useDb()
+      .insert(submissionEvaluations)
+      .values({
+        submissionId: seeded.submissionId,
+        recognizedText: 'seeded',
+        overallFeedback: 'seeded',
+        totalPoints: 4,
+        reviewedById: fixture.teacher.id,
+        reviewedAt: new Date(),
+      })
+      .returning()
+    await useDb().insert(submissionCriterionEvaluations).values({
+      evaluationId: evaluation!.id,
+      criterionId: criteria.first.id,
+      points: 4,
+      feedback: 'seeded',
+    })
+
+    const response = await publish(seeded.submissionId)
+    expect(response.status).toBe(409)
+    expect(response.body.message).toBe('errors.invalidStateTransition')
+
+    const row = await useDb().query.submissions.findFirst({
+      where: eq(submissions.id, seeded.submissionId),
+    })
+    expect(row?.status).toBe('approved')
+    expect(row?.publicationVersion).toBe(0)
+    const snapshots = await useDb()
+      .select()
+      .from(publishedEvaluations)
+      .where(eq(publishedEvaluations.submissionId, seeded.submissionId))
+    expect(snapshots).toHaveLength(0)
   })
 
   it('refuses needs_review, uploaded and already published submissions', async () => {
