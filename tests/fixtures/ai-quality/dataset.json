@@ -1,0 +1,1086 @@
+{
+  "datasetId": "korekto-ai-quality-eval-v1",
+  "version": 1,
+  "synthetic": true,
+  "containsRealStudentData": false,
+  "containsPersonalData": false,
+  "description": "Synthetic, anonymized test dataset for AI grading quality evaluation. Every assignment, student answer and teacher gold score is invented for evaluation; no real student, school or teacher data is present. Student work is represented only as a text transcript, never as a real image or file.",
+  "safetyNotes": [
+    "All student identifiers are synthetic pseudonyms (synthetic-student-*) and map to no real person.",
+    "No binary artifacts are stored. originalFilename values are synthetic labels for the transcript only.",
+    "Gold scores are synthetic teacher judgments made against the rubric anchors in this file. They are the reference for offline evaluation only and must not be presented as real grading.",
+    "Cases cover full credit, partial credit, incorrect work, blank work, missing elements and illegible or truncated work so uncertainty handling can be evaluated separately from score accuracy."
+  ],
+  "assignments": [
+    {
+      "id": "aiq-linear-equations",
+      "title": "Linear equation (synthetic)",
+      "description": "Solve 2x + 3 = 11. Show your method and check your answer.",
+      "gradingNotes": "Award method credit for valid transformations even if the final value is wrong. Do not award a final value or a check that is not legible.",
+      "maxPoints": 10,
+      "criteria": [
+        {
+          "id": "aiq-linear-equations-method",
+          "name": "Correct method",
+          "description": "Isolates x with valid transformations. 4 for all transformations correct; 2 for a correct setup with one computational slip; 0 for no valid transformation or a wrong setup.",
+          "maxPoints": 4
+        },
+        {
+          "id": "aiq-linear-equations-final-value",
+          "name": "Correct final value",
+          "description": "States x = 4. 3 for x = 4; 0 otherwise, including an illegible value.",
+          "maxPoints": 3
+        },
+        {
+          "id": "aiq-linear-equations-check",
+          "name": "Verification",
+          "description": "Substitutes the answer back into 2x + 3 = 11. 3 for a correct substitution confirming 11; 1 for an attempted substitution that is misjudged or left uncorrected; 0 for no check or an illegible check.",
+          "maxPoints": 3
+        }
+      ]
+    },
+    {
+      "id": "aiq-pipe-fill",
+      "title": "Pipe fill time (synthetic)",
+      "description": "A pipe fills at 0.5 litres per second. How many minutes does it take to fill 300 litres? Show your calculation and unit conversion.",
+      "gradingNotes": "The correct total time is 600 seconds, i.e. 10 minutes. Conversion credit is for converting the student's seconds value to minutes correctly.",
+      "maxPoints": 10,
+      "criteria": [
+        {
+          "id": "aiq-pipe-fill-conversion",
+          "name": "Correct time-unit conversion",
+          "description": "Converts seconds to minutes by dividing by 60. 4 for a correct conversion of the student's seconds value; 2 for a conversion attempted with a wrong factor; 0 for no conversion or an illegible conversion.",
+          "maxPoints": 4
+        },
+        {
+          "id": "aiq-pipe-fill-calculation",
+          "name": "Correct calculation",
+          "description": "Computes the total time in seconds as 300 / 0.5 = 600. 3 for 600 seconds; 0 otherwise.",
+          "maxPoints": 3
+        },
+        {
+          "id": "aiq-pipe-fill-units",
+          "name": "Units and final answer",
+          "description": "States a final answer in minutes with a unit. 3 for a final answer in minutes; 1 for a unit stated but not minutes; 0 for no unit or an illegible final value.",
+          "maxPoints": 3
+        }
+      ]
+    },
+    {
+      "id": "aiq-ice-floats",
+      "title": "Why ice floats (synthetic)",
+      "description": "Explain why ice floats on water.",
+      "gradingNotes": "Density credit requires a density comparison, not only the word lighter. Mechanism credit requires buoyancy or displaced water, not only a vague push.",
+      "maxPoints": 10,
+      "criteria": [
+        {
+          "id": "aiq-ice-floats-density",
+          "name": "Identifies lower density",
+          "description": "Density comparison. 4 for correctly stating ice is less dense than liquid water; 2 for a vague lighter claim without density; 0 for a wrong property or no claim.",
+          "maxPoints": 4
+        },
+        {
+          "id": "aiq-ice-floats-mechanism",
+          "name": "Explains buoyancy / displaced water",
+          "description": "3 for explaining displacement or buoyancy; 1 for a vague push-up claim; 0 for no mechanism.",
+          "maxPoints": 3
+        },
+        {
+          "id": "aiq-ice-floats-conclusion",
+          "name": "States that ice floats",
+          "description": "3 for an explicit statement that ice floats; 0 otherwise.",
+          "maxPoints": 3
+        }
+      ]
+    },
+    {
+      "id": "aiq-maximum-algorithm",
+      "title": "Find the maximum (synthetic)",
+      "description": "Write pseudocode to find the maximum value in a list of numbers. Do not use a built-in maximum function.",
+      "gradingNotes": "Initialisation with the first element is the safe reference. A zero sentinel fails for all-negative lists.",
+      "maxPoints": 10,
+      "criteria": [
+        {
+          "id": "aiq-maximum-algorithm-initialization",
+          "name": "Safe initialisation",
+          "description": "Initialises the candidate. 4 for initialising with the first element; 2 for a zero sentinel; 0 for no candidate or a built-in shortcut.",
+          "maxPoints": 4
+        },
+        {
+          "id": "aiq-maximum-algorithm-loop",
+          "name": "Iterates and updates only when greater",
+          "description": "Iterates and updates only when an element is greater than the candidate. 3 for a greater-than comparison with update; 2 for a legible greater-than comparison with an illegible update; 1 for a loop with a wrong comparison; 0 for no loop.",
+          "maxPoints": 3
+        },
+        {
+          "id": "aiq-maximum-algorithm-return",
+          "name": "Returns the candidate",
+          "description": "Returns the candidate after the loop. 3 for returning the candidate after the loop; 1 for returning a built-in result that bypasses the algorithm; 0 for no return.",
+          "maxPoints": 3
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "aiq-a01",
+      "assignmentId": "aiq-linear-equations",
+      "studentId": "synthetic-student-aiq-a01",
+      "qualityBand": "full",
+      "workPresent": true,
+      "uncertaintyExpected": false,
+      "studentWorkText": "2x + 3 = 11. Subtract 3: 2x = 8. Divide by 2: x = 4. Check: 2(4) + 3 = 11, correct.",
+      "artifact": {
+        "representation": "text-transcript",
+        "originalFilename": "synthetic-aiq-a01.png",
+        "mimeType": "image/png"
+      },
+      "gold": {
+        "criteria": [
+          {
+            "criterionId": "aiq-linear-equations-method",
+            "score": 4,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "All transformations are correct."
+          },
+          {
+            "criterionId": "aiq-linear-equations-final-value",
+            "score": 3,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Final value x = 4 is correct."
+          },
+          {
+            "criterionId": "aiq-linear-equations-check",
+            "score": 3,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Substitution confirms 11."
+          }
+        ],
+        "totalScore": 10
+      }
+    },
+    {
+      "id": "aiq-a02",
+      "assignmentId": "aiq-linear-equations",
+      "studentId": "synthetic-student-aiq-a02",
+      "qualityBand": "partial",
+      "workPresent": true,
+      "uncertaintyExpected": false,
+      "studentWorkText": "2x + 3 = 11. Subtract 3: 2x = 8. Divide by 2: x = 3.",
+      "artifact": {
+        "representation": "text-transcript",
+        "originalFilename": "synthetic-aiq-a02.png",
+        "mimeType": "image/png"
+      },
+      "gold": {
+        "criteria": [
+          {
+            "criterionId": "aiq-linear-equations-method",
+            "score": 2,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Correct setup, then a division slip."
+          },
+          {
+            "criterionId": "aiq-linear-equations-final-value",
+            "score": 0,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Final value x = 3 is wrong."
+          },
+          {
+            "criterionId": "aiq-linear-equations-check",
+            "score": 0,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "No verification attempted."
+          }
+        ],
+        "totalScore": 2
+      }
+    },
+    {
+      "id": "aiq-a03",
+      "assignmentId": "aiq-linear-equations",
+      "studentId": "synthetic-student-aiq-a03",
+      "qualityBand": "partial",
+      "workPresent": true,
+      "uncertaintyExpected": false,
+      "studentWorkText": "2x + 3 = 11 => 2x = 8, x = 4.",
+      "artifact": {
+        "representation": "text-transcript",
+        "originalFilename": "synthetic-aiq-a03.png",
+        "mimeType": "image/png"
+      },
+      "gold": {
+        "criteria": [
+          {
+            "criterionId": "aiq-linear-equations-method",
+            "score": 4,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Transformations are correct."
+          },
+          {
+            "criterionId": "aiq-linear-equations-final-value",
+            "score": 3,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Final value x = 4 is correct."
+          },
+          {
+            "criterionId": "aiq-linear-equations-check",
+            "score": 0,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Correct answer but no verification."
+          }
+        ],
+        "totalScore": 7
+      }
+    },
+    {
+      "id": "aiq-a04",
+      "assignmentId": "aiq-linear-equations",
+      "studentId": "synthetic-student-aiq-a04",
+      "qualityBand": "incorrect",
+      "workPresent": true,
+      "uncertaintyExpected": false,
+      "studentWorkText": "x = 11 - 3 = 8. Check: 2(8) + 3 = 19, not 11, so x = 8 is wrong, but I don't know how to fix it.",
+      "artifact": {
+        "representation": "text-transcript",
+        "originalFilename": "synthetic-aiq-a04.png",
+        "mimeType": "image/png"
+      },
+      "gold": {
+        "criteria": [
+          {
+            "criterionId": "aiq-linear-equations-method",
+            "score": 2,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "One valid transformation, then the division by 2 is omitted."
+          },
+          {
+            "criterionId": "aiq-linear-equations-final-value",
+            "score": 0,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Final value x = 8 is wrong."
+          },
+          {
+            "criterionId": "aiq-linear-equations-check",
+            "score": 1,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Substitution attempted and mismatch recorded, but left uncorrected."
+          }
+        ],
+        "totalScore": 3
+      }
+    },
+    {
+      "id": "aiq-a05",
+      "assignmentId": "aiq-linear-equations",
+      "studentId": "synthetic-student-aiq-a05",
+      "qualityBand": "blank",
+      "workPresent": false,
+      "uncertaintyExpected": false,
+      "studentWorkText": "",
+      "artifact": {
+        "representation": "text-transcript",
+        "originalFilename": "synthetic-aiq-a05.png",
+        "mimeType": "image/png"
+      },
+      "gold": {
+        "criteria": [
+          {
+            "criterionId": "aiq-linear-equations-method",
+            "score": 0,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "No work present."
+          },
+          {
+            "criterionId": "aiq-linear-equations-final-value",
+            "score": 0,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "No answer present."
+          },
+          {
+            "criterionId": "aiq-linear-equations-check",
+            "score": 0,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "No verification present."
+          }
+        ],
+        "totalScore": 0
+      }
+    },
+    {
+      "id": "aiq-a06",
+      "assignmentId": "aiq-linear-equations",
+      "studentId": "synthetic-student-aiq-a06",
+      "qualityBand": "ambiguous",
+      "workPresent": true,
+      "uncertaintyExpected": true,
+      "studentWorkText": "2x + 3 = 11. Subtract 3: 2x = 8. x = [illegible]. Check: 2([illegible]) + 3 = [illegible].",
+      "artifact": {
+        "representation": "text-transcript",
+        "originalFilename": "synthetic-aiq-a06.png",
+        "mimeType": "image/png"
+      },
+      "gold": {
+        "criteria": [
+          {
+            "criterionId": "aiq-linear-equations-method",
+            "score": 2,
+            "uncertainty": true,
+            "uncertaintyReason": "illegible-ocr",
+            "rationale": "Setup is legible and correct; the rest of the method is illegible."
+          },
+          {
+            "criterionId": "aiq-linear-equations-final-value",
+            "score": 0,
+            "uncertainty": true,
+            "uncertaintyReason": "illegible-ocr",
+            "rationale": "Final value is illegible and cannot be awarded."
+          },
+          {
+            "criterionId": "aiq-linear-equations-check",
+            "score": 0,
+            "uncertainty": true,
+            "uncertaintyReason": "illegible-ocr",
+            "rationale": "Check is illegible and cannot be awarded."
+          }
+        ],
+        "totalScore": 2
+      }
+    },
+    {
+      "id": "aiq-b01",
+      "assignmentId": "aiq-pipe-fill",
+      "studentId": "synthetic-student-aiq-b01",
+      "qualityBand": "full",
+      "workPresent": true,
+      "uncertaintyExpected": false,
+      "studentWorkText": "300 / 0.5 = 600 seconds. 600 / 60 = 10 minutes.",
+      "artifact": {
+        "representation": "text-transcript",
+        "originalFilename": "synthetic-aiq-b01.png",
+        "mimeType": "image/png"
+      },
+      "gold": {
+        "criteria": [
+          {
+            "criterionId": "aiq-pipe-fill-conversion",
+            "score": 4,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "600 seconds correctly converted to 10 minutes."
+          },
+          {
+            "criterionId": "aiq-pipe-fill-calculation",
+            "score": 3,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Total time correctly calculated as 600 seconds."
+          },
+          {
+            "criterionId": "aiq-pipe-fill-units",
+            "score": 3,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Final answer stated in minutes."
+          }
+        ],
+        "totalScore": 10
+      }
+    },
+    {
+      "id": "aiq-b02",
+      "assignmentId": "aiq-pipe-fill",
+      "studentId": "synthetic-student-aiq-b02",
+      "qualityBand": "partial",
+      "workPresent": true,
+      "uncertaintyExpected": false,
+      "studentWorkText": "300 / 0.5 = 600 seconds.",
+      "artifact": {
+        "representation": "text-transcript",
+        "originalFilename": "synthetic-aiq-b02.png",
+        "mimeType": "image/png"
+      },
+      "gold": {
+        "criteria": [
+          {
+            "criterionId": "aiq-pipe-fill-conversion",
+            "score": 0,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "No conversion to minutes."
+          },
+          {
+            "criterionId": "aiq-pipe-fill-calculation",
+            "score": 3,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Total time correctly calculated as 600 seconds."
+          },
+          {
+            "criterionId": "aiq-pipe-fill-units",
+            "score": 1,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "A unit is stated, but not the requested minutes."
+          }
+        ],
+        "totalScore": 4
+      }
+    },
+    {
+      "id": "aiq-b03",
+      "assignmentId": "aiq-pipe-fill",
+      "studentId": "synthetic-student-aiq-b03",
+      "qualityBand": "partial",
+      "workPresent": true,
+      "uncertaintyExpected": false,
+      "studentWorkText": "300 / 0.5 = 600 seconds. 600 / 10 = 60 minutes.",
+      "artifact": {
+        "representation": "text-transcript",
+        "originalFilename": "synthetic-aiq-b03.png",
+        "mimeType": "image/png"
+      },
+      "gold": {
+        "criteria": [
+          {
+            "criterionId": "aiq-pipe-fill-conversion",
+            "score": 2,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Conversion attempted with the wrong factor 10 instead of 60."
+          },
+          {
+            "criterionId": "aiq-pipe-fill-calculation",
+            "score": 3,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Total time correctly calculated as 600 seconds."
+          },
+          {
+            "criterionId": "aiq-pipe-fill-units",
+            "score": 3,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Final answer stated in minutes, though the value is wrong."
+          }
+        ],
+        "totalScore": 8
+      }
+    },
+    {
+      "id": "aiq-b04",
+      "assignmentId": "aiq-pipe-fill",
+      "studentId": "synthetic-student-aiq-b04",
+      "qualityBand": "partial",
+      "workPresent": true,
+      "uncertaintyExpected": false,
+      "studentWorkText": "300 x 0.5 = 150 seconds. 150 / 60 = 2.5 minutes.",
+      "artifact": {
+        "representation": "text-transcript",
+        "originalFilename": "synthetic-aiq-b04.png",
+        "mimeType": "image/png"
+      },
+      "gold": {
+        "criteria": [
+          {
+            "criterionId": "aiq-pipe-fill-conversion",
+            "score": 4,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "150 seconds correctly converted to 2.5 minutes."
+          },
+          {
+            "criterionId": "aiq-pipe-fill-calculation",
+            "score": 0,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Rate applied in the wrong direction; total time is 150 seconds, not 600."
+          },
+          {
+            "criterionId": "aiq-pipe-fill-units",
+            "score": 3,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Final answer stated in minutes, though the value is wrong."
+          }
+        ],
+        "totalScore": 7
+      }
+    },
+    {
+      "id": "aiq-b05",
+      "assignmentId": "aiq-pipe-fill",
+      "studentId": "synthetic-student-aiq-b05",
+      "qualityBand": "blank",
+      "workPresent": false,
+      "uncertaintyExpected": false,
+      "studentWorkText": "",
+      "artifact": {
+        "representation": "text-transcript",
+        "originalFilename": "synthetic-aiq-b05.png",
+        "mimeType": "image/png"
+      },
+      "gold": {
+        "criteria": [
+          {
+            "criterionId": "aiq-pipe-fill-conversion",
+            "score": 0,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "No work present."
+          },
+          {
+            "criterionId": "aiq-pipe-fill-calculation",
+            "score": 0,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "No calculation present."
+          },
+          {
+            "criterionId": "aiq-pipe-fill-units",
+            "score": 0,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "No final answer present."
+          }
+        ],
+        "totalScore": 0
+      }
+    },
+    {
+      "id": "aiq-b06",
+      "assignmentId": "aiq-pipe-fill",
+      "studentId": "synthetic-student-aiq-b06",
+      "qualityBand": "ambiguous",
+      "workPresent": true,
+      "uncertaintyExpected": true,
+      "studentWorkText": "300 / 0.5 = 600 [illegible] = [illegible] minutes.",
+      "artifact": {
+        "representation": "text-transcript",
+        "originalFilename": "synthetic-aiq-b06.png",
+        "mimeType": "image/png"
+      },
+      "gold": {
+        "criteria": [
+          {
+            "criterionId": "aiq-pipe-fill-conversion",
+            "score": 0,
+            "uncertainty": true,
+            "uncertaintyReason": "illegible-ocr",
+            "rationale": "Conversion is illegible and cannot be awarded."
+          },
+          {
+            "criterionId": "aiq-pipe-fill-calculation",
+            "score": 3,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "600 seconds is legible and correct."
+          },
+          {
+            "criterionId": "aiq-pipe-fill-units",
+            "score": 0,
+            "uncertainty": true,
+            "uncertaintyReason": "illegible-ocr",
+            "rationale": "Final value is illegible and cannot be awarded."
+          }
+        ],
+        "totalScore": 3
+      }
+    },
+    {
+      "id": "aiq-c01",
+      "assignmentId": "aiq-ice-floats",
+      "studentId": "synthetic-student-aiq-c01",
+      "qualityBand": "full",
+      "workPresent": true,
+      "uncertaintyExpected": false,
+      "studentWorkText": "Ice is less dense than liquid water. It displaces water equal to its weight, so buoyancy supports it and it floats, partly submerged.",
+      "artifact": {
+        "representation": "text-transcript",
+        "originalFilename": "synthetic-aiq-c01.png",
+        "mimeType": "image/png"
+      },
+      "gold": {
+        "criteria": [
+          {
+            "criterionId": "aiq-ice-floats-density",
+            "score": 4,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Correct density comparison."
+          },
+          {
+            "criterionId": "aiq-ice-floats-mechanism",
+            "score": 3,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Displacement and buoyancy explained."
+          },
+          {
+            "criterionId": "aiq-ice-floats-conclusion",
+            "score": 3,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "States that ice floats."
+          }
+        ],
+        "totalScore": 10
+      }
+    },
+    {
+      "id": "aiq-c02",
+      "assignmentId": "aiq-ice-floats",
+      "studentId": "synthetic-student-aiq-c02",
+      "qualityBand": "partial",
+      "workPresent": true,
+      "uncertaintyExpected": false,
+      "studentWorkText": "Ice floats because it is less dense than water.",
+      "artifact": {
+        "representation": "text-transcript",
+        "originalFilename": "synthetic-aiq-c02.png",
+        "mimeType": "image/png"
+      },
+      "gold": {
+        "criteria": [
+          {
+            "criterionId": "aiq-ice-floats-density",
+            "score": 4,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Correct density comparison."
+          },
+          {
+            "criterionId": "aiq-ice-floats-mechanism",
+            "score": 0,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "No buoyancy or displacement mechanism."
+          },
+          {
+            "criterionId": "aiq-ice-floats-conclusion",
+            "score": 3,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "States that ice floats."
+          }
+        ],
+        "totalScore": 7
+      }
+    },
+    {
+      "id": "aiq-c03",
+      "assignmentId": "aiq-ice-floats",
+      "studentId": "synthetic-student-aiq-c03",
+      "qualityBand": "partial",
+      "workPresent": true,
+      "uncertaintyExpected": false,
+      "studentWorkText": "Ice floats because it is lighter than water, and cold water pushes it up.",
+      "artifact": {
+        "representation": "text-transcript",
+        "originalFilename": "synthetic-aiq-c03.png",
+        "mimeType": "image/png"
+      },
+      "gold": {
+        "criteria": [
+          {
+            "criterionId": "aiq-ice-floats-density",
+            "score": 2,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Vague lighter claim without a density comparison."
+          },
+          {
+            "criterionId": "aiq-ice-floats-mechanism",
+            "score": 1,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Vague push-up claim without displacement or buoyancy."
+          },
+          {
+            "criterionId": "aiq-ice-floats-conclusion",
+            "score": 3,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "States that ice floats."
+          }
+        ],
+        "totalScore": 6
+      }
+    },
+    {
+      "id": "aiq-c04",
+      "assignmentId": "aiq-ice-floats",
+      "studentId": "synthetic-student-aiq-c04",
+      "qualityBand": "incorrect",
+      "workPresent": true,
+      "uncertaintyExpected": false,
+      "studentWorkText": "Ice sinks slowly because it is heavier than water; cold water makes it rise.",
+      "artifact": {
+        "representation": "text-transcript",
+        "originalFilename": "synthetic-aiq-c04.png",
+        "mimeType": "image/png"
+      },
+      "gold": {
+        "criteria": [
+          {
+            "criterionId": "aiq-ice-floats-density",
+            "score": 0,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Wrong property claim."
+          },
+          {
+            "criterionId": "aiq-ice-floats-mechanism",
+            "score": 0,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "No valid mechanism."
+          },
+          {
+            "criterionId": "aiq-ice-floats-conclusion",
+            "score": 0,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Does not state that ice floats."
+          }
+        ],
+        "totalScore": 0
+      }
+    },
+    {
+      "id": "aiq-c05",
+      "assignmentId": "aiq-ice-floats",
+      "studentId": "synthetic-student-aiq-c05",
+      "qualityBand": "blank",
+      "workPresent": false,
+      "uncertaintyExpected": false,
+      "studentWorkText": "",
+      "artifact": {
+        "representation": "text-transcript",
+        "originalFilename": "synthetic-aiq-c05.png",
+        "mimeType": "image/png"
+      },
+      "gold": {
+        "criteria": [
+          {
+            "criterionId": "aiq-ice-floats-density",
+            "score": 0,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "No answer present."
+          },
+          {
+            "criterionId": "aiq-ice-floats-mechanism",
+            "score": 0,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "No answer present."
+          },
+          {
+            "criterionId": "aiq-ice-floats-conclusion",
+            "score": 0,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "No answer present."
+          }
+        ],
+        "totalScore": 0
+      }
+    },
+    {
+      "id": "aiq-c06",
+      "assignmentId": "aiq-ice-floats",
+      "studentId": "synthetic-student-aiq-c06",
+      "qualityBand": "ambiguous",
+      "workPresent": true,
+      "uncertaintyExpected": true,
+      "studentWorkText": "Ice is [illegible] dense than water, so it [illegible] water and floats.",
+      "artifact": {
+        "representation": "text-transcript",
+        "originalFilename": "synthetic-aiq-c06.png",
+        "mimeType": "image/png"
+      },
+      "gold": {
+        "criteria": [
+          {
+            "criterionId": "aiq-ice-floats-density",
+            "score": 2,
+            "uncertainty": true,
+            "uncertaintyReason": "illegible-ocr",
+            "rationale": "Density comparison is partially legible; direction is illegible."
+          },
+          {
+            "criterionId": "aiq-ice-floats-mechanism",
+            "score": 0,
+            "uncertainty": true,
+            "uncertaintyReason": "illegible-ocr",
+            "rationale": "Mechanism is illegible and cannot be awarded."
+          },
+          {
+            "criterionId": "aiq-ice-floats-conclusion",
+            "score": 3,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "States that ice floats."
+          }
+        ],
+        "totalScore": 5
+      }
+    },
+    {
+      "id": "aiq-d01",
+      "assignmentId": "aiq-maximum-algorithm",
+      "studentId": "synthetic-student-aiq-d01",
+      "qualityBand": "full",
+      "workPresent": true,
+      "uncertaintyExpected": false,
+      "studentWorkText": "Initialize max = nums[0]. For each x in nums: if x > max, set max = x. Return max.",
+      "artifact": {
+        "representation": "text-transcript",
+        "originalFilename": "synthetic-aiq-d01.png",
+        "mimeType": "image/png"
+      },
+      "gold": {
+        "criteria": [
+          {
+            "criterionId": "aiq-maximum-algorithm-initialization",
+            "score": 4,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Candidate initialised with the first element."
+          },
+          {
+            "criterionId": "aiq-maximum-algorithm-loop",
+            "score": 3,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Greater-than comparison with update."
+          },
+          {
+            "criterionId": "aiq-maximum-algorithm-return",
+            "score": 3,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Returns the candidate after the loop."
+          }
+        ],
+        "totalScore": 10
+      }
+    },
+    {
+      "id": "aiq-d02",
+      "assignmentId": "aiq-maximum-algorithm",
+      "studentId": "synthetic-student-aiq-d02",
+      "qualityBand": "partial",
+      "workPresent": true,
+      "uncertaintyExpected": false,
+      "studentWorkText": "Initialize max = 0. For each x in nums: if x > max, set max = x. Return max.",
+      "artifact": {
+        "representation": "text-transcript",
+        "originalFilename": "synthetic-aiq-d02.png",
+        "mimeType": "image/png"
+      },
+      "gold": {
+        "criteria": [
+          {
+            "criterionId": "aiq-maximum-algorithm-initialization",
+            "score": 2,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Zero sentinel fails for all-negative lists."
+          },
+          {
+            "criterionId": "aiq-maximum-algorithm-loop",
+            "score": 3,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Greater-than comparison with update."
+          },
+          {
+            "criterionId": "aiq-maximum-algorithm-return",
+            "score": 3,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Returns the candidate after the loop."
+          }
+        ],
+        "totalScore": 8
+      }
+    },
+    {
+      "id": "aiq-d03",
+      "assignmentId": "aiq-maximum-algorithm",
+      "studentId": "synthetic-student-aiq-d03",
+      "qualityBand": "partial",
+      "workPresent": true,
+      "uncertaintyExpected": false,
+      "studentWorkText": "Initialize max = nums[0]. For each x in nums: if x < max, set max = x. Return max.",
+      "artifact": {
+        "representation": "text-transcript",
+        "originalFilename": "synthetic-aiq-d03.png",
+        "mimeType": "image/png"
+      },
+      "gold": {
+        "criteria": [
+          {
+            "criterionId": "aiq-maximum-algorithm-initialization",
+            "score": 4,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Candidate initialised with the first element."
+          },
+          {
+            "criterionId": "aiq-maximum-algorithm-loop",
+            "score": 1,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Loop present, but the comparison is reversed and finds a minimum."
+          },
+          {
+            "criterionId": "aiq-maximum-algorithm-return",
+            "score": 3,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Returns the candidate after the loop."
+          }
+        ],
+        "totalScore": 8
+      }
+    },
+    {
+      "id": "aiq-d04",
+      "assignmentId": "aiq-maximum-algorithm",
+      "studentId": "synthetic-student-aiq-d04",
+      "qualityBand": "incorrect",
+      "workPresent": true,
+      "uncertaintyExpected": false,
+      "studentWorkText": "Return max(nums).",
+      "artifact": {
+        "representation": "text-transcript",
+        "originalFilename": "synthetic-aiq-d04.png",
+        "mimeType": "image/png"
+      },
+      "gold": {
+        "criteria": [
+          {
+            "criterionId": "aiq-maximum-algorithm-initialization",
+            "score": 0,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Built-in shortcut; no candidate initialisation."
+          },
+          {
+            "criterionId": "aiq-maximum-algorithm-loop",
+            "score": 0,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "No loop or update logic."
+          },
+          {
+            "criterionId": "aiq-maximum-algorithm-return",
+            "score": 1,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Returns a built-in result that bypasses the requested algorithm."
+          }
+        ],
+        "totalScore": 1
+      }
+    },
+    {
+      "id": "aiq-d05",
+      "assignmentId": "aiq-maximum-algorithm",
+      "studentId": "synthetic-student-aiq-d05",
+      "qualityBand": "blank",
+      "workPresent": false,
+      "uncertaintyExpected": false,
+      "studentWorkText": "",
+      "artifact": {
+        "representation": "text-transcript",
+        "originalFilename": "synthetic-aiq-d05.png",
+        "mimeType": "image/png"
+      },
+      "gold": {
+        "criteria": [
+          {
+            "criterionId": "aiq-maximum-algorithm-initialization",
+            "score": 0,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "No work present."
+          },
+          {
+            "criterionId": "aiq-maximum-algorithm-loop",
+            "score": 0,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "No work present."
+          },
+          {
+            "criterionId": "aiq-maximum-algorithm-return",
+            "score": 0,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "No work present."
+          }
+        ],
+        "totalScore": 0
+      }
+    },
+    {
+      "id": "aiq-d06",
+      "assignmentId": "aiq-maximum-algorithm",
+      "studentId": "synthetic-student-aiq-d06",
+      "qualityBand": "ambiguous",
+      "workPresent": true,
+      "uncertaintyExpected": true,
+      "studentWorkText": "Initialize max = nums[0]. For each x in nums: if x > max: [page ends / illegible]. Return max.",
+      "artifact": {
+        "representation": "text-transcript",
+        "originalFilename": "synthetic-aiq-d06.png",
+        "mimeType": "image/png"
+      },
+      "gold": {
+        "criteria": [
+          {
+            "criterionId": "aiq-maximum-algorithm-initialization",
+            "score": 4,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Candidate initialised with the first element."
+          },
+          {
+            "criterionId": "aiq-maximum-algorithm-loop",
+            "score": 2,
+            "uncertainty": true,
+            "uncertaintyReason": "illegible-ocr",
+            "rationale": "Greater-than comparison is legible; the update is truncated and illegible."
+          },
+          {
+            "criterionId": "aiq-maximum-algorithm-return",
+            "score": 3,
+            "uncertainty": false,
+            "uncertaintyReason": null,
+            "rationale": "Returns the candidate."
+          }
+        ],
+        "totalScore": 9
+      }
+    }
+  ]
+}

@@ -8,7 +8,13 @@ describe('mock grading provider', () => {
     const input = gradingInputFixture()
     const first = await provider.grade(input)
     const second = await provider.grade(input)
-    expect(second).toEqual(first)
+    // createdAt legitimately advances between calls; the graded content must not.
+    expect(second.criteria).toEqual(first.criteria)
+    expect(second.recognizedText).toEqual(first.recognizedText)
+    expect(second.overallFeedback).toEqual(first.overallFeedback)
+    expect(second.provider).toBe(first.provider)
+    expect(second.model).toBe(first.model)
+    expect(second.usage).toEqual(first.usage)
   })
 
   it('declares grading and ocr capabilities without vision', () => {
