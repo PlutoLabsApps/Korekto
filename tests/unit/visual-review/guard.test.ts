@@ -38,4 +38,20 @@ describe('visual review guard', () => {
     expect(isVisualReviewEnabled()).toBe(true)
     expect(() => assertVisualReviewEnabled()).not.toThrow()
   })
+
+  it('stays disabled in production even with the flag and a bucket', () => {
+    runtimeConfig.visualReview.enabled = true
+    runtimeConfig.visualReview.bucket = 'ui-tests'
+    const previousNodeEnv = process.env.NODE_ENV
+    process.env.NODE_ENV = 'production'
+    try {
+      expect(isVisualReviewEnabled()).toBe(false)
+      expect(() => assertVisualReviewEnabled()).toThrowError(
+        expect.objectContaining({ statusCode: 404 }),
+      )
+    } finally {
+      if (previousNodeEnv === undefined) delete process.env.NODE_ENV
+      else process.env.NODE_ENV = previousNodeEnv
+    }
+  })
 })
