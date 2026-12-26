@@ -89,14 +89,17 @@ decoded buffers.
 
 ### Access control
 
-- Disabled by default. Enabled only by explicit operator opt-in:
-  `NUXT_VISUAL_REVIEW_ENABLED=true` and a configured `ui-tests` bucket
-  (`NUXT_VISUAL_REVIEW_BUCKET`). In production the feature stays off unless an
-  operator deliberately turns it on.
+- Disabled by default and never available in production: the guard refuses
+  when `NODE_ENV=production`, even if `NUXT_VISUAL_REVIEW_ENABLED=true` and a
+  `ui-tests` bucket (`NUXT_VISUAL_REVIEW_BUCKET`) are both supplied. Outside
+  production it is enabled only by explicit operator opt-in with both of those
+  set.
 - Every API endpoint additionally requires an authenticated teacher
-  (`requireRole(event, 'teacher')`).
-- The page is gated by the same checks; when disabled it renders a
-  disabled-state message and the API answers 404.
+  (`requireRole(event, 'teacher')`) and answers 404 while disabled.
+- The page is gated by a route middleware (`app/middleware/visual-review.ts`)
+  that probes the gated runs API and redirects to the dashboard when the
+  feature is unavailable; the page also renders a disabled-state message if a
+  later request is refused.
 - Screenshot bytes are served only through `GET /api/dev/visual-review/screenshots/:id/image`,
   which resolves the object key from the database record. Clients never see or
   supply raw bucket keys.
@@ -114,10 +117,10 @@ decoded buffers.
 
 ## Configuration
 
-| Variable                     | Default   | Meaning                                        |
-| ---------------------------- | --------- | ---------------------------------------------- |
-| `NUXT_VISUAL_REVIEW_ENABLED` | `false`   | Master switch. Leave off in production.        |
-| `NUXT_VISUAL_REVIEW_BUCKET`  | _(empty)_ | `ui-tests` bucket name. Required when enabled. |
+| Variable                     | Default   | Meaning                                                    |
+| ---------------------------- | --------- | ---------------------------------------------------------- |
+| `NUXT_VISUAL_REVIEW_ENABLED` | `false`   | Master switch. Default off; never effective in production. |
+| `NUXT_VISUAL_REVIEW_BUCKET`  | _(empty)_ | `ui-tests` bucket name. Required when enabled.             |
 
 Object-storage endpoint, region and credentials are reused from the main
 `NUXT_OBJECT_STORAGE_*` settings; only the bucket differs.
