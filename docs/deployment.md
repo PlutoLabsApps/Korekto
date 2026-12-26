@@ -6,7 +6,7 @@ Two stacks run on the same server: **production** from `main` on port `3000` and
 
 ## Architecture
 
-- GitHub Actions runs formatting, linting, type checking, tests, a production build, and a critical-vulnerability audit on pushes to `main` and `development`, and on pull requests. A deploy starts only after CI for that branch succeeds.
+- GitHub Actions runs formatting, linting, type checking, tests, a production build, and dependency vulnerability scanning (critical and non-allowlisted high findings fail; moderate and the allowlisted `tar` high warn only) plus SBOM generation on pushes to `main` and `development`, and on pull requests. See [security-scanning.md](security-scanning.md). A deploy starts only after CI for that branch succeeds.
 - Before building, the deploy checks that the stack's environment secret contains `POSTGRES_PASSWORD` and a `NUXT_APP_SECRET` of at least 32 characters, and stops otherwise.
 - The release job builds `linux/amd64` and `linux/arm64` images and pushes `ghcr.io/plutolabsapps/korekto:<full-commit-sha>`, plus the floating tag `latest` for production and `dev` for the development stack.
 - Production keeps its configuration in `/opt/korekto/.env` and runs `compose.yaml` with `compose.prod.yaml`. The development stack uses `/opt/korekto-dev/.env`, `compose.yaml`, `compose.prod.yaml`, and `compose.dev.yaml`.

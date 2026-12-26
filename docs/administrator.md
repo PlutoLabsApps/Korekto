@@ -419,7 +419,7 @@ request, using Node.js 22:
    container on `localhost:5432`
 7. `npm run test` (Vitest)
 8. `npm run build` (its postbuild step also prepares and asserts the OCR runtime bundle)
-9. `npm audit --audit-level=critical`
+9. Vulnerability scanning: `npm audit --audit-level=critical` (hard gate), a full `npm audit --json` report and a CycloneDX SBOM generated from `package-lock.json`, uploaded as the `sbom-and-audit` artifact (30 days), then a tiered policy gate — critical and non-allowlisted high findings fail, moderate findings and the allowlisted `tar` high warn only. See [security-scanning.md](security-scanning.md).
 10. Compose assertions: the production stack contains exactly the `app` and `db` services, the app
     publishes only container port 3000 on `127.0.0.1`, the production override adds no build
     section, and the database publishes no ports; the development stack is the isolated project
@@ -618,13 +618,14 @@ rule). Examples from the current code:
 
 ## 13. Further reading
 
-| Document                               | Contents                                                                                   |
-| -------------------------------------- | ------------------------------------------------------------------------------------------ |
-| [architecture.md](architecture.md)     | System design, stack constraints, submission state machine, AI provider pipeline           |
-| [data-model.md](data-model.md)         | PostgreSQL schema, constraints, ER diagram                                                 |
-| [api-contracts.md](api-contracts.md)   | Endpoint specifications                                                                    |
-| [auth.md](auth.md)                     | Authentication internals, sessions, CSRF, page middleware                                  |
-| [database.md](database.md)             | Schema changes, migration rules, configuration, logs, backups                              |
-| [object-storage.md](object-storage.md) | Bucket setup, storage interface, security and operational rules                            |
-| [deployment.md](deployment.md)         | Full Hetzner deployment runbook: server setup, secrets, releases, logs, rollback, rotation |
-| [e2e.md](e2e.md)                       | Playwright end-to-end tests against the dev server; not part of the PR gates               |
+| Document                                     | Contents                                                                                   |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| [architecture.md](architecture.md)           | System design, stack constraints, submission state machine, AI provider pipeline           |
+| [data-model.md](data-model.md)               | PostgreSQL schema, constraints, ER diagram                                                 |
+| [api-contracts.md](api-contracts.md)         | Endpoint specifications                                                                    |
+| [auth.md](auth.md)                           | Authentication internals, sessions, CSRF, page middleware                                  |
+| [database.md](database.md)                   | Schema changes, migration rules, configuration, logs, backups                              |
+| [object-storage.md](object-storage.md)       | Bucket setup, storage interface, security and operational rules                            |
+| [deployment.md](deployment.md)               | Full Hetzner deployment runbook: server setup, secrets, releases, logs, rollback, rotation |
+| [e2e.md](e2e.md)                             | Playwright end-to-end tests against the dev server; not part of the PR gates               |
+| [security-scanning.md](security-scanning.md) | Dependency vulnerability thresholds, SBOM, allowlist, and remediation response             |
