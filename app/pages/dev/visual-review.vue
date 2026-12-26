@@ -7,7 +7,7 @@ import KChip from '../../components/ui/KChip.vue'
 import KField from '../../components/ui/KField.vue'
 import KSelect from '../../components/ui/KSelect.vue'
 
-definePageMeta({ middleware: ['auth', 'role'], role: 'teacher' })
+definePageMeta({ middleware: ['auth', 'role', 'visual-review'], role: 'teacher' })
 
 const { t, locale } = useI18n()
 type ViewMode = 'candidate' | 'baseline' | 'diff'
