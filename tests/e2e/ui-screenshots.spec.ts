@@ -193,6 +193,10 @@ test.describe('ui screenshots (issue #94)', () => {
     await expect(page.locator('[data-run-meta]')).toBeVisible()
     await captureUiScreenshot(page, testInfo, 'teacher-review-ai-suggestion')
 
+    // Approving requires the AI run to be applied as the working evaluation first.
+    await page.locator('[data-apply-ai-run]').click()
+    await expect(page.locator('[data-approve-button]')).toBeEnabled()
+
     await page.locator('[data-approve-button]').click()
     const approveDialog = openDialog(page)
     await expect(approveDialog.locator('[data-approve-confirm]')).toBeVisible()
@@ -210,7 +214,7 @@ test.describe('ui screenshots (issue #94)', () => {
 
     await page.goto('/student')
     await waitForApp(page)
-    // Approval alone does not publish: no publish endpoint exists yet, so the
+    // Approval alone does not publish: the teacher did not publish, so the
     // student dashboard still shows the empty-results state.
     await expect(
       page.getByRole('heading', { name: 'Zatím žádné zveřejněné výsledky' }),
