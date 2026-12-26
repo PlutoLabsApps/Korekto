@@ -11,6 +11,7 @@ import {
   type Submission,
 } from '../db/schema'
 import { recordEvaluationHistory } from './evaluations'
+import { emitResultPublishedNotification } from './notifications'
 
 type Tx = Parameters<Parameters<Database['transaction']>[0]>[0]
 
@@ -117,6 +118,14 @@ export async function publishSubmissionInTx(
     toStatus: 'published',
     changes: { publicationVersion: published.publicationVersion },
   })
+
+  if (published.studentId) {
+    await emitResultPublishedNotification(tx, {
+      submissionId: submission.id,
+      publicationVersion: published.publicationVersion,
+      studentId: published.studentId,
+    })
+  }
 
   return {
     submissionId: submission.id,

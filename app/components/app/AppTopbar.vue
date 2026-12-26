@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ArrowLeft, Bell, ChevronLeft, ChevronRight, Search } from '@lucide/vue'
+import { ArrowLeft, ChevronLeft, ChevronRight, Search } from '@lucide/vue'
 import type { UserRole } from '../../types/korekto'
 import KAvatar from '../ui/KAvatar.vue'
 import KButton from '../ui/KButton.vue'
 import KChip from '../ui/KChip.vue'
 import KIconButton from '../ui/KIconButton.vue'
+import AppNotificationBell from './AppNotificationBell.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -125,17 +126,7 @@ const backText = computed(() => props.backLabel ?? t('nav.back'))
         <Search :size="16" :stroke-width="2" aria-hidden="true" />
         <span class="text-small">{{ t('a11y.search') }}</span>
       </div>
-      <span class="relative">
-        <KIconButton :label="t('a11y.notifications')">
-          <Bell :size="18" :stroke-width="2" aria-hidden="true" />
-        </KIconButton>
-        <span
-          v-if="notification"
-          class="absolute top-0.5 right-0.5 size-2.5 rounded-full bg-status-danger"
-          data-notification-dot
-          aria-hidden="true"
-        />
-      </span>
+      <AppNotificationBell />
       <img
         v-if="ownAvatarUrl"
         :src="ownAvatarUrl"

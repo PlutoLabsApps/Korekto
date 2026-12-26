@@ -7,6 +7,7 @@ import { readValidatedJson } from '../../../../utils/validation'
 import { appealCreateSchema } from '../../../../../shared/utils/appeals'
 import { requireRole } from '../../../../utils/auth'
 import { loadLatestPublishedEvaluation } from '../../../../utils/student-results'
+import { emitAppealFiledNotification } from '../../../../utils/notifications'
 import { loadSubmissionContext } from '../../../../utils/submissions'
 
 export default defineEventHandler(async (event) => {
@@ -32,10 +33,21 @@ export default defineEventHandler(async (event) => {
   const input = await readValidatedJson(event, appealCreateSchema)
 
   try {
-    const [appeal] = await useDb()
-      .insert(appeals)
-      .values({ submissionId, studentId: user.id, reason: input.reason })
-      .returning()
+    const [appeal] = await useDb().transaction(async (tx) => {
+      const [created] = await tx
+        .insert(appeals)
+        .values({ submissionId, studentId: user.id, reason: input.reason })
+        .returning()
+      if (!created) {
+        throw createError({ statusCode: 500, message: 'errors.unexpected' })
+      }
+      await emitAppealFiledNotification(tx, {
+        appealId: created.id,
+        submissionId,
+        teacherId: context.assignment.createdById,
+      })
+      return [created]
+    })
     if (!appeal) {
       throw createError({ statusCode: 500, message: 'errors.unexpected' })
     }
