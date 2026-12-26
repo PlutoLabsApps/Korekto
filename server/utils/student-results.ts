@@ -34,7 +34,7 @@ export interface StudentResultDetailDto {
     maxPoints: number
     feedback: string
   }[]
-  appeal: { status: Appeal['status'] } | null
+  appeal: { status: Appeal['status']; teacherResponse: string | null } | null
 }
 
 export interface PublishedResultCursor {
@@ -128,7 +128,9 @@ export function toStudentResultDetail(
     publishedAt: snapshot.publishedAt.toISOString(),
     publicationVersion: snapshot.publicationVersion,
     criteria,
-    appeal: appeal ? { status: appeal.status } : null,
+    appeal: appeal
+      ? { status: appeal.status, teacherResponse: appeal.teacherResponse ?? null }
+      : null,
   }
 }
 
