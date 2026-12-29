@@ -3,9 +3,13 @@ import { randomUUID } from 'node:crypto'
 import { AI_DEFAULT_MODEL } from '../../../shared/utils/ai'
 import { AiOutputError, type AiProviderError } from '../../../server/utils/ai/errors'
 import { createGoogleAiGradingProvider } from '../../../server/utils/ai/providers/google'
-import { createOpenAiCompatibleAiGradingProvider } from '../../../server/utils/ai/providers/openai-compatible'
+import {
+  createOpenAiCompatibleAiCriteriaExtractionProvider,
+  createOpenAiCompatibleAiGradingProvider,
+} from '../../../server/utils/ai/providers/openai-compatible'
 import type { AiGradingResult } from '../../../server/utils/ai/types'
 import { gradingInputFixture } from './helpers'
+import { syntheticPng } from '../submissions/helpers'
 
 const fetchMock = vi.fn()
 vi.stubGlobal('fetch', fetchMock)
@@ -156,8 +160,147 @@ describe('openai-compatible provider (mocked fetch)', () => {
     expect((init as RequestInit).headers).toMatchObject({ authorization: 'Bearer test-key' })
   })
 
-  it('declares grading-only capabilities', () => {
-    expect(provider().capabilities).toEqual({ grading: true, ocr: false, vision: false })
+  it('sends page images as multimodal image parts and sizes max_tokens from context window', async () => {
+    const fixture = gradingInputFixture()
+    const body = {
+      overallFeedback: 'Good',
+      recognizedText: '2+2=4',
+      criteria: fixture.criteria.map((c) => ({
+        criterionId: c.criterionId,
+        score: 4,
+        feedback: 'ok',
+        confidence: 0.95,
+      })),
+    }
+    fetchMock.mockResolvedValue(openAiResponse(JSON.stringify(body)))
+    const result = await provider().grade(fixture)
+    expect(result.criteria[0]).toMatchObject({
+      criterionId: fixture.criteria[0]!.criterionId,
+      name: fixture.criteria[0]!.name,
+      maxPoints: fixture.criteria[0]!.maxPoints,
+      score: 4,
+    })
+
+    const [url, init] = fetchMock.mock.calls[0]!
+    expect(String(url)).toBe('https://llm.internal/v1/chat/completions')
+    expect((init as RequestInit).headers).toMatchObject({ authorization: 'Bearer test-key' })
+    const payload = JSON.parse(String((init as RequestInit).body))
+    expect(payload.response_format.type).toBe('json_schema')
+    expect(payload.max_tokens).toBeGreaterThan(0)
+    const content = payload.messages[1].content
+    expect(Array.isArray(content)).toBe(true)
+    expect(content[0].text).toContain('Assignment: Unit test')
+    const images = content.filter((part: { type: string }) => part.type === 'image_url')
+    expect(images).toHaveLength(1)
+    expect(images[0].image_url.url).toMatch(/^data:image\/(jpeg|png);base64,/)
+  })
+
+  it('declares multimodal vision and grading capabilities', () => {
+    expect(provider().capabilities).toEqual({ grading: true, ocr: false, vision: true })
+  })
+
+  it('rasterizes PDF pages into image parts and sizes max_tokens from contextWindow', async () => {
+    const fixture = gradingInputFixture()
+    fetchMock.mockResolvedValue(
+      openAiResponse(
+        JSON.stringify({
+          overallFeedback: 'Good',
+          recognizedText: null,
+          criteria: fixture.criteria.map((c) => ({
+            criterionId: c.criterionId,
+            score: 5,
+            feedback: 'ok',
+            confidence: 0.9,
+          })),
+        }),
+      ),
+    )
+    const pdfProvider = createOpenAiCompatibleAiGradingProvider({
+      apiKey: 'test-key',
+      model: 'm-1',
+      baseUrl: 'https://llm.internal/v1',
+      contextWindow: 262_144,
+      rasterizePdf: async () => [syntheticPng(8)],
+    })
+    await pdfProvider.grade({
+      ...fixture,
+      files: [
+        {
+          fileId: 'f1',
+          originalFilename: 'work.pdf',
+          mimeType: 'application/pdf',
+          sizeBytes: 4,
+          sha256: null,
+          bytes: Uint8Array.from([0x25, 0x50, 0x44, 0x46]),
+        },
+      ],
+    })
+    const payload = JSON.parse(String((fetchMock.mock.calls[0]![1] as RequestInit).body))
+    expect(payload.max_tokens).toBe(32_768)
+    const images = payload.messages[1].content.filter(
+      (part: { type: string }) => part.type === 'image_url',
+    )
+    expect(images).toHaveLength(1)
+  })
+
+  it('handles PDF rasterization failure based on OCR availability', async () => {
+    const fixture = gradingInputFixture({
+      files: [
+        {
+          fileId: 'f1',
+          originalFilename: 'work.pdf',
+          mimeType: 'application/pdf',
+          sizeBytes: 4,
+          sha256: null,
+          bytes: Uint8Array.from([0x25, 0x50, 0x44, 0x46]),
+        },
+      ],
+      ocrText: null,
+    })
+    const pdfProvider = createOpenAiCompatibleAiGradingProvider({
+      apiKey: 'test-key',
+      model: 'm-1',
+      baseUrl: 'https://llm.internal/v1',
+      rasterizePdf: async () => {
+        throw new Error('pdftoppm missing')
+      },
+    })
+    await expect(pdfProvider.grade(fixture)).rejects.toMatchObject({
+      code: 'errors.aiProviderFailed',
+    })
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    fetchMock.mockResolvedValue(openAiResponse(JSON.stringify(jsonBody())))
+    const fallbackResult = await pdfProvider.grade({ ...fixture, ocrText: 'OCR text' })
+    expect(fallbackResult.provider).toBe('openai-compatible')
+  })
+
+  it('falls back to json_object when json_schema is rejected and parses fenced JSON', async () => {
+    const fixture = gradingInputFixture()
+    const cid = fixture.criteria[0]!.criterionId
+    fetchMock
+      .mockResolvedValueOnce(openAiResponse('unsupported response_format', 400))
+      .mockResolvedValueOnce(
+        openAiResponse(
+          '```json\n' +
+            JSON.stringify({
+              overallFeedback: 'Good',
+              recognizedText: '2+2=4',
+              criteria: [{ criterionId: cid, score: 4, feedback: 'ok', confidence: 0.95 }],
+            }) +
+            '\n```',
+        ),
+      )
+    const result = await provider().grade(fixture)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    const retryBody = JSON.parse(String((fetchMock.mock.calls[1]![1] as RequestInit).body))
+    expect(retryBody.response_format).toEqual({ type: 'json_object' })
+    expect(result.criteria[0]).toMatchObject({
+      criterionId: cid,
+      name: fixture.criteria[0]!.name,
+      maxPoints: fixture.criteria[0]!.maxPoints,
+      score: 4,
+    })
   })
 
   it('maps 429 and 4xx to typed errors', async () => {
@@ -212,5 +355,42 @@ describe('openai-compatible provider (mocked fetch)', () => {
     } catch (error) {
       expect((error as AiProviderError).code).toBe('errors.aiTimeout')
     }
+  })
+})
+
+describe('openai-compatible criteria extraction (mocked fetch)', () => {
+  it('sends the image visually and parses extracted criteria', async () => {
+    const provider = createOpenAiCompatibleAiCriteriaExtractionProvider({
+      apiKey: 'test-key',
+      model: 'm-1',
+      baseUrl: 'https://llm.internal/v1/',
+    })
+    expect(provider.capabilities).toEqual({ criteriaExtraction: true })
+    fetchMock.mockResolvedValue(
+      openAiResponse(
+        JSON.stringify({
+          recognizedText: '1) ... (5 b)',
+          criteria: [{ name: 'Úloha 1', description: 'Výpočet', maxPoints: 5, confidence: 0.95 }],
+        }),
+      ),
+    )
+    const result = await provider.extractCriteria({
+      file: {
+        originalFilename: 'zadani.png',
+        mimeType: 'image/png',
+        sizeBytes: 8,
+        bytes: syntheticPng(8),
+      },
+      assignmentTitle: 'Test',
+      maxPoints: 5,
+    })
+    expect(result.provider).toBe('openai-compatible')
+    expect(result.criteria[0]).toMatchObject({ name: 'Úloha 1', maxPoints: 5 })
+    const body = JSON.parse(String((fetchMock.mock.calls[0]![1] as RequestInit).body))
+    expect(body.response_format.json_schema.name).toBe('ai_criteria_extraction_result')
+    const imageParts = body.messages[1].content.filter(
+      (part: { type: string }) => part.type === 'image_url',
+    )
+    expect(imageParts).toHaveLength(1)
   })
 })

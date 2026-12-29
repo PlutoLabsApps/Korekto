@@ -72,7 +72,7 @@ vi.mock('../../../server/utils/ai/registry', async (importOriginal) => {
           }),
         }
       }
-      return actual.getAiProvider()
+      return actual.getAiProvider({ provider: 'mock' })
     },
   }
 })

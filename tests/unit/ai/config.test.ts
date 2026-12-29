@@ -1,3 +1,4 @@
+import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
 import {
   AI_DEFAULT_MODEL,
@@ -13,6 +14,19 @@ import {
   getAiProvider,
   isAiProviderName,
 } from '../../../server/utils/ai/registry'
+
+mockNuxtImport('useRuntimeConfig', (original) => () => ({
+  ...original(),
+  ai: {
+    provider: '',
+    protocol: '',
+    apiKey: '',
+    model: '',
+    openaiBaseUrl: '',
+    providerUrl: '',
+    contextWindow: '',
+  },
+}))
 
 function catchConfigError(run: () => unknown): AiConfigError {
   try {
@@ -74,6 +88,44 @@ describe('AI provider config', () => {
       openaiBaseUrl: 'https://vllm.internal/v1/',
     })
     expect(custom.openaiBaseUrl).toBe('https://vllm.internal/v1/')
+  })
+
+  it('maps providerUrl alias, protocol hint and context window', () => {
+    const config = resolveAiConfig({
+      provider: '',
+      protocol: 'OpenAI',
+      openaiBaseUrl: '',
+      providerUrl: 'https://llm.example.cz/v1/',
+      apiKey: 'key',
+      model: 'qwen-vision',
+      contextWindow: '262144',
+    })
+    expect(config.provider).toBe('openai-compatible')
+    expect(config.openaiBaseUrl).toBe('https://llm.example.cz/v1/')
+    expect(config.contextWindow).toBe(262_144)
+
+    const explicitUrl = resolveAiConfig({
+      provider: '',
+      protocol: 'openai',
+      openaiBaseUrl: 'https://primary.example/v1',
+      providerUrl: 'https://fallback.example/v1',
+      apiKey: 'key',
+      model: 'm',
+      contextWindow: 'nope',
+    })
+    expect(explicitUrl.provider).toBe('openai-compatible')
+    expect(explicitUrl.openaiBaseUrl).toBe('https://primary.example/v1')
+    expect(explicitUrl.contextWindow).toBe(32_768)
+  })
+
+  it('falls back to protocol mapping only when provider is empty and otherwise defaults to mock', () => {
+    expect(resolveAiConfig({ provider: '', protocol: 'Google', apiKey: 'key' }).provider).toBe(
+      'google',
+    )
+    expect(resolveAiConfig({ provider: 'mock', protocol: 'OpenAI', apiKey: 'key' }).provider).toBe(
+      'mock',
+    )
+    expect(resolveAiConfig({ provider: '', protocol: '', apiKey: '' }).provider).toBe('mock')
   })
 
   it('needs no key for the mock provider', () => {

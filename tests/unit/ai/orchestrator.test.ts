@@ -317,7 +317,7 @@ describe('gradeSubmission orchestrator', () => {
 
   it('persists a failed run with fallback identity when the provider config is broken', async () => {
     const outcome = await gradeSubmission(submissionId, {
-      configOverrides: { provider: 'google' },
+      configOverrides: { provider: 'google', apiKey: '', model: '' },
     })
     expect(outcome.outcome).toBe('failed')
     if (outcome.outcome !== 'failed') return
