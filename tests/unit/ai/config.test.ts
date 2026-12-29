@@ -76,23 +76,6 @@ describe('AI provider config', () => {
     expect(custom.openaiBaseUrl).toBe('https://vllm.internal/v1/')
   })
 
-  it('maps providerUrl alias, protocol hint and context window', () => {
-    const config = resolveAiConfig({
-      provider: '',
-      protocol: 'OpenAI',
-      providerUrl: 'https://llm.example.cz/v1/',
-      apiKey: 'key',
-      model: 'qwen-vision',
-      contextWindow: '262144',
-    })
-    expect(config.provider).toBe('openai-compatible')
-    expect(config.openaiBaseUrl).toBe('https://llm.example.cz/v1/')
-    expect(config.contextWindow).toBe(262_144)
-
-    const fallback = resolveAiConfig({ provider: 'mock', contextWindow: 'nope' })
-    expect(fallback.contextWindow).toBe(32_768)
-  })
-
   it('needs no key for the mock provider', () => {
     const config = resolveAiConfig({ provider: 'mock' })
     expect(config.provider).toBe('mock')

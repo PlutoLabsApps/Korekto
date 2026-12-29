@@ -6,7 +6,6 @@ export const AI_PROVIDERS = ['mock', 'google', 'openai-compatible'] as const
 export type AiProviderName = (typeof AI_PROVIDERS)[number]
 
 export const AI_DEFAULT_MODEL = 'gemini-2.5-flash'
-export const AI_DEFAULT_CONTEXT_WINDOW = 32_768
 export const AI_OPENAI_DEFAULT_BASE_URL = 'https://api.openai.com/v1'
 export const AI_PROVIDER_NAME_MAX_LENGTH = 40
 export const AI_MODEL_NAME_MAX_LENGTH = 80

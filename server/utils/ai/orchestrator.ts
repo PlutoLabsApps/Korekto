@@ -127,7 +127,7 @@ export async function gradeSubmission(
   const overrides = options.configOverrides ?? {}
   // Fallback identity for the failed row when provider resolution itself fails
   // (#15 e450b7f: a broken env still records a failed run).
-  const fallbackProvider = (overrides.provider ?? runtime.provider).trim() || 'mock'
+  const fallbackProvider = (overrides.provider ?? runtime.provider).trim() || 'unknown'
   const fallbackModel = (overrides.model ?? runtime.model).trim() || 'unknown'
 
   const startedAt = Date.now()
