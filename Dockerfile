@@ -10,6 +10,8 @@ RUN npm run build
 
 FROM node:22-alpine AS runtime
 
+RUN apk add --no-cache poppler-utils
+
 WORKDIR /app
 
 ENV NODE_ENV=production \

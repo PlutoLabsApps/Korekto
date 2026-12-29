@@ -24,6 +24,7 @@ export const AI_PROVIDER_FACTORIES: Record<AiProviderName, AiProviderFactory> = 
       apiKey: config.apiKey,
       model: config.model,
       baseUrl: config.openaiBaseUrl,
+      contextWindow: config.contextWindow,
     }),
 }
 
@@ -65,6 +66,7 @@ export const AI_CRITERIA_EXTRACTION_FACTORIES: Record<AiProviderName, AiCriteria
         apiKey: config.apiKey,
         model: config.model,
         baseUrl: config.openaiBaseUrl,
+        contextWindow: config.contextWindow,
       }),
   }
 

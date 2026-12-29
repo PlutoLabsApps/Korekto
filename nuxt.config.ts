@@ -42,11 +42,14 @@ export default defineNuxtConfig({
       secretAccessKey: '',
     },
     ai: {
-      provider: 'mock',
+      provider: '',
+      protocol: '',
       apiKey: '',
       model: '',
       // Base URL for the openai-compatible provider (OpenAI, OpenRouter, vLLM, ...).
       openaiBaseUrl: '',
+      providerUrl: '',
+      contextWindow: '',
     },
     ocr: {
       // Tesseract language list; lang data ships in server/utils/ocr/tessdata.
