@@ -11,8 +11,22 @@ export default defineNuxtConfig({
     '@vueuse/nuxt',
     'nuxt-auth-utils',
     '@nuxtjs/i18n',
+    '@vite-pwa/nuxt',
   ],
   css: ['~/assets/css/main.css'],
+  pwa: {
+    registerType: 'prompt',
+    manifest: false,
+    workbox: {
+      navigateFallback: null,
+      globPatterns: ['_nuxt/**/*.{js,css}', '*.webmanifest', 'icons/*.{ico,png}'],
+    },
+    devOptions: {
+      enabled: process.env.KOREKTO_E2E === 'true',
+      suppressWarnings: true,
+      type: 'module',
+    },
+  },
   i18n: {
     strategy: 'no_prefix',
     defaultLocale: 'cs',
@@ -61,7 +75,7 @@ export default defineNuxtConfig({
   vite: {
     plugins: [tailwindcss()],
     optimizeDeps: {
-      include: ['zod'],
+      include: ['workbox-window', 'zod'],
     },
   },
 })

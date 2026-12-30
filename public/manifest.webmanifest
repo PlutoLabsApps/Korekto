@@ -1,0 +1,33 @@
+{
+  "name": "Korekto",
+  "short_name": "Korekto",
+  "description": "Korekto connects uploading student work, AI-suggested grading and review by the teacher.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "lang": "cs",
+  "theme_color": "#0d0d0d",
+  "background_color": "#ffffff",
+  "categories": ["education"],
+  "icons": [
+    {
+      "src": "/icons/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/maskable-icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
