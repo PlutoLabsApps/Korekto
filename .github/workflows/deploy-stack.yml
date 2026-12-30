@@ -46,6 +46,9 @@ on:
       GHCR_READ_TOKEN:
         description: Optional token with read:packages for manual pulls outside a deploy run; the run token is used when unset
         required: false
+      NUXT_AI_API_KEY:
+        description: Optional AI provider API key upserted into the stack .env together with NUXT_AI_* variables
+        required: false
 
 permissions:
   contents: read
@@ -136,12 +139,35 @@ jobs:
           ENV_FILE: ${{ secrets.ENV_FILE }}
           GHCR_READ_TOKEN: ${{ secrets.GHCR_READ_TOKEN || secrets.GITHUB_TOKEN }}
           GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
+          AI_PROVIDER: ${{ vars.NUXT_AI_PROVIDER }}
+          AI_PROVIDER_URL: ${{ vars.NUXT_AI_PROVIDER_URL }}
+          AI_PROTOCOL: ${{ vars.NUXT_AI_PROTOCOL }}
+          AI_API_KEY: ${{ secrets.NUXT_AI_API_KEY || '' }}
+          AI_MODEL: ${{ vars.NUXT_AI_MODEL }}
+          AI_CONTEXT_WINDOW: ${{ vars.NUXT_AI_CONTEXT_WINDOW }}
           RUN_ID: ${{ github.run_id }}
         run: |
           set -euo pipefail
           umask 077
           IFS=',' read -r -a compose_files <<< "$COMPOSE_FILES"
           printf '%s\n' "$ENV_FILE" > "$RUNNER_TEMP/korekto-$RUN_ID.env"
+
+          env_target="$RUNNER_TEMP/korekto-$RUN_ID.env"
+          upsert_kv() {
+            local key=$1 value=$2
+            [ -n "$value" ] || return 0
+            if grep -q "^$key=" "$env_target"; then
+              sed -i "s|^$key=.*$|$key=$value|" "$env_target"
+            else
+              printf '%s=%s\n' "$key" "$value" >> "$env_target"
+            fi
+          }
+          upsert_kv NUXT_AI_PROVIDER "$AI_PROVIDER"
+          upsert_kv NUXT_AI_PROVIDER_URL "$AI_PROVIDER_URL"
+          upsert_kv NUXT_AI_PROTOCOL "$AI_PROTOCOL"
+          upsert_kv NUXT_AI_API_KEY "$AI_API_KEY"
+          upsert_kv NUXT_AI_MODEL "$AI_MODEL"
+          upsert_kv NUXT_AI_CONTEXT_WINDOW "$AI_CONTEXT_WINDOW"
           printf 'APP_IMAGE=%s\nGHCR_USERNAME=%s\nGHCR_READ_TOKEN=%s\n' \
             "$APP_IMAGE" "$GHCR_USERNAME" "$GHCR_READ_TOKEN" \
             > "$RUNNER_TEMP/korekto-$RUN_ID.release"
