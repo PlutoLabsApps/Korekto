@@ -69,7 +69,8 @@ jobs:
           pg_db=$(sed -n 's/^POSTGRES_DB=//p' .env | tail -n 1); pg_db=${pg_db:-korekto}
           pg_pw=$(sed -n 's/^POSTGRES_PASSWORD=//p' .env | tail -n 1)
           test -n "$pg_pw"
-          "${compose[@]}" exec -T db psql -U "$pg_user" -d "$pg_db" -v ON_ERROR_STOP=1 --set=target_pw="$pg_pw" -c "ALTER USER \"$pg_user\" WITH PASSWORD :'target_pw'"
+          esc_pw=$(printf '%s' "$pg_pw" | sed "s/'/''/g")
+          printf 'ALTER USER "%s" WITH PASSWORD '\''%s'\'';\n' "$pg_user" "$esc_pw" | "${compose[@]}" exec -T db psql -U "$pg_user" -d "$pg_db" -v ON_ERROR_STOP=1
           for k in NUXT_AI_PROVIDER NUXT_AI_PROTOCOL NUXT_AI_PROVIDER_URL NUXT_AI_MODEL NUXT_AI_CONTEXT_WINDOW NUXT_AI_API_KEY; do
             if grep -q "^$k=.\+" .env; then echo "$k=non-empty"; else echo "$k=MISSING"; fi
           done
