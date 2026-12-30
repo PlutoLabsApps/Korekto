@@ -106,8 +106,9 @@ test.describe('ui screenshots (issue #94)', () => {
     await login(page, teacher!.email, teacher!.password)
 
     await page.locator('[data-new-assignment]').click()
-    const dialog = openDialog(page)
-    await expect(dialog).toBeVisible()
+    await page.waitForURL(/\/teacher\/assignments\/new/)
+    const form = page.locator('#create-assignment-form')
+    await expect(form).toBeVisible()
     await page.fill('#assignment-name', `E2E screenshot zadání ${Date.now()}`)
     await page.fill('#assignment-points', '10')
     await page.click('#assignment-due')
@@ -120,13 +121,13 @@ test.describe('ui screenshots (issue #94)', () => {
     await page.fill('[data-datetime-picker-minute]', '59')
     await page.fill('#assignment-description', 'Vyřešte všechny rovnice včetně zkoušky.')
     await page.click('[data-criteria-add]')
-    const row = dialog.locator('[data-criteria-editor] ol li')
+    const row = form.locator('[data-criteria-editor] ol li')
     await expect(row).toHaveCount(1)
     await row.locator('input[type="text"]').fill('Úloha 1')
     await row.locator('input[type="number"]').fill('10')
     await row.locator('textarea').fill('Správný postup i výsledek.')
-    await expect(dialog.locator('[data-criteria-sum]')).toHaveText('Součet 10 z 10 bodů')
-    await dialog.getByRole('button', { name: 'Vytvořit zadání' }).click()
+    await expect(form.locator('[data-criteria-sum]')).toHaveText('Součet 10 z 10 bodů')
+    await form.getByRole('button', { name: 'Vytvořit zadání' }).click()
 
     await page.waitForURL(new RegExp(`/teacher/assignments/${UUID_PATTERN}`))
     assignmentId = new URL(page.url()).pathname.split('/').pop()!

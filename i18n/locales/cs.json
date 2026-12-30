@@ -285,6 +285,9 @@
   "classes": {
     "title": "Moje třídy",
     "subtitle": "Spravujte třídy, žáky a přístupové kódy",
+    "studentSubtitle": "Vaše třídy, předměty a školní roky",
+    "studentEmpty": "Zatím jste se nepřipojili k žádné třídě. Použijte přístupový kód od svého učitele.",
+    "schoolYearMissing": "Školní rok není uveden",
     "loading": "Načítám…",
     "empty": "Zatím nemáte žádné třídy. Založte první a pozvěte žáky kódem.",
     "summary": "{classes} třídy · {students} žáků",
@@ -312,6 +315,7 @@
     "codeLabel": "Kód třídy",
     "cardMeta": "{students} žáků · {assignments} aktivní zadání",
     "studentsCount": "{count} žáků",
+    "studentCount": "{count} žák | {count} žáci | {count} žáků",
     "backToClasses": "Zpět na třídy",
     "edit": "Upravit třídu",
     "archive": "Archivovat",
@@ -362,6 +366,12 @@
     "pendingCreatedSuccess": "Záznam o nepřipojeném žákovi byl vytvořen."
   },
   "assignments": {
+    "listSubtitle": "Přehled zadání napříč vašimi třídami",
+    "statusFilterLabel": "Filtrovat podle stavu",
+    "filterAll": "Vše",
+    "allClasses": "Všechny třídy",
+    "empty": "Zatím nemáte žádná zadání. Vytvořte první zadání pro svou třídu.",
+    "emptyFiltered": "Žádné zadání neodpovídá zvolenému filtru.",
     "statusActive": "Aktivní",
     "statusClosed": "Uzavřeno",
     "dueIn": "do {date}",

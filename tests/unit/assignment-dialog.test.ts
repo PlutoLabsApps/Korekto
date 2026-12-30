@@ -2,6 +2,7 @@ import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-uti
 import { nextTick } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import AssignmentDetailPage from '../../app/pages/teacher/assignments/[id].vue'
+import NewAssignmentPage from '../../app/pages/teacher/assignments/new.vue'
 import TeacherDashboardPage from '../../app/pages/teacher/index.vue'
 
 const ASSIGNMENT_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
@@ -167,27 +168,29 @@ beforeEach(() => {
 })
 
 describe('assignment dialog save flows', () => {
-  it('creates an assignment without sending a null dueAt', async () => {
-    const wrapper = await mountSuspended(TeacherDashboardPage)
-    await wrapper.get('[data-new-assignment]').trigger('click')
-    await nextTick()
-
-    const dialog = wrapper.get('dialog[open]')
-    await vi.waitFor(() => expect(dialog.get('#assignment-class').text()).toContain('8. A'))
-    await dialog.get('#assignment-name').setValue('Kvadratické rovnice')
-    await dialog.get('#assignment-points').setValue('10')
-    await dialog.get('#assignment-description').setValue('Vyřešte všechny rovnice.')
-    await dialog.get('#create-assignment-form').trigger('submit')
+  it('creates an assignment without sending a null dueAt and navigates to it', async () => {
+    const wrapper = await mountSuspended(NewAssignmentPage)
+    await vi.waitFor(() => expect(wrapper.get('#assignment-class').text()).toContain('8. A'))
+    await wrapper.get('#assignment-name').setValue('Kvadratické rovnice')
+    await wrapper.get('#assignment-points').setValue('10')
+    await wrapper.get('#assignment-description').setValue('Vyřešte všechny rovnice.')
+    await wrapper.get('#create-assignment-form').trigger('submit')
     await vi.waitFor(() => expect(api.posts).toHaveLength(1), { timeout: 5000 })
 
     expect(api.posts[0]).not.toHaveProperty('dueAt')
     expect(api.posts[0]).toMatchObject({ title: 'Kvadratické rovnice', maxPoints: 10 })
+    await vi.waitFor(() =>
+      expect(navigateTo).toHaveBeenCalledWith(`/teacher/assignments/${ASSIGNMENT_ID}`),
+    )
   })
 
-  it('exposes assignment creation on mobile', async () => {
+  it('links both desktop and mobile new-assignment buttons to the new page without a dialog', async () => {
     const wrapper = await mountSuspended(TeacherDashboardPage)
-    await wrapper.get('[data-new-assignment-mobile]').trigger('click')
-    await vi.waitFor(() => expect(wrapper.find('dialog[open]').exists()).toBe(true))
+    expect(wrapper.get('[data-new-assignment]').attributes('href')).toBe('/teacher/assignments/new')
+    expect(wrapper.get('[data-new-assignment-mobile]').attributes('href')).toBe(
+      '/teacher/assignments/new',
+    )
+    expect(wrapper.find('dialog').exists()).toBe(false)
   })
 
   it('skips the criteria PUT for a title-only edit', async () => {
@@ -221,70 +224,61 @@ describe('assignment dialog save flows', () => {
   })
 
   it('runs Zod validation when the submit button is clicked with empty fields', async () => {
-    const wrapper = await mountSuspended(TeacherDashboardPage, { attachTo: document.body })
-    await wrapper.get('[data-new-assignment]').trigger('click')
-    await nextTick()
-    const dialog = wrapper.get('dialog[open]')
-    await vi.waitFor(() => expect(dialog.get('#assignment-class').text()).toContain('8. A'))
+    const wrapper = await mountSuspended(NewAssignmentPage, { attachTo: document.body })
+    await vi.waitFor(() => expect(wrapper.get('#assignment-class').text()).toContain('8. A'))
 
-    expect(dialog.get('#create-assignment-form').attributes('novalidate')).toBeDefined()
+    expect(wrapper.get('#create-assignment-form').attributes('novalidate')).toBeDefined()
 
-    await dialog.get('button[type="submit"]').trigger('click')
+    await wrapper.get('button[type="submit"]').trigger('click')
     await nextTick()
 
-    expect(dialog.get('#assignment-name-error').text()).toBe('Zadejte název zadání.')
-    expect(dialog.get('#assignment-points-error').text()).toBe('Zadejte maximální počet bodů.')
-    expect(dialog.get('#assignment-name').attributes('aria-invalid')).toBe('true')
+    expect(wrapper.get('#assignment-name-error').text()).toBe('Zadejte název zadání.')
+    expect(wrapper.get('#assignment-points-error').text()).toBe('Zadejte maximální počet bodů.')
+    expect(wrapper.get('#assignment-name').attributes('aria-invalid')).toBe('true')
     expect(api.posts).toHaveLength(0)
   })
 
   it('formats the over-limit points message per locale', async () => {
-    const wrapper = await mountSuspended(TeacherDashboardPage)
-    await wrapper.get('[data-new-assignment]').trigger('click')
-    await nextTick()
-    const dialog = wrapper.get('dialog[open]')
-    await vi.waitFor(() => expect(dialog.get('#assignment-class').text()).toContain('8. A'))
-    await dialog.get('#assignment-name').setValue('Rovnice')
-    await dialog.get('#assignment-points').setValue('10000')
+    const wrapper = await mountSuspended(NewAssignmentPage)
+    await vi.waitFor(() => expect(wrapper.get('#assignment-class').text()).toContain('8. A'))
+    await wrapper.get('#assignment-name').setValue('Rovnice')
+    await wrapper.get('#assignment-points').setValue('10000')
 
-    await dialog.get('#create-assignment-form').trigger('submit')
+    await wrapper.get('#create-assignment-form').trigger('submit')
     await nextTick()
     const csMax = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 2 }).format(9999.99)
-    expect(dialog.get('#assignment-points-error').text()).toBe(
+    expect(wrapper.get('#assignment-points-error').text()).toBe(
       `Maximální počet bodů může být nejvýše ${csMax}.`,
     )
 
     await useNuxtApp().$i18n.setLocale('en')
-    await dialog.get('#create-assignment-form').trigger('submit')
+    await wrapper.get('#create-assignment-form').trigger('submit')
     await nextTick()
     const enMax = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(9999.99)
-    expect(dialog.get('#assignment-points-error').text()).toBe(
+    expect(wrapper.get('#assignment-points-error').text()).toBe(
       `Maximum points can be at most ${enMax}.`,
     )
     await useNuxtApp().$i18n.setLocale('cs')
   })
 
   it('links the criteria sum error to the criterion points inputs', async () => {
-    const wrapper = await mountSuspended(TeacherDashboardPage)
-    await wrapper.get('[data-new-assignment]').trigger('click')
+    const wrapper = await mountSuspended(NewAssignmentPage)
+    await vi.waitFor(() => expect(wrapper.get('#assignment-class').text()).toContain('8. A'))
+    await wrapper.get('#assignment-name').setValue('Rovnice')
+    await wrapper.get('#assignment-points').setValue('20')
+    await wrapper.get('[data-criteria-add]').trigger('click')
     await nextTick()
-    const dialog = wrapper.get('dialog[open]')
-    await vi.waitFor(() => expect(dialog.get('#assignment-class').text()).toContain('8. A'))
-    await dialog.get('#assignment-name').setValue('Rovnice')
-    await dialog.get('#assignment-points').setValue('20')
-    await dialog.get('[data-criteria-add]').trigger('click')
-    await nextTick()
-    await dialog.get('ol input[type="text"]').setValue('Úloha 1')
-    await dialog.get('ol input[type="number"]').setValue('5')
+    await wrapper.get('ol input[type="text"]').setValue('Úloha 1')
+    await wrapper.get('ol input[type="number"]').setValue('5')
     await nextTick()
 
-    await dialog.get('#create-assignment-form').trigger('submit')
+    await wrapper.get('#create-assignment-form').trigger('submit')
     await nextTick()
 
-    expect(dialog.get('#assignment-criteria-error').text()).toBe(
+    expect(wrapper.get('#assignment-criteria-error').text()).toBe(
       'Součet bodů kritérií musí odpovídat maximálnímu počtu bodů zadání.',
     )
-    const pointsInput = dialog.get('ol input[type="number"]')
+    const pointsInput = wrapper.get('ol input[type="number"]')
     expect(pointsInput.attributes('aria-describedby')).toBe('assignment-criteria-error')
     expect(pointsInput.attributes('aria-invalid')).toBe('true')
   })

@@ -141,8 +141,8 @@ function initDraft() {
     viewMonth.value = parsed.month
   } else {
     draftDate.value = null
-    draftHour.value = null
-    draftMinute.value = null
+    draftHour.value = '23'
+    draftMinute.value = '59'
     const now = new Date()
     viewYear.value = now.getFullYear()
     viewMonth.value = now.getMonth()
