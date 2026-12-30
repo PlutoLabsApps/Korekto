@@ -4,6 +4,7 @@ import {
   check,
   index,
   integer,
+  jsonb,
   numeric,
   pgEnum,
   pgTable,
@@ -24,6 +25,7 @@ import {
   SUBJECT_MAX_LENGTH,
 } from '../../shared/utils/classes'
 import {
+  APPEAL_STATUSES,
   SUBMISSION_REJECTION_CODES,
   SUBMISSION_STATUSES,
 } from '../../shared/utils/submission-states'
@@ -256,3 +258,117 @@ export const ocrExtractions = pgTable(
 )
 
 export type OcrExtraction = typeof ocrExtractions.$inferSelect
+
+export const appealStatus = pgEnum('appeal_status', APPEAL_STATUSES)
+
+export const appeals = pgTable(
+  'appeals',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    submissionId: uuid()
+      .notNull()
+      .references(() => submissions.id, { onDelete: 'cascade' }),
+    studentId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    status: appealStatus().notNull().default('open'),
+    reason: text().notNull(),
+    teacherResponse: text(),
+    resolvedById: uuid().references(() => users.id, { onDelete: 'set null' }),
+    resolvedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [
+    uniqueIndex('appeals_submission_id_unique').on(table.submissionId),
+    index('appeals_student_id_status_idx').on(table.studentId, table.status),
+  ],
+)
+
+export type Appeal = typeof appeals.$inferSelect
+
+// Append-only audit log (data model §3.6); T32 writes `appeal_resolved` rows.
+export const evaluationHistory = pgTable(
+  'evaluation_history',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    submissionId: uuid()
+      .notNull()
+      .references(() => submissions.id, { onDelete: 'restrict' }),
+    actorId: uuid().references(() => users.id, { onDelete: 'set null' }),
+    action: varchar({ length: 64 }).notNull(),
+    fromStatus: submissionStatus(),
+    toStatus: submissionStatus(),
+    changes: jsonb().notNull().default({}),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('evaluation_history_submission_id_created_at_idx').on(
+      table.submissionId,
+      table.createdAt,
+    ),
+  ],
+)
+
+export type EvaluationHistory = typeof evaluationHistory.$inferSelect
+
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    type: varchar({ length: 64 }).notNull(),
+    entityType: varchar({ length: 40 }).notNull(),
+    entityId: uuid().notNull(),
+    dedupeKey: varchar({ length: 160 }).notNull().unique('notifications_dedupe_key_unique'),
+    payload: jsonb().notNull().default({}),
+    readAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('notifications_user_id_read_at_created_at_idx').on(
+      table.userId,
+      table.readAt,
+      table.createdAt,
+    ),
+  ],
+)
+
+export type Notification = typeof notifications.$inferSelect
+
+export const notificationChannel = pgEnum('notification_channel', ['in_app', 'email'])
+export const deliveryStatus = pgEnum('delivery_status', ['pending', 'running', 'sent', 'failed'])
+
+export const notificationDeliveries = pgTable(
+  'notification_deliveries',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    notificationId: uuid()
+      .notNull()
+      .references(() => notifications.id, { onDelete: 'cascade' }),
+    channel: notificationChannel().notNull(),
+    status: deliveryStatus().notNull().default('pending'),
+    attempts: integer().notNull().default(0),
+    nextRunAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    lockToken: uuid(),
+    lockedAt: timestamp({ withTimezone: true }),
+    heartbeatAt: timestamp({ withTimezone: true }),
+    lastError: text(),
+    sentAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('notification_deliveries_notification_id_channel_unique').on(
+      table.notificationId,
+      table.channel,
+    ),
+    index('notification_deliveries_status_next_run_at_idx').on(table.status, table.nextRunAt),
+  ],
+)
+
+export type NotificationDelivery = typeof notificationDeliveries.$inferSelect

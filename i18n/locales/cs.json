@@ -55,7 +55,13 @@
     "submissionListLimitMax": "Počet položek na stránku může být nejvýše {listLimitMax}.",
     "submissionBatchMax": "Počet nahraných souborů najednou může být nejvýše {maxBatchFiles}.",
     "submissionCursorInvalid": "Neplatný kurzor stránkování.",
-    "submissionFileSizeMax": "Soubor překračuje maximální velikost {maxFileSizeBytes} bajtů."
+    "submissionFileSizeMax": "Soubor překračuje maximální velikost {maxFileSizeBytes} bajtů.",
+    "appealReasonInvalid": "Zadejte důvod námitky.",
+    "appealStatusInvalid": "Neplatný stav námitky.",
+    "appealTeacherResponseInvalid": "Zadejte odpověď na námitku.",
+    "appealListLimitInvalid": "Neplatná velikost stránky.",
+    "appealListLimitMax": "Velikost stránky může být nejvýše {listLimitMax}.",
+    "appealCursorInvalid": "Neplatný kurzor stránkování."
   },
   "errors": {
     "invalidInput": "Neplatné údaje.",

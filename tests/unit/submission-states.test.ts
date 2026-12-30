@@ -104,5 +104,18 @@ describe('submission state machine', () => {
     expect(canTransitionAppealStatus('under_review', 'accepted')).toBe(true)
     expect(canTransitionAppealStatus('accepted', 'open')).toBe(false)
     expect(canTransitionAppealStatus('dismissed', 'accepted')).toBe(false)
+
+    const statuses = ['open', 'under_review', 'accepted', 'dismissed'] as const
+    for (const from of statuses) {
+      for (const to of statuses) {
+        expect(canTransitionAppealStatus(from, to)).toBe(
+          ALLOWED_APPEAL_TRANSITIONS[from].includes(to),
+          `${from} -> ${to}`,
+        )
+      }
+    }
+    for (const status of statuses) {
+      expect(canTransitionAppealStatus(status, status)).toBe(false)
+    }
   })
 })
