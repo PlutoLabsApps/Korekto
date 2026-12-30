@@ -1,7 +1,7 @@
 {
   "name": "Korekto",
   "short_name": "Korekto",
-  "description": "Korekto connects uploading student work, AI-suggested grading and review by the teacher.",
+  "description": "Slouží pro snadné hodnocení nahraných prací s pomocí AI.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
