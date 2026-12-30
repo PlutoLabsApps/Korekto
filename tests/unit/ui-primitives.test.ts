@@ -258,18 +258,18 @@ describe('derived primitives', () => {
     expect(timeline.get('span[aria-hidden="true"]').classes()).toContain('bg-text-primary')
   })
 
-  it('keeps built-in decorative icons out of the accessibility tree', async () => {
+  it('keeps built-in decorative images and icons out of the accessibility tree', async () => {
     const logo = await mountSuspended(KLogo)
     const hint = await mountSuspended(KHint, { slots: { default: 'Žáci se připojí kódem.' } })
 
     expect(logo.text()).toContain('Korekto')
+    expect(logo.get('img').attributes('src')).toBe('/icons/pwa-192x192.png')
+    expect(logo.get('img').attributes('alt')).toBe('')
     expect(hint.text()).toContain('Žáci se připojí kódem.')
-    for (const wrapper of [logo, hint]) {
-      const icons = wrapper.findAll('svg')
-      expect(icons.length).toBeGreaterThan(0)
-      for (const icon of icons) expect(icon.attributes('aria-hidden')).toBe('true')
-      for (const icon of icons) expect(icon.attributes('stroke')).toBe('currentColor')
-    }
+    const icons = hint.findAll('svg')
+    expect(icons.length).toBeGreaterThan(0)
+    for (const icon of icons) expect(icon.attributes('aria-hidden')).toBe('true')
+    for (const icon of icons) expect(icon.attributes('stroke')).toBe('currentColor')
   })
 })
 
