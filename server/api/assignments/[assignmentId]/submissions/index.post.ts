@@ -54,7 +54,6 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 415, message: 'errors.unsupportedMediaType' })
   }
 
-  // One buffered POST carries one file; multi-file batches arrive with T21 (`/bulk`).
   const filePart = parts.find((part) => part.filename)
   if (!filePart?.filename) {
     throw invalidInput({ file: ['validation.submissionFileRequired'] })
