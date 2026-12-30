@@ -169,15 +169,31 @@ All files are persisted in private Hetzner Object Storage via `useObjectStorage(
 | -------- | ----------------------------------------------------------- | ---------------------------- | ------ | ---------------------------------------------------------------------------------------- |
 | `GET`    | `/api/assignments/:assignmentId/submissions`                | Owner teacher                | T14    | Cursor-list submissions (`?status=` validated by `submissionStatusSchema`)               |
 | `POST`   | `/api/assignments/:assignmentId/submissions`                | Owner teacher                | T13    | Buffered `multipart/form-data` upload for one submission (optional `studentId`)          |
-| `POST`   | `/api/assignments/:assignmentId/submissions/bulk`           | Owner teacher                | T21    | Buffered multi-file upload creating unassigned submissions                               |
+| `POST`   | `/api/assignments/:assignmentId/submissions/bulk`           | Owner teacher                | T21    | Atomic buffered multi-file upload creating unassigned submissions                        |
+| `PATCH`  | `/api/assignments/:assignmentId/submissions/assign`         | Owner teacher                | T21    | Atomically assign or correct multiple `uploaded` submissions                             |
 | `POST`   | `/api/assignments/:assignmentId/submissions/upload-url`     | Owner teacher                | T13    | Create draft submission/file and return IDs + signed `PUT` URL + `objectKey`             |
 | `POST`   | `/api/submissions/:submissionId/files/confirm`              | Owner teacher                | T13    | Verify uploaded S3 object & attach `submission_files` metadata                           |
 | `GET`    | `/api/submissions/:submissionId/ocr`                        | Owner teacher                | T22    | Return persisted OCR extractions per confirmed image file (`files: []` before first run) |
 | `POST`   | `/api/submissions/:submissionId/ocr`                        | Owner teacher                | T22    | Preprocess + OCR confirmed image files; re-run replaces stored text                      |
-| `PATCH`  | `/api/submissions/:submissionId/assign`                     | Owner teacher                | T14/21 | Assign only an unassigned `uploaded` submission; active class member required            |
+| `PATCH`  | `/api/submissions/:submissionId/assign`                     | Owner teacher                | T14/21 | Assign or correct one `uploaded` submission; active class member required                |
 | `GET`    | `/api/submissions/:submissionId`                            | Owner teacher                | T26    | Full teacher workspace payload (files, AI runs, active evaluation, history, appeals)     |
 | `GET`    | `/api/submissions/:submissionId/files/:fileId/download-url` | Owner teacher or own student | T13/34 | Return short-lived (`15 min`) signed `GET` URL                                           |
 | `DELETE` | `/api/submissions/:submissionId`                            | Owner teacher                | T51    | Remove objects, then soft-delete submission/files while retaining audit history          |
+
+Bulk upload (`T21`): `POST .../submissions/bulk` accepts 1–50 file parts by default, each at most 10 MiB and at most 500 MiB in total. `NUXT_PUBLIC_SUBMISSIONS_MAX_BATCH_FILES` changes the file-count limit for both UI and API; the total-byte limit is the configured count × 10 MiB. Every file is validated by its name, declared MIME type and magic bytes before storage. Each becomes one unassigned `uploaded` submission with one confirmed file. The entire batch is all-or-nothing: a validation error writes nothing, and a storage/database failure removes every object created by the request. Response 201 is `{ "submissions": [SubmissionDto] }` in multipart file order.
+
+Bulk assignment (`T21`): `PATCH .../submissions/assign` accepts the body below. Every submission must belong to the path assignment and be in `uploaded`; every student must be an active class member. Duplicate submission/student IDs are rejected, as is a student who already owns another submission outside the batch. Row locks, assignment and conflict checks commit atomically, so no partial assignment survives an error. The two-phase update also permits swapping students between submissions in the same batch. Response 200 is `{ "submissions": [{ "id", "assignmentId", "studentId", "status" }] }` in request order.
+
+```json
+// Bulk assignment request
+{
+  "assignments": [
+    { "submissionId": "uuid", "studentId": "uuid" },
+    { "submissionId": "uuid", "studentId": "uuid" }
+  ],
+  "enqueueGrading": false
+}
+```
 
 Direct-upload flow:
 
@@ -186,7 +202,7 @@ Direct-upload flow:
 3. `POST /api/submissions/:submissionId/files/confirm` accepts `{ "fileId": "uuid" }`. In one transaction it verifies that the file belongs to the path submission, the stored `objectKey` exists with the expected size, and the content passes magic-byte validation; only then does it set `confirmed_at`. Mismatches return `404` or the applicable validation error and never mark the file ready.
 4. The retention worker deletes unconfirmed objects and soft-deletes their draft submissions 24 hours after creation. Buffered uploads create only confirmed files.
 
-`PATCH .../assign` requires `status = 'uploaded' AND student_id IS NULL` in its compare-and-swap and returns `409` otherwise. Reassignment after grading or publication is not supported. When `enqueueGrading` is true, assignment, the transition to `queued`, and job insertion commit atomically.
+Both single and bulk assignment require `status = 'uploaded'` and return `409 errors.invalidStateTransition` otherwise. Existing assignments may be corrected only before processing; reassignment after grading or publication is not supported. `enqueueGrading` is accepted for forward compatibility but currently leaves submissions `uploaded`.
 
 OCR extraction (`T22`): `POST /api/submissions/:submissionId/ocr` accepts an optional `{ "fileIds": ["uuid"] }` filter. For every confirmed image file it downloads the stored object, preprocesses it in memory (EXIF orientation, alpha strip, grayscale, autocontrast, long-edge cap), recognizes text with tesseract.js, uploads the derived PNG under a deterministic `<originalKey>-ocr.png` key (the original object is never overwritten), and upserts one `ocr_extractions` row per file — a re-run replaces the row in place. The response always reflects the submission's current persisted state: a filtered re-run (`fileIds`) still returns every persisted extraction of the submission, including files outside the filter. Errors: `409 errors.ocrNoFiles` (no confirmed image files in scope), `409 errors.ocrPdfUnsupported` (PDFs wait for the #23 vision path), `400 errors.ocrUnreadable` (corrupt bytes under a valid signature), `400 errors.invalidInput` (empty object), `500 errors.ocrFailed` (engine failure). `GET` returns `{ "submissionId", "files": [{ fileId, originalFilename, pageOrder, text, confidence, engine, extractedAt }] }`.
 
@@ -196,7 +212,7 @@ For `GET .../files/:fileId/download-url`, teachers must own the assignment. Stud
 
 ```json
 // Request
-{ "studentId": "uuid", "enqueueGrading": true }
+{ "studentId": "uuid", "enqueueGrading": false }
 
 // Response 200
 {
@@ -204,7 +220,7 @@ For `GET .../files/:fileId/download-url`, teachers must own the assignment. Stud
     "id": "uuid",
     "assignmentId": "uuid",
     "studentId": "uuid",
-    "status": "queued"
+    "status": "uploaded"
   }
 }
 ```

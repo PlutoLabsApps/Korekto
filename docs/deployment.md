@@ -70,6 +70,7 @@ APP_PORT=3000
 
 NUXT_PUBLIC_SITE_NAME=Korekto
 NUXT_PUBLIC_SITE_URL=https://korekto.plutolabs.app
+NUXT_PUBLIC_SUBMISSIONS_MAX_BATCH_FILES=50
 NUXT_LOG_LEVEL=info
 NUXT_APP_SECRET=replace-with-openssl-rand-hex-32
 

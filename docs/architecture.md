@@ -129,7 +129,7 @@ Korekto interacts with external LLMs exclusively through a server-side `AiGradin
 ## 5. File storage and retention (`T13`, `T21`, `T51`)
 
 - **Private storage only:** All files live in Hetzner Object Storage via `useObjectStorage()` with server-generated UUID keys (`createObjectKey`). Never trust client paths or filenames as storage keys.
-- **Validation:** Enforce MIME allow-list (`image/jpeg`, `image/png`, `image/webp`, `application/pdf`), magic-byte inspection on server, and per-file / per-batch byte limits. The shared constants and Zod schemas will be defined in `shared/utils/submissions.ts` by the upload implementations (`T13`, `T21`); that module is planned, not present yet.
+- **Validation:** Enforce MIME allow-list (`image/jpeg`, `image/png`, `image/webp`, `application/pdf`), magic-byte inspection on server, and per-file / per-batch byte limits. Shared constants and Zod schemas live in `shared/utils/submissions.ts`; bulk uploads accept at most 50 files and 500 MiB in total by default. `NUXT_PUBLIC_SUBMISSIONS_MAX_BATCH_FILES` configures the count for both UI and API, with the total-byte cap derived from it.
 - **Upload paths:**
   - _Buffered upload_ (`multipart/form-data`) for bounded files and bulk upload batches (`T13`, `T21`).
   - _Presigned direct `PUT`_ (`getSignedUploadUrl`) + server confirmation endpoint for larger files (`docs/object-storage.md`), verifying object existence and size before marking the file ready.
