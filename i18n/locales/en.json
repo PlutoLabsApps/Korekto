@@ -61,7 +61,12 @@
     "appealTeacherResponseInvalid": "Enter a response to the appeal.",
     "appealListLimitInvalid": "Invalid page size.",
     "appealListLimitMax": "Page size can be at most {listLimitMax}.",
-    "appealCursorInvalid": "Invalid pagination cursor."
+    "appealCursorInvalid": "Invalid pagination cursor.",
+    "notificationPreferenceInvalid": "Invalid notification preference.",
+    "notificationListLimitInvalid": "Invalid notification list limit.",
+    "notificationListLimitMax": "The notification list limit is at most {max}.",
+    "notificationCursorInvalid": "Invalid notification cursor.",
+    "notificationUnreadOnlyInvalid": "Invalid unread-only filter."
   },
   "errors": {
     "invalidInput": "Invalid input.",

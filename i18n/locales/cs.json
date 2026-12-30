@@ -61,7 +61,12 @@
     "appealTeacherResponseInvalid": "Zadejte odpověď na námitku.",
     "appealListLimitInvalid": "Neplatná velikost stránky.",
     "appealListLimitMax": "Velikost stránky může být nejvýše {listLimitMax}.",
-    "appealCursorInvalid": "Neplatný kurzor stránkování."
+    "appealCursorInvalid": "Neplatný kurzor stránkování.",
+    "notificationPreferenceInvalid": "Neplatná volba upozornění.",
+    "notificationListLimitInvalid": "Neplatný limit seznamu upozornění.",
+    "notificationListLimitMax": "Limit seznamu upozornění je nejvýše {max}.",
+    "notificationCursorInvalid": "Neplatný kurzor upozornění.",
+    "notificationUnreadOnlyInvalid": "Neplatný filtr nepřečtených upozornění."
   },
   "errors": {
     "invalidInput": "Neplatné údaje.",
