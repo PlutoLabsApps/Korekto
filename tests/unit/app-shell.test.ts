@@ -71,12 +71,12 @@ describe('AppShell', () => {
         .map((link) => ({ text: link.text(), href: link.attributes('href') })),
     ).toEqual([
       { text: 'Přehled', href: '/teacher' },
+      { text: 'Zadání', href: '/teacher/assignments' },
       { text: 'Třídy', href: '/teacher/classes' },
       { text: 'Námitky', href: '/teacher/appeals' },
     ])
     expect(sidebar.text()).toContain('Nastavení')
-    expect(sidebar.text()).toContain('Zadání')
-    expect(sidebar.findAll('button[disabled]')).toHaveLength(2)
+    expect(sidebar.findAll('button[disabled]')).toHaveLength(1)
     const profileLink = sidebar.get('a[href="/profile"]')
     expect(profileLink.text()).toContain('Jana Nováková')
     expect(profileLink.text()).toContain('Učitel')
@@ -87,7 +87,7 @@ describe('AppShell', () => {
     expect(wrapper.get('[data-app-topbar]').classes()).toContain('lg:flex')
   })
 
-  it('renders student navigation without inventing routes', async () => {
+  it('renders student navigation with implemented destinations as links', async () => {
     route.path = '/student'
     sessionUser.value = studentSession
     const wrapper = await mountSuspended(AppShell, {
@@ -100,18 +100,21 @@ describe('AppShell', () => {
         .get('nav')
         .findAll('a')
         .map((link) => ({ text: link.text(), href: link.attributes('href') })),
-    ).toEqual([{ text: 'Výsledky', href: '/student' }])
-    for (const label of ['Moje třídy', 'Odevzdat práci', 'Nastavení']) {
+    ).toEqual([
+      { text: 'Výsledky', href: '/student' },
+      { text: 'Moje třídy', href: '/student/classes' },
+    ])
+    for (const label of ['Odevzdat práci', 'Nastavení']) {
       expect(sidebar.text()).toContain(label)
     }
-    expect(sidebar.findAll('button[disabled]')).toHaveLength(3)
+    expect(sidebar.findAll('button[disabled]')).toHaveLength(2)
     const profileLink = sidebar.get('a[href="/profile"]')
     expect(profileLink.text()).toContain('Eliška Procházková')
     expect(profileLink.text()).toContain('Žák')
     expect(wrapper.text()).toContain('Eliška Procházková')
   })
 
-  it('does not render an assignment navigation link on nested review routes', async () => {
+  it('marks the assignments navigation link active on nested assignment routes', async () => {
     route.path = '/teacher/assignments/pythagorova-veta/review/eliska-prochazkova'
     const wrapper = await mountSuspended(AppShell, {
       props: {
@@ -123,7 +126,8 @@ describe('AppShell', () => {
     })
 
     const sidebar = wrapper.get('[data-app-sidebar]')
-    expect(sidebar.findAll('a[href^="/teacher/assignments"]')).toHaveLength(0)
+    expect(sidebar.findAll('a[href="/teacher/assignments"]')).toHaveLength(1)
+    expect(sidebar.get('a[href="/teacher/assignments"]').attributes('aria-current')).toBe('page')
     expect(sidebar.get('a[href="/teacher"]').attributes('aria-current')).toBeUndefined()
     expect(sidebar.get('a[href="/teacher/classes"]').attributes('aria-current')).toBeUndefined()
   })
@@ -324,6 +328,13 @@ describe('review regressions', () => {
     expect(resultsLink.attributes('href')).toBe('/student')
     expect(resultsLink.attributes('aria-current')).toBe('page')
     expect(wrapper.get('a[href="/profile"]').text()).toContain('Profil')
+  })
+
+  it('keeps student Overview selected on My classes', async () => {
+    route.path = '/student/classes'
+    const wrapper = await mountSuspended(AppBottomNav, { props: { role: 'student' } })
+
+    expect(wrapper.get('a[href="/student"]').attributes('aria-current')).toBe('page')
   })
 
   it.each([

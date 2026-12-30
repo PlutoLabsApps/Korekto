@@ -198,8 +198,9 @@ test.describe('main scenario (issue #18)', () => {
 
     assignmentTitle = `E2E scénář ${Date.now()}`
     await page.locator('[data-new-assignment]').click()
-    const dialog = openDialog(page)
-    await expect(dialog).toBeVisible()
+    await page.waitForURL(/\/teacher\/assignments\/new/)
+    const form = page.locator('#create-assignment-form')
+    await expect(form).toBeVisible()
     await page.fill('#assignment-name', assignmentTitle)
     await page.fill('#assignment-points', '10')
     await page.click('#assignment-due')
@@ -213,24 +214,24 @@ test.describe('main scenario (issue #18)', () => {
     await page.fill('#assignment-description', 'Vyřešte všechny rovnice včetně zkoušky.')
 
     await page.click('[data-criteria-add]')
-    const row = dialog.locator('[data-criteria-editor] ol li')
+    const row = form.locator('[data-criteria-editor] ol li')
     await expect(row).toHaveCount(1)
     await row.locator('input[type="text"]').fill('Úloha 1')
     await row.locator('input[type="number"]').fill('4')
     await row.locator('textarea').fill('Správný postup i výsledek.')
-    await expect(dialog.locator('[data-criteria-sum]')).toHaveText('Součet 4 z 10 bodů')
+    await expect(form.locator('[data-criteria-sum]')).toHaveText('Součet 4 z 10 bodů')
 
     // Failure path: criteria must sum to the assignment maximum.
-    await dialog.getByRole('button', { name: 'Vytvořit zadání' }).click()
+    await form.getByRole('button', { name: 'Vytvořit zadání' }).click()
     await expect(
-      dialog.locator('[data-criteria-editor] p', { hasText: 'Součet bodů kritérií' }),
+      form.locator('[data-criteria-editor] p', { hasText: 'Součet bodů kritérií' }),
     ).toBeVisible()
-    await expect(page).toHaveURL(/\/teacher$/)
+    await expect(page).toHaveURL(/\/teacher\/assignments\/new/)
 
     // Fix the sum and create for real.
     await row.locator('input[type="number"]').fill('10')
-    await expect(dialog.locator('[data-criteria-sum]')).toHaveText('Součet 10 z 10 bodů')
-    await dialog.getByRole('button', { name: 'Vytvořit zadání' }).click()
+    await expect(form.locator('[data-criteria-sum]')).toHaveText('Součet 10 z 10 bodů')
+    await form.getByRole('button', { name: 'Vytvořit zadání' }).click()
 
     await page.waitForURL(new RegExp(`/teacher/assignments/${UUID_PATTERN}`))
     assignmentId = new URL(page.url()).pathname.split('/').pop()!

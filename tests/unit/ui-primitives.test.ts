@@ -390,6 +390,29 @@ describe('KDateTimePicker', () => {
     expect(wrapper.find('[data-datetime-picker-day]').exists()).toBe(false)
   })
 
+  it('defaults the time to 23:59 when opened without a value', async () => {
+    const wrapper = await mountSuspended(KDateTimePicker, {
+      props: { id: 'picker-default-time', label: 'Termín odevzdání', modelValue: '' },
+    })
+
+    await wrapper.get('#picker-default-time').trigger('click')
+    expect((wrapper.get('[data-datetime-picker-hour]').element as HTMLInputElement).value).toBe(
+      '23',
+    )
+    expect((wrapper.get('[data-datetime-picker-minute]').element as HTMLInputElement).value).toBe(
+      '59',
+    )
+
+    const today = new Date()
+    const date = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(
+      today.getDate(),
+    ).padStart(2, '0')}`
+    await wrapper.get(`[data-datetime-picker-day="${date}"]`).trigger('click')
+    await wrapper.get('[data-datetime-picker-apply]').trigger('click')
+
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([`${date}T23:59`])
+  })
+
   it('keeps the draft open until the chosen local datetime is confirmed', async () => {
     const wrapper = await mountSuspended(KDateTimePicker, {
       props: { id: 'picker-commit', label: 'Termín odevzdání', modelValue: '' },

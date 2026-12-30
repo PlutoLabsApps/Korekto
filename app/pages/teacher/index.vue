@@ -7,7 +7,6 @@ import type { PendingReviewItem, AssignmentSummary } from '../../types/korekto'
 import AppSectionHeader from '../../components/app/AppSectionHeader.vue'
 import AppShell from '../../components/app/AppShell.vue'
 import AssignmentCard from '../../components/teacher/AssignmentCard.vue'
-import CreateAssignmentDialog from '../../components/teacher/CreateAssignmentDialog.vue'
 import ReviewList from '../../components/teacher/ReviewList.vue'
 import KButton from '../../components/ui/KButton.vue'
 import KIconButton from '../../components/ui/KIconButton.vue'
@@ -31,8 +30,6 @@ const todayLabel = computed(() =>
     month: 'long',
   }),
 )
-
-const createOpen = ref(false)
 
 const { data: assignmentEntries, error: assignmentsError } = await useAsyncData(
   'teacher-assignments',
@@ -115,10 +112,6 @@ const dashboardStats = computed(() => [
     value: assignmentCards.value.reduce((sum, assignment) => sum + assignment.submitted, 0),
   },
 ])
-
-async function onAssignmentCreated(assignmentId: string) {
-  await navigateTo(`/teacher/assignments/${assignmentId}`)
-}
 
 useHead({ title: () => t('teacher.dashboard.title') })
 </script>
@@ -212,13 +205,13 @@ useHead({ title: () => t('teacher.dashboard.title') })
           {{ t('errors.unexpected') }}
         </p>
         <AppSectionHeader :title="t('teacher.activeAssignments')">
-          <KButton class="hidden lg:inline-flex" data-new-assignment @click="createOpen = true">
+          <KButton class="hidden lg:inline-flex" data-new-assignment to="/teacher/assignments/new">
             <template #leading>
               <Plus :size="16" :stroke-width="2" aria-hidden="true" />
             </template>
             {{ t('teacher.newAssignment') }}
           </KButton>
-          <KButton class="lg:hidden" data-new-assignment-mobile @click="createOpen = true">
+          <KButton class="lg:hidden" data-new-assignment-mobile to="/teacher/assignments/new">
             <template #leading>
               <Plus :size="16" :stroke-width="2" aria-hidden="true" />
             </template>
@@ -247,10 +240,5 @@ useHead({ title: () => t('teacher.dashboard.title') })
         </div>
       </section>
     </div>
-    <CreateAssignmentDialog
-      :open="createOpen"
-      @close="createOpen = false"
-      @created="onAssignmentCreated"
-    />
   </AppShell>
 </template>

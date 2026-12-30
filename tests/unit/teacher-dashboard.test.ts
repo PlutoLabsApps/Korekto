@@ -3,6 +3,7 @@ import { getQuery, readBody } from 'h3'
 import { nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AssignmentDto, ClassDto } from '../../app/composables/useAssignments'
+import NewAssignmentPage from '../../app/pages/teacher/assignments/new.vue'
 import TeacherDashboardPage from '../../app/pages/teacher/index.vue'
 
 const route = vi.hoisted(() => ({ path: '/teacher', matched: [] as unknown[] }))
@@ -130,6 +131,7 @@ for (const assignment of [ASSIGNMENT_1, ASSIGNMENT_2, ASSIGNMENT_3]) {
 describe('teacher dashboard page', () => {
   beforeEach(() => {
     route.path = '/teacher'
+    navigateTo.mockReset()
     clearNuxtData(['teacher-assignments', 'teacher-pending-reviews'])
     api.classes = [CLASS_A, CLASS_B]
     api.perClass = {
@@ -379,19 +381,19 @@ describe('teacher dashboard page', () => {
     expect(stats.text()).toContain('3Aktivní zadání')
   })
 
-  it('creates an assignment with criteria through the API and navigates to it', async () => {
+  it('links the New assignment buttons to the new page instead of opening a dialog', async () => {
+    const wrapper = await mountSuspended(TeacherDashboardPage)
+    expect(wrapper.get('[data-new-assignment]').attributes('href')).toBe('/teacher/assignments/new')
+    expect(wrapper.get('[data-new-assignment-mobile]').attributes('href')).toBe(
+      '/teacher/assignments/new',
+    )
+    expect(wrapper.find('dialog').exists()).toBe(false)
+  })
+
+  it('creates an assignment with criteria on the new page and navigates to it', async () => {
     vi.useFakeTimers()
-    const wrapper = await mountSuspended(TeacherDashboardPage, { attachTo: document.body })
-    const opener = wrapper.findAll('button').find((button) => button.text() === 'Nové zadání')
-    expect(opener).toBeDefined()
-
-    await opener!.trigger('click')
-    await nextTick()
-    await vi.advanceTimersByTimeAsync(50)
-
-    const dialog = wrapper.get('dialog')
-    expect(dialog.attributes('open')).toBeDefined()
-    expect(dialog.get('h2').text()).toBe('Nové zadání')
+    const wrapper = await mountSuspended(NewAssignmentPage, { attachTo: document.body })
+    expect(wrapper.get('h1').text()).toBe('Nové zadání')
     await vi.waitFor(() => expect(wrapper.get('#assignment-class').text()).toContain('8. A'))
     expect(wrapper.get<HTMLInputElement>('#assignment-name').element.value).toBe('')
 
@@ -409,19 +411,20 @@ describe('teacher dashboard page', () => {
     await wrapper.get('[data-datetime-picker-apply]').trigger('click')
     await wrapper.get('#assignment-description').setValue('Vypočítejte strany.')
 
-    const add = dialog.get('[data-criteria-add]')
+    const form = wrapper.get('form')
+    const add = form.get('[data-criteria-add]')
     await add.trigger('click')
     await nextTick()
-    const nameInput = dialog.get<HTMLInputElement>('ol input[type="text"]')
+    const nameInput = form.get<HTMLInputElement>('ol input[type="text"]')
     await nameInput.setValue('Úloha 1')
-    const pointsInput = dialog.get<HTMLInputElement>('ol input[type="number"]')
+    const pointsInput = form.get<HTMLInputElement>('ol input[type="number"]')
     await pointsInput.setValue('20')
     await nextTick()
-    const sum = dialog.get('[data-criteria-sum]')
+    const sum = form.get('[data-criteria-sum]')
     expect(sum.text()).toBe('Součet 20 z 20 bodů')
     expect(sum.classes()).toContain('text-status-success')
 
-    await wrapper.get('form').trigger('submit')
+    await form.trigger('submit')
     await vi.waitFor(() => expect(navigateTo).toHaveBeenCalled())
 
     expect(navigateTo).toHaveBeenCalledExactlyOnceWith(
@@ -439,55 +442,40 @@ describe('teacher dashboard page', () => {
         },
       },
     ])
-    vi.advanceTimersByTime(160)
-    await nextTick()
-    expect(wrapper.get('dialog').attributes('open')).toBeUndefined()
   })
 
   it('blocks submission while the criteria sum differs from maxPoints', async () => {
     vi.useFakeTimers()
-    const wrapper = await mountSuspended(TeacherDashboardPage, { attachTo: document.body })
-    const opener = wrapper.findAll('button').find((button) => button.text() === 'Nové zadání')!
-    await opener.trigger('click')
-    await nextTick()
-    await vi.advanceTimersByTimeAsync(50)
+    const wrapper = await mountSuspended(NewAssignmentPage, { attachTo: document.body })
+    await vi.waitFor(() => expect(wrapper.get('#assignment-class').text()).toContain('8. A'))
 
-    const dialog = wrapper.get('dialog')
+    const form = wrapper.get('form')
     await wrapper.get('#assignment-name').setValue('Pythagorova věta')
     await wrapper.get('#assignment-points').setValue('20')
-    await dialog.get('[data-criteria-add]').trigger('click')
+    await form.get('[data-criteria-add]').trigger('click')
     await nextTick()
-    await dialog.get<HTMLInputElement>('ol input[type="text"]').setValue('Úloha 1')
-    await dialog.get<HTMLInputElement>('ol input[type="number"]').setValue('5')
+    await form.get<HTMLInputElement>('ol input[type="text"]').setValue('Úloha 1')
+    await form.get<HTMLInputElement>('ol input[type="number"]').setValue('5')
     await nextTick()
-    expect(dialog.get('[data-criteria-sum]').classes()).toContain('text-status-warning')
+    expect(form.get('[data-criteria-sum]').classes()).toContain('text-status-warning')
 
-    await wrapper.get('form').trigger('submit')
+    await form.trigger('submit')
     await nextTick()
 
     expect(api.created).toEqual([])
     expect(navigateTo).not.toHaveBeenCalled()
-    expect(dialog.text()).toContain(
+    expect(form.text()).toContain(
       'Součet bodů kritérií musí odpovídat maximálnímu počtu bodů zadání.',
     )
-    vi.advanceTimersByTime(160)
-    await nextTick()
   })
 
-  it('closes the create-assignment dialog with Cancel after the 160ms transition', async () => {
-    vi.useFakeTimers()
-    const wrapper = await mountSuspended(TeacherDashboardPage, { attachTo: document.body })
-    const opener = wrapper.findAll('button').find((button) => button.text() === 'Nové zadání')!
-    await opener.trigger('click')
-    await nextTick()
-    const dialog = wrapper.get('dialog')
-    const cancel = dialog.findAll('button').find((button) => button.text() === 'Zrušit')!
+  it('navigates back to the dashboard when Cancel is clicked on the new page', async () => {
+    const wrapper = await mountSuspended(NewAssignmentPage, { attachTo: document.body })
+    await vi.waitFor(() => expect(wrapper.get('#assignment-class').text()).toContain('8. A'))
+    const cancel = wrapper.findAll('button').find((button) => button.text() === 'Zrušit')!
 
     await cancel.trigger('click')
-    expect(dialog.attributes('open')).toBeDefined()
-    vi.advanceTimersByTime(160)
-    await nextTick()
 
-    expect(dialog.attributes('open')).toBeUndefined()
+    await vi.waitFor(() => expect(navigateTo).toHaveBeenCalledWith('/teacher'))
   })
 })

@@ -1,7 +1,7 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { nextTick } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import TeacherDashboardPage from '../../../app/pages/teacher/index.vue'
+import NewAssignmentPage from '../../../app/pages/teacher/assignments/new.vue'
 
 const CLASS_ID = '44444444-4444-4444-8444-444444444444'
 
@@ -64,13 +64,10 @@ function imageFile(): File {
   return new File([bytes], 'zadani.png', { type: 'image/png' })
 }
 
-async function openCreateDialog() {
-  const wrapper = await mountSuspended(TeacherDashboardPage)
-  await wrapper.get('[data-new-assignment]').trigger('click')
-  await nextTick()
-  const dialog = wrapper.get('dialog[open]')
-  await vi.waitFor(() => expect(dialog.get('#assignment-class').text()).toContain('8. A'))
-  return dialog
+async function openCreatePage() {
+  const wrapper = await mountSuspended(NewAssignmentPage)
+  await vi.waitFor(() => expect(wrapper.get('#assignment-class').text()).toContain('8. A'))
+  return wrapper
 }
 
 async function uploadImage(dialog: { get: (selector: string) => { element: unknown } }) {
@@ -105,7 +102,7 @@ describe('assignment image criteria draft', () => {
         { name: 'Úloha 2', description: 'Výsledek', maxPoints: 6, position: 2 },
       ],
     }
-    const dialog = await openCreateDialog()
+    const dialog = await openCreatePage()
     await uploadImage(dialog)
     await vi.waitFor(() => expect(dialog.find('[data-ai-criteria-draft]').exists()).toBe(true))
     expect(dialog.findAll('[data-criteria-editor] li')).toHaveLength(2)
@@ -122,7 +119,7 @@ describe('assignment image criteria draft', () => {
         { name: 'Úloha 2', description: 'Výsledek', maxPoints: 6, position: 2 },
       ],
     }
-    const dialog = await openCreateDialog()
+    const dialog = await openCreatePage()
     await dialog.get('[data-criteria-add]').trigger('click')
     await nextTick()
     await dialog
@@ -139,7 +136,7 @@ describe('assignment image criteria draft', () => {
 
   it('adds nothing when extraction is unreliable', async () => {
     api.aiCriteriaResponse = { reliable: false, criteria: [] }
-    const dialog = await openCreateDialog()
+    const dialog = await openCreatePage()
     await dialog.get('#assignment-points').setValue('10')
     await uploadImage(dialog)
     await vi.waitFor(() => expect(dialog.find('[data-ai-criteria-unreliable]').exists()).toBe(true))

@@ -285,6 +285,9 @@
   "classes": {
     "title": "My classes",
     "subtitle": "Manage classes, students and access codes",
+    "studentSubtitle": "Your classes, subjects and school years",
+    "studentEmpty": "You haven't joined any classes yet. Use a class code from your teacher to join.",
+    "schoolYearMissing": "School year not set",
     "loading": "Loading…",
     "empty": "You don't have any classes yet. Create the first one and invite students with a code.",
     "summary": "{classes} classes · {students} students",
@@ -312,6 +315,7 @@
     "codeLabel": "Class code",
     "cardMeta": "{students} students · {assignments} active assignments",
     "studentsCount": "{count} students",
+    "studentCount": "{count} student | {count} students",
     "backToClasses": "Back to classes",
     "edit": "Edit class",
     "archive": "Archive",
@@ -362,6 +366,12 @@
     "pendingCreatedSuccess": "The unjoined-student record was created."
   },
   "assignments": {
+    "listSubtitle": "All assignments across your classes",
+    "statusFilterLabel": "Filter by status",
+    "filterAll": "All",
+    "allClasses": "All classes",
+    "empty": "You have no assignments yet. Create your first assignment for a class.",
+    "emptyFiltered": "No assignments match the selected filters.",
     "statusActive": "Active",
     "statusClosed": "Closed",
     "dueIn": "due {date}",

@@ -12,14 +12,14 @@ async function waitForHydration(page: Page) {
 test('creates an assignment with criteria, shows it on the detail page and edits it', async ({
   page,
 }, testInfo) => {
-  test.skip(testInfo.project.name === 'mobile', 'the dialog flow is covered on desktop here')
+  test.skip(testInfo.project.name === 'mobile', 'the creation flow is covered on desktop here')
   const errors = trackErrors(page)
   await primeLocale(page)
   // Synthetic per-run teacher: the old fixed jana@skola.cz user only exists in the
   // seeded :5434 database, so CI runs would never find it.
   await registerUser(page, 'teacher')
 
-  // Seed one class through the API; the dialog flow below stays the tested surface.
+  // Seed one class through the API; the form flow below stays the tested surface.
   const className = `E2E třída ${Date.now()}`
   const classResponse = await page.request.post('/api/classes', {
     data: { name: className, subject: 'Matematika', schoolYear: '2024/25' },
@@ -30,10 +30,10 @@ test('creates an assignment with criteria, shows it on the detail page and edits
   await page.goto('/teacher')
   await waitForHydration(page)
 
-  await page.getByRole('button', { name: 'Nové zadání' }).first().click()
-  // The assignment detail page also mounts the (closed) upload dialog.
-  const dialog = page.locator('dialog:visible')
-  await expect(dialog).toBeVisible()
+  await page.locator('[data-new-assignment]').click()
+  await page.waitForURL(/\/teacher\/assignments\/new/)
+  const form = page.locator('#create-assignment-form')
+  await expect(form).toBeVisible()
 
   await page.fill('#assignment-name', 'E2E rovnice')
   await page.fill('#assignment-points', '10')
@@ -50,14 +50,14 @@ test('creates an assignment with criteria, shows it on the detail page and edits
   await page.fill('#assignment-description', 'Vyřešte všechny rovnice včetně zkoušky.')
 
   await page.click('[data-criteria-add]')
-  const row = dialog.locator('[data-criteria-editor] ol li')
+  const row = form.locator('[data-criteria-editor] ol li')
   await expect(row).toHaveCount(1)
   await row.locator('input[type="text"]').fill('Úloha 1')
   await row.locator('input[type="number"]').fill('10')
   await row.locator('textarea').fill('Správný postup i výsledek.')
-  await expect(dialog.locator('[data-criteria-sum]')).toHaveText('Součet 10 z 10 bodů')
+  await expect(form.locator('[data-criteria-sum]')).toHaveText('Součet 10 z 10 bodů')
 
-  await dialog.getByRole('button', { name: 'Vytvořit zadání' }).click()
+  await form.getByRole('button', { name: 'Vytvořit zadání' }).click()
   await page.waitForURL(/\/teacher\/assignments\/[0-9a-f-]{36}/)
 
   await expect(page.locator('h1')).toHaveText('E2E rovnice')
@@ -68,6 +68,7 @@ test('creates an assignment with criteria, shows it on the detail page and edits
   await expect(criteria.first()).toContainText('Správný postup i výsledek.')
 
   await page.click('[data-edit-assignment]')
+  const dialog = page.locator('dialog:visible')
   await expect(dialog).toBeVisible()
   await expect(dialog.locator('h2')).toHaveText('Upravit zadání')
   await expect(page.locator('#assignment-name')).toHaveValue('E2E rovnice')

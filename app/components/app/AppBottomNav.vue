@@ -33,7 +33,11 @@ const icons = {
 function isActive(item: NavigationItem) {
   if (!item.to) return false
   if (item.to === '/student') {
-    return route.path === item.to || route.path.startsWith('/student/results/')
+    return (
+      route.path === item.to ||
+      route.path === '/student/classes' ||
+      route.path.startsWith('/student/results/')
+    )
   }
   if (item.to === '/teacher') {
     return route.path === item.to || route.path.startsWith('/teacher/classes')
