@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import aiCriteriaPost from '../../../server/api/classes/[classId]/assignments/ai-criteria.post'
+import { AiProviderError } from '../../../server/utils/ai/errors'
 import {
   buildMultipart,
   callHandler,
@@ -132,6 +133,31 @@ describe('POST /api/classes/:classId/assignments/ai-criteria', () => {
     const response = await callMultipartForTest()
     expect(response.status).toBe(200)
     expect(response.body).toMatchObject({ criteria: [], reliable: false })
+    expect(storageStub.objects.size).toBe(0)
+  })
+
+  it('surfaces provider failures as an HTTP error instead of unreliable criteria', async () => {
+    mocks.extractAssignmentCriteria.mockResolvedValue({
+      outcome: 'failed',
+      error: new AiProviderError(
+        'errors.aiAuthFailed',
+        'OpenAI-compatible endpoint rejected the API key (401).',
+      ),
+    })
+    const response = await callMultipartForTest()
+    expect(response.status).toBe(502)
+    expect(response.body).toMatchObject({ message: 'errors.aiAuthFailed' })
+    expect(storageStub.objects.size).toBe(0)
+  })
+
+  it('maps provider timeout failures to 504', async () => {
+    mocks.extractAssignmentCriteria.mockResolvedValue({
+      outcome: 'failed',
+      error: new AiProviderError('errors.aiTimeout', 'Timed out.'),
+    })
+    const response = await callMultipartForTest()
+    expect(response.status).toBe(504)
+    expect(response.body).toMatchObject({ message: 'errors.aiTimeout' })
     expect(storageStub.objects.size).toBe(0)
   })
 

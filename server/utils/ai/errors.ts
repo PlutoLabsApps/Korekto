@@ -1,5 +1,6 @@
 export const AI_ERROR_CODES = [
   'errors.aiConfig',
+  'errors.aiAuthFailed',
   'errors.aiTimeout',
   'errors.aiQuotaExceeded',
   'errors.aiProviderFailed',
@@ -35,7 +36,10 @@ export class AiProviderError extends AiError {
   constructor(
     code: Extract<
       AiErrorCode,
-      'errors.aiTimeout' | 'errors.aiQuotaExceeded' | 'errors.aiProviderFailed'
+      | 'errors.aiAuthFailed'
+      | 'errors.aiTimeout'
+      | 'errors.aiQuotaExceeded'
+      | 'errors.aiProviderFailed'
     >,
     message: string,
     options?: { cause?: unknown },
