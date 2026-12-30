@@ -1,7 +1,7 @@
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import type * as schema from '../db/schema'
 import type { Appeal } from '../db/schema'
-import { notificationDeliveries, notifications } from '../db/schema'
+import { emitNotification } from './notifications'
 
 export interface AppealDto {
   id: string
@@ -60,22 +60,12 @@ export function decodeAppealCursor(value: string): AppealCursor | null {
 type Tx = Parameters<Parameters<PostgresJsDatabase<typeof schema>['transaction']>[0]>[0]
 
 export async function emitAppealResolvedNotification(tx: Tx, appeal: Appeal): Promise<void> {
-  const [notification] = await tx
-    .insert(notifications)
-    .values({
-      userId: appeal.studentId,
-      type: 'appeal_resolved',
-      entityType: 'appeal',
-      entityId: appeal.id,
-      dedupeKey: `appeal_resolved:${appeal.id}`,
-      payload: { submissionId: appeal.submissionId, status: appeal.status },
-    })
-    .onConflictDoNothing({ target: notifications.dedupeKey })
-    .returning()
-  if (notification) {
-    await tx.insert(notificationDeliveries).values({
-      notificationId: notification.id,
-      channel: 'in_app',
-    })
-  }
+  await emitNotification(tx, {
+    userId: appeal.studentId,
+    type: 'appeal_resolved',
+    entityType: 'appeal',
+    entityId: appeal.id,
+    dedupeKey: `appeal_resolved:${appeal.id}`,
+    payload: { submissionId: appeal.submissionId, status: appeal.status },
+  })
 }

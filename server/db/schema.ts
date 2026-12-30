@@ -372,3 +372,18 @@ export const notificationDeliveries = pgTable(
 )
 
 export type NotificationDelivery = typeof notificationDeliveries.$inferSelect
+
+export const notificationPreferences = pgTable('notification_preferences', {
+  userId: uuid()
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  emailOnPublish: boolean().notNull().default(true),
+  emailOnAppeal: boolean().notNull().default(true),
+  inAppEnabled: boolean().notNull().default(true),
+  updatedAt: timestamp({ withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+})
+
+export type NotificationPreference = typeof notificationPreferences.$inferSelect
