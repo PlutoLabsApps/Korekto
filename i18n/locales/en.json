@@ -61,7 +61,7 @@
     "submissionDuplicate": "The same submission occurs more than once in the batch.",
     "submissionStudentDuplicate": "The same student occurs more than once in the batch.",
     "submissionCursorInvalid": "Invalid pagination cursor.",
-    "submissionFileSizeMax": "The file exceeds the maximum size of {maxFileSizeBytes} bytes."
+    "submissionFileSizeMax": "The file exceeds the maximum size of {maxFileSizeBytes} MB."
   },
   "errors": {
     "invalidInput": "Invalid input.",
@@ -75,8 +75,8 @@
     "unexpected": "Something went wrong. Please try again.",
     "notFound": "Not found.",
     "invalidStateTransition": "Invalid state transition.",
-    "fileTooLarge": "The file exceeds the maximum size of {maxFileSizeBytes} bytes.",
-    "submissionBatchTooLarge": "The files together exceed the maximum size of {maxBatchSizeBytes} bytes.",
+    "fileTooLarge": "The file exceeds the maximum size of {maxFileSizeBytes} MB.",
+    "submissionBatchTooLarge": "The files together exceed the maximum size of {maxBatchSizeBytes} MB.",
     "ocrUnreadable": "The image could not be read. Please upload a sharper photo or scan.",
     "ocrFailed": "Text recognition failed. Please try again.",
     "ocrPdfUnsupported": "PDF is not supported yet — upload the pages as images.",
@@ -322,7 +322,7 @@
       "upload": "Import work",
       "uploadDialog": "Import work",
       "uploadFiles": "Submission files",
-      "uploadHint": "JPEG, PNG, WebP or PDF. Up to {maxBatchFiles} files, each up to {maxFileSizeBytes} bytes and {maxBatchSizeBytes} bytes in total.",
+      "uploadHint": "JPEG, PNG, WebP or PDF. Up to {maxBatchFiles} files, each up to {maxFileSizeBytes} MB and {maxBatchSizeBytes} MB in total.",
       "uploadSubmit": "Upload and assign",
       "bulkAssignDialog": "Assign uploaded submissions",
       "bulkAssignHint": "Each file is a separate submission. Select a student for each one, or assign them later.",
