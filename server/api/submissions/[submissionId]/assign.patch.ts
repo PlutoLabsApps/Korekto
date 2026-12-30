@@ -1,12 +1,9 @@
-import { and, eq, isNull } from 'drizzle-orm'
 import { createError, defineEventHandler, getRouterParam } from 'h3'
 import { assignSubmissionSchema } from '../../../../shared/utils/submissions'
-import { submissions, users } from '../../../db/schema'
-import { isActiveMember } from '../../../utils/assignments'
 import { requireRole } from '../../../utils/auth'
 import { isUuid } from '../../../utils/classes'
-import { isUniqueViolation, useDb } from '../../../utils/db'
 import { useLogger } from '../../../utils/logger'
+import { assignUploadedSubmissions } from '../../../utils/submission-assignment'
 import { loadSubmissionContext } from '../../../utils/submissions'
 import { readValidatedJson } from '../../../utils/validation'
 
@@ -27,55 +24,25 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 409, message: 'errors.invalidStateTransition' })
   }
 
-  const student = await useDb().query.users.findFirst({
-    where: and(eq(users.id, input.studentId), eq(users.role, 'student')),
-  })
-  if (!student || !(await isActiveMember(context.assignment.classId, student.id))) {
-    throw createError({
-      statusCode: 400,
-      message: 'errors.invalidInput',
-      data: { fieldErrors: { studentId: ['validation.submissionStudentInvalid'] } },
-    })
-  }
+  const [updated] = await assignUploadedSubmissions(
+    context.assignment.id,
+    context.assignment.classId,
+    [{ submissionId, studentId: input.studentId }],
+  )
 
-  // Compare-and-swap: only an unassigned `uploaded` submission can be assigned.
-  let updated
-  try {
-    ;[updated] = await useDb()
-      .update(submissions)
-      .set({ studentId: input.studentId })
-      .where(
-        and(
-          eq(submissions.id, submissionId),
-          eq(submissions.status, 'uploaded'),
-          isNull(submissions.studentId),
-          isNull(submissions.deletedAt),
-        ),
-      )
-      .returning()
-  } catch (error) {
-    if (isUniqueViolation(error)) {
-      throw createError({ statusCode: 409, message: 'errors.invalidStateTransition' })
-    }
-    throw error
-  }
-  if (!updated) {
-    throw createError({ statusCode: 409, message: 'errors.invalidStateTransition' })
-  }
-
-  // enqueueGrading joins the grading_jobs insertion in #15 (migration 0005).
+  // enqueueGrading currently leaves the submission uploaded for separate processing integration.
   useLogger('submissions').info('Submission assigned', {
-    submissionId: updated.id,
-    assignmentId: updated.assignmentId,
-    studentId: updated.studentId,
+    submissionId: updated!.id,
+    assignmentId: updated!.assignmentId,
+    studentId: updated!.studentId,
     teacherId: user.id,
   })
   return {
     submission: {
-      id: updated.id,
-      assignmentId: updated.assignmentId,
-      studentId: updated.studentId,
-      status: updated.status,
+      id: updated!.id,
+      assignmentId: updated!.assignmentId,
+      studentId: updated!.studentId,
+      status: updated!.status,
     },
   }
 })

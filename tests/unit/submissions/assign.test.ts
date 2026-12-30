@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import assignPatch from '../../../server/api/submissions/[submissionId]/assign.patch'
-import { submissionFiles, submissions } from '../../../server/db/schema'
+import { classMembers, submissionFiles, submissions } from '../../../server/db/schema'
 import { closeDb, useDb } from '../../../server/utils/db'
 import {
   callJson,
@@ -136,7 +136,7 @@ describe('PATCH /api/submissions/:submissionId/assign', () => {
     expect(reloaded!.studentId).toBe(fixture.student.id)
   })
 
-  it('accepts enqueueGrading but keeps the status uploaded until #15', async () => {
+  it('accepts enqueueGrading but keeps the status uploaded', async () => {
     asTeacher()
     const submission = await insertSubmission()
 
@@ -150,22 +150,37 @@ describe('PATCH /api/submissions/:submissionId/assign', () => {
     expect(response.body.submission.status).toBe('uploaded')
   })
 
-  it('409s on a second assignment', async () => {
+  it('corrects an existing assignment before processing', async () => {
     asTeacher()
-    const submission = await insertSubmission()
+    const submission = await insertSubmission({ studentId: fixture.student.id })
     await useDb()
-      .update(submissions)
-      .set({ studentId: fixture.student.id })
-      .where(eq(submissions.id, submission.id))
+      .insert(classMembers)
+      .values({ classId: fixture.classRow.id, studentId: fixture.classmate.id })
 
-    const response = await callJson(
-      assignPatch,
-      { studentId: fixture.student.id },
-      params(submission.id),
-    )
+    try {
+      const response = await callJson(
+        assignPatch,
+        { studentId: fixture.classmate.id },
+        params(submission.id),
+      )
 
-    expect(response.status).toBe(409)
-    expect(response.body.message).toBe('errors.invalidStateTransition')
+      expect(response.status).toBe(200)
+      expect(response.body.submission.studentId).toBe(fixture.classmate.id)
+      const [reloaded] = await useDb()
+        .select()
+        .from(submissions)
+        .where(eq(submissions.id, submission.id))
+      expect(reloaded!.studentId).toBe(fixture.classmate.id)
+    } finally {
+      await useDb()
+        .delete(classMembers)
+        .where(
+          and(
+            eq(classMembers.classId, fixture.classRow.id),
+            eq(classMembers.studentId, fixture.classmate.id),
+          ),
+        )
+    }
   })
 
   it('409s when the submission left the uploaded state', async () => {
