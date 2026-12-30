@@ -3,7 +3,7 @@ import { createError, defineEventHandler, getRouterParam } from 'h3'
 import { confirmFileSchema } from '../../../../../shared/utils/submissions'
 import { submissionFiles } from '../../../../db/schema'
 import { requireRole } from '../../../../utils/auth'
-import { isUuid } from '../../../../utils/classes'
+import { isClassTeacher, isUuid } from '../../../../utils/classes'
 import { useDb } from '../../../../utils/db'
 import { useLogger } from '../../../../utils/logger'
 import { useObjectStorage } from '../../../../utils/object-storage'
@@ -19,7 +19,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const context = await loadSubmissionContext(submissionId)
-  if (!context || context.assignment.createdById !== user.id) {
+  if (!context || !(await isClassTeacher(context.classRow, user.id))) {
     throw createError({ statusCode: 404, message: 'errors.notFound' })
   }
   // Archived classes stay readable but not writable, matching the upload endpoints.

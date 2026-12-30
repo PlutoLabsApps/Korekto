@@ -10,6 +10,7 @@ import {
   type PendingStudent,
 } from '../../db/schema'
 import { isActiveMember } from '../assignments'
+import { isClassTeacher } from '../classes'
 import { isUniqueViolation, useDb } from '../db'
 import { useLogger } from '../logger'
 import { loadSubmissionOcr } from '../ocr/service'
@@ -441,7 +442,7 @@ export async function resolveStudentIdentification(
   actorId: string,
 ): Promise<{ decision: 'teacher_confirmed' | 'teacher_corrected' }> {
   const context = await loadSubmissionContext(submissionId)
-  if (!context || context.assignment.createdById !== actorId) {
+  if (!context || !(await isClassTeacher(context.classRow, actorId))) {
     throw createError({ statusCode: 404, message: 'errors.notFound' })
   }
   if (context.classRow.archivedAt) {

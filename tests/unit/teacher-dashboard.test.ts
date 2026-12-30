@@ -406,6 +406,7 @@ describe('teacher dashboard page', () => {
     await wrapper.get('[data-datetime-picker-day="2027-03-14"]').trigger('click')
     await wrapper.get('[data-datetime-picker-hour]').setValue('23')
     await wrapper.get('[data-datetime-picker-minute]').setValue('59')
+    await wrapper.get('[data-datetime-picker-apply]').trigger('click')
     await wrapper.get('#assignment-description').setValue('Vypočítejte strany.')
 
     const add = dialog.get('[data-criteria-add]')

@@ -85,18 +85,21 @@ Uploading replaces any existing avatar and deletes the previously stored object.
 
 ## 3. Classes and membership (`T09`, `T10`, `T48`)
 
-| Method   | Path                                       | Access                         | Issue  | Description                                                                      |
-| -------- | ------------------------------------------ | ------------------------------ | ------ | -------------------------------------------------------------------------------- |
-| `GET`    | `/api/classes`                             | `requireUser`                  | T09/10 | Teachers: own classes; Students: joined active classes (`?includeArchived=true`) |
-| `POST`   | `/api/classes`                             | `requireRole('teacher')`       | T09    | Create class with auto-generated `joinCode`                                      |
-| `GET`    | `/api/classes/:classId`                    | Owner teacher or active member | T09/10 | Class summary (students see only class info, not full roster unless allowed)     |
-| `PATCH`  | `/api/classes/:classId`                    | Owner teacher                  | T09    | Update `name`, `subject`, `schoolYear`, `joinCodeEnabled`                        |
-| `DELETE` | `/api/classes/:classId`                    | Owner teacher                  | T09    | Delete class (rejected with `409` if submissions exist; use archive instead)     |
-| `POST`   | `/api/classes/:classId/archive`            | Owner teacher                  | T48    | Archive (`{ "archived": true }`) or unarchive; archived classes are read-only    |
-| `POST`   | `/api/classes/:classId/invite-code/rotate` | Owner teacher                  | T10    | Generate a new `joinCode`                                                        |
-| `POST`   | `/api/classes/join`                        | `requireRole('student')`       | T10    | Join active, non-archived class via `{ "joinCode": "..." }`                      |
-| `GET`    | `/api/classes/:classId/members`            | Owner teacher                  | T10    | List class members (`active` / `removed`)                                        |
-| `DELETE` | `/api/classes/:classId/members/:memberId`  | Owner teacher                  | T10/48 | Mark member `removed` (preserves submission history)                             |
+| Method   | Path                                       | Access                         | Issue  | Description                                                                                   |
+| -------- | ------------------------------------------ | ------------------------------ | ------ | --------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/classes`                             | `requireUser`                  | T09/10 | Teachers: owned and joined classes; Students: joined active classes (`?includeArchived=true`) |
+| `POST`   | `/api/classes`                             | `requireRole('teacher')`       | T09    | Create class with auto-generated `joinCode`                                                   |
+| `GET`    | `/api/classes/:classId`                    | Class teacher or active member | T09/10 | Class summary (students see only class info, not full roster unless allowed)                  |
+| `PATCH`  | `/api/classes/:classId`                    | Class teacher                  | T09    | Update `name`, `subject`, `schoolYear`, `joinCodeEnabled`                                     |
+| `DELETE` | `/api/classes/:classId`                    | Owning teacher                 | T09    | Delete class (rejected with `409` if submissions exist; use archive instead)                  |
+| `POST`   | `/api/classes/:classId/archive`            | Class teacher                  | T48    | Archive (`{ "archived": true }`) or unarchive; archived classes are read-only                 |
+| `POST`   | `/api/classes/:classId/invite-code/rotate` | Class teacher                  | T10    | Generate a new `joinCode`                                                                     |
+| `POST`   | `/api/classes/join`                        | `requireUser`                  | T10    | Join active, non-archived class via `{ "joinCode": "..." }` as teacher or student             |
+| `GET`    | `/api/classes/:classId/members`            | Class teacher                  | T10    | List class members (`active` / `removed`)                                                     |
+| `DELETE` | `/api/classes/:classId/members/:memberId`  | Class teacher                  | T10/48 | Mark member `removed` (preserves submission history)                                          |
+
+Joined teachers share class management, assignment, submission, and appeal access. Only the
+owning teacher recorded in `classes.teacher_id` can delete the class.
 
 `POST /api/classes` request / response:
 
@@ -139,10 +142,11 @@ Uploading replaces any existing avatar and deletes the previously stored object.
 { "joinCode": "K7M9P2XQ" }
 ```
 
-`GET /api/classes/:classId`: the owner teacher receives the class detail (`id`, `name`,
-`subject`, `schoolYear`, `joinCode`, `joinCodeEnabled`, `archivedAt`) plus `studentCount`; an
-active student member receives the class summary without `joinCode` (`id`, `name`, `subject`,
-`schoolYear`, `archivedAt`, `studentCount`).
+`GET /api/classes/:classId`: every class teacher receives the class detail (`id`, `name`,
+`subject`, `schoolYear`, `joinCode`, `joinCodeEnabled`, `archivedAt`) plus `studentCount` and
+`teachers`. Each teacher entry contains `id`, `name`, `email`, `joinedAt`, and `isOwner`; the
+owning teacher is first. An active student member receives the class summary without `joinCode`
+(`id`, `name`, `subject`, `schoolYear`, `archivedAt`, `studentCount`).
 
 `GET /api/classes/:classId/members`: `{ "members": [...] }`, active members first (ascending
 `joinedAt`) then removed members (descending `removedAt`); entries never include `passwordHash`.
@@ -153,14 +157,14 @@ active student member receives the class summary without `joinCode` (`id`, `name
 
 | Method   | Path                                      | Access                         | Issue  | Description                                                     |
 | -------- | ----------------------------------------- | ------------------------------ | ------ | --------------------------------------------------------------- |
-| `GET`    | `/api/classes/:classId/assignments`       | Owner teacher or active member | T11    | List assignments in a class                                     |
-| `POST`   | `/api/classes/:classId/assignments`       | Owner teacher (not archived)   | T11/12 | Create assignment with optional `criteria[]`                    |
-| `GET`    | `/api/assignments/:assignmentId`          | Owner teacher or active member | T11/12 | Get assignment + criteria (`gradingNotes` omitted for students) |
-| `PATCH`  | `/api/assignments/:assignmentId`          | Owner teacher                  | T11    | Update assignment fields                                        |
-| `PUT`    | `/api/assignments/:assignmentId/criteria` | Owner teacher                  | T12    | Replace/reorder structured rubric criteria                      |
-| `DELETE` | `/api/assignments/:assignmentId`          | Owner teacher                  | T11    | Delete assignment (blocked with `409` once submissions exist)   |
-| `GET`    | `/api/assignments/:assignmentId/export`   | Owner teacher                  | T49    | Export approved/published results as CSV/JSON                   |
-| `GET`    | `/api/classes/:classId/export`            | Owner teacher                  | T49    | Export class results overview as CSV/JSON                       |
+| `GET`    | `/api/classes/:classId/assignments`       | Class teacher or active member | T11    | List assignments in a class                                     |
+| `POST`   | `/api/classes/:classId/assignments`       | Class teacher (not archived)   | T11/12 | Create assignment with optional `criteria[]`                    |
+| `GET`    | `/api/assignments/:assignmentId`          | Class teacher or active member | T11/12 | Get assignment + criteria (`gradingNotes` omitted for students) |
+| `PATCH`  | `/api/assignments/:assignmentId`          | Class teacher                  | T11    | Update assignment fields                                        |
+| `PUT`    | `/api/assignments/:assignmentId/criteria` | Class teacher                  | T12    | Replace/reorder structured rubric criteria                      |
+| `DELETE` | `/api/assignments/:assignmentId`          | Class teacher                  | T11    | Delete assignment (blocked with `409` once submissions exist)   |
+| `GET`    | `/api/assignments/:assignmentId/export`   | Class teacher                  | T49    | Export approved/published results as CSV/JSON                   |
+| `GET`    | `/api/classes/:classId/export`            | Class teacher                  | T49    | Export class results overview as CSV/JSON                       |
 
 `POST /api/classes/:classId/assignments` request:
 
@@ -195,17 +199,17 @@ All files are persisted in private Hetzner Object Storage via `useObjectStorage(
 
 | Method   | Path                                                        | Access                       | Issue  | Description                                                                              |
 | -------- | ----------------------------------------------------------- | ---------------------------- | ------ | ---------------------------------------------------------------------------------------- |
-| `GET`    | `/api/assignments/:assignmentId/submissions`                | Owner teacher                | T14    | Cursor-list submissions (`?status=` validated by `submissionStatusSchema`)               |
-| `POST`   | `/api/assignments/:assignmentId/submissions`                | Owner teacher                | T13    | Buffered `multipart/form-data` upload for one submission (optional `studentId`)          |
-| `POST`   | `/api/assignments/:assignmentId/submissions/bulk`           | Owner teacher                | T21    | Buffered multi-file upload creating unassigned submissions                               |
-| `POST`   | `/api/assignments/:assignmentId/submissions/upload-url`     | Owner teacher                | T13    | Create draft submission/file and return IDs + signed `PUT` URL + `objectKey`             |
-| `POST`   | `/api/submissions/:submissionId/files/confirm`              | Owner teacher                | T13    | Verify uploaded S3 object & attach `submission_files` metadata                           |
-| `GET`    | `/api/submissions/:submissionId/ocr`                        | Owner teacher                | T22    | Return persisted OCR extractions per confirmed image file (`files: []` before first run) |
-| `POST`   | `/api/submissions/:submissionId/ocr`                        | Owner teacher                | T22    | Preprocess + OCR confirmed image files; re-run replaces stored text                      |
-| `PATCH`  | `/api/submissions/:submissionId/assign`                     | Owner teacher                | T14/21 | Assign only an unassigned `uploaded` submission; active class member required            |
-| `GET`    | `/api/submissions/:submissionId`                            | Owner teacher                | T26    | Full teacher workspace payload (files, AI runs, active evaluation, history, appeals)     |
-| `GET`    | `/api/submissions/:submissionId/files/:fileId/download-url` | Owner teacher or own student | T13/34 | Return short-lived (`15 min`) signed `GET` URL                                           |
-| `DELETE` | `/api/submissions/:submissionId`                            | Owner teacher                | T51    | Remove objects, then soft-delete submission/files while retaining audit history          |
+| `GET`    | `/api/assignments/:assignmentId/submissions`                | Class teacher                | T14    | Cursor-list submissions (`?status=` validated by `submissionStatusSchema`)               |
+| `POST`   | `/api/assignments/:assignmentId/submissions`                | Class teacher                | T13    | Buffered `multipart/form-data` upload for one submission (optional `studentId`)          |
+| `POST`   | `/api/assignments/:assignmentId/submissions/bulk`           | Class teacher                | T21    | Buffered multi-file upload creating unassigned submissions                               |
+| `POST`   | `/api/assignments/:assignmentId/submissions/upload-url`     | Class teacher                | T13    | Create draft submission/file and return IDs + signed `PUT` URL + `objectKey`             |
+| `POST`   | `/api/submissions/:submissionId/files/confirm`              | Class teacher                | T13    | Verify uploaded S3 object & attach `submission_files` metadata                           |
+| `GET`    | `/api/submissions/:submissionId/ocr`                        | Class teacher                | T22    | Return persisted OCR extractions per confirmed image file (`files: []` before first run) |
+| `POST`   | `/api/submissions/:submissionId/ocr`                        | Class teacher                | T22    | Preprocess + OCR confirmed image files; re-run replaces stored text                      |
+| `PATCH`  | `/api/submissions/:submissionId/assign`                     | Class teacher                | T14/21 | Assign only an unassigned `uploaded` submission; active class member required            |
+| `GET`    | `/api/submissions/:submissionId`                            | Class teacher                | T26    | Full teacher workspace payload (files, AI runs, active evaluation, history, appeals)     |
+| `GET`    | `/api/submissions/:submissionId/files/:fileId/download-url` | Class teacher or own student | T13/34 | Return short-lived (`15 min`) signed `GET` URL                                           |
+| `DELETE` | `/api/submissions/:submissionId`                            | Class teacher                | T51    | Remove objects, then soft-delete submission/files while retaining audit history          |
 
 Direct-upload flow:
 
@@ -243,16 +247,16 @@ For `GET .../files/:fileId/download-url`, teachers must own the assignment. Stud
 
 | Method | Path                                              | Access        | Issue     | Description                                                                 |
 | ------ | ------------------------------------------------- | ------------- | --------- | --------------------------------------------------------------------------- |
-| `POST` | `/api/submissions/:submissionId/grade`            | Owner teacher | T24/25/42 | Enqueue a `grading_job` (re-run creates a new `ai_grading_runs` version)    |
-| `GET`  | `/api/submissions/:submissionId/ai-runs`          | Owner teacher | T24/25    | List AI runs newest first with nested criterion suggestions                 |
-| `POST` | `/api/submissions/:submissionId/apply-ai-run`     | Owner teacher | T25/27    | Copy a specific `aiRunId` into `submission_evaluations`                     |
-| `PUT`  | `/api/submissions/:submissionId/evaluation`       | Owner teacher | T27       | Save teacher edits to `recognizedText`, `overallFeedback`, and `criteria[]` |
-| `POST` | `/api/submissions/:submissionId/approve`          | Owner teacher | T28       | Transition `needs_review -> approved` (validates point bounds)              |
-| `POST` | `/api/submissions/:submissionId/reject`           | Owner teacher | T28       | Transition `needs_review` or `approved -> rejected` with `reason`           |
-| `POST` | `/api/submissions/:submissionId/reopen`           | Owner teacher | T28/32    | Transition `approved`, `rejected`, or `published -> needs_review`           |
-| `POST` | `/api/submissions/:submissionId/publish`          | Owner teacher | T29       | Transition `approved -> published` and emit `result_published` notification |
-| `POST` | `/api/assignments/:assignmentId/publish-approved` | Owner teacher | T29       | Bulk-publish all `approved` submissions in an assignment                    |
-| `GET`  | `/api/submissions/:submissionId/history`          | Owner teacher | T33       | Read immutable `evaluation_history` entries                                 |
+| `POST` | `/api/submissions/:submissionId/grade`            | Class teacher | T24/25/42 | Enqueue a `grading_job` (re-run creates a new `ai_grading_runs` version)    |
+| `GET`  | `/api/submissions/:submissionId/ai-runs`          | Class teacher | T24/25    | List AI runs newest first with nested criterion suggestions                 |
+| `POST` | `/api/submissions/:submissionId/apply-ai-run`     | Class teacher | T25/27    | Copy a specific `aiRunId` into `submission_evaluations`                     |
+| `PUT`  | `/api/submissions/:submissionId/evaluation`       | Class teacher | T27       | Save teacher edits to `recognizedText`, `overallFeedback`, and `criteria[]` |
+| `POST` | `/api/submissions/:submissionId/approve`          | Class teacher | T28       | Transition `needs_review -> approved` (validates point bounds)              |
+| `POST` | `/api/submissions/:submissionId/reject`           | Class teacher | T28       | Transition `needs_review` or `approved -> rejected` with `reason`           |
+| `POST` | `/api/submissions/:submissionId/reopen`           | Class teacher | T28/32    | Transition `approved`, `rejected`, or `published -> needs_review`           |
+| `POST` | `/api/submissions/:submissionId/publish`          | Class teacher | T29       | Transition `approved -> published` and emit `result_published` notification |
+| `POST` | `/api/assignments/:assignmentId/publish-approved` | Class teacher | T29       | Bulk-publish all `approved` submissions in an assignment                    |
+| `GET`  | `/api/submissions/:submissionId/history`          | Class teacher | T33       | Read immutable `evaluation_history` entries                                 |
 
 > **Endpoint wiring (#15):** `POST .../grade` delegates to `gradeSubmission` (#23); the run
 > persists one
@@ -323,8 +327,8 @@ State-transition and ownership preconditions:
 | `GET`   | `/api/student/results`                   | `requireRole('student')`         | T30    | Cursor-list own work; grades come only from the latest published snapshot             |
 | `GET`   | `/api/student/results/:submissionId`     | `requireRole('student')` (owner) | T30/34 | Return latest published snapshot, file links, appeal (`404` if none or not owner)     |
 | `POST`  | `/api/submissions/:submissionId/appeals` | `requireRole('student')` (owner) | T32    | Appeal a currently `published` submission once over its lifetime (`409` on duplicate) |
-| `GET`   | `/api/submissions/:submissionId/appeals` | Owner teacher or own student     | T32    | Cursor-list appeals for the submission                                                |
-| `PATCH` | `/api/appeals/:appealId`                 | Owner teacher                    | T32/50 | `open -> under_review -> accepted` or `dismissed`, with `teacherResponse`             |
+| `GET`   | `/api/submissions/:submissionId/appeals` | Class teacher or own student     | T32    | Cursor-list appeals for the submission                                                |
+| `PATCH` | `/api/appeals/:appealId`                 | Class teacher                    | T32/50 | `open -> under_review -> accepted` or `dismissed`, with `teacherResponse`             |
 
 Published snapshots remain readable when a submission is reopened; the response clearly identifies the snapshot's `publicationVersion` and `publishedAt`, while working edits remain hidden. Re-publication creates a new snapshot/version and sends one new notification. A lifetime `UNIQUE (submission_id)` on appeals means a resolved appeal cannot be reopened or replaced after re-publication.
 

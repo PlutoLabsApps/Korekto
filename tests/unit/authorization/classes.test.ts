@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { and, eq } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import classListGet from '../../../server/api/classes/index.get'
 import classCreatePost from '../../../server/api/classes/index.post'
@@ -18,7 +19,10 @@ import assignmentPatch from '../../../server/api/assignments/[assignmentId].patc
 import assignmentDelete from '../../../server/api/assignments/[assignmentId].delete'
 import assignmentCriteriaPut from '../../../server/api/assignments/[assignmentId]/criteria.put'
 import userDetailGet from '../../../server/api/users/[id].get'
+import submissionHistoryGet from '../../../server/api/submissions/[submissionId]/history.get'
 import { callJson } from '../submissions/helpers'
+import { classTeachers } from '../../../server/db/schema'
+import { useDb } from '../../../server/utils/db'
 import {
   cleanupAuthorizationFixture,
   seedAuthorizationFixture,
@@ -182,6 +186,82 @@ describe('GET /api/classes/:classId', () => {
       params: { classId: fixture.classRow.id },
     })
     expect(guest.status).toBe(401)
+  })
+})
+
+describe('co-teacher access', () => {
+  it('joins a teacher by code and includes them in the class roster', async () => {
+    impersonate('otherTeacher')
+    try {
+      const joined = await callJson(classJoinPost, { joinCode: fixture.classRow.joinCode })
+      expect(joined.status).toBe(201)
+
+      const detail = await callJson(classDetailGet, undefined, {
+        method: 'GET',
+        params: { classId: fixture.classRow.id },
+      })
+      expect(detail.status).toBe(200)
+      expect(detail.body.class.teachers.map((row: { id: string }) => row.id)).toContain(
+        fixture.otherTeacher.id,
+      )
+    } finally {
+      await useDb()
+        .delete(classTeachers)
+        .where(
+          and(
+            eq(classTeachers.classId, fixture.classRow.id),
+            eq(classTeachers.teacherId, fixture.otherTeacher.id),
+          ),
+        )
+    }
+  })
+
+  it('lists joined classes and returns every teacher in the class detail', async () => {
+    impersonate('coTeacher')
+    const list = await callJson(classListGet, undefined, { method: 'GET' })
+    expect(list.status).toBe(200)
+    expect(list.body.classes.map((row: { id: string }) => row.id)).toContain(fixture.classRow.id)
+    expect(list.body.classes.map((row: { id: string }) => row.id)).not.toContain(
+      fixture.secondTeacherClassId,
+    )
+
+    const detail = await callJson(classDetailGet, undefined, {
+      method: 'GET',
+      params: { classId: fixture.classRow.id },
+    })
+    expect(detail.status).toBe(200)
+    expect(detail.body.class.teachers).toHaveLength(2)
+    expect(detail.body.class.teachers.map((row: { id: string }) => row.id)).toEqual(
+      expect.arrayContaining([fixture.teacher.id, fixture.coTeacher.id]),
+    )
+  })
+
+  it('allows class teaching workflows and hides only owner-only class deletion', async () => {
+    impersonate('coTeacher')
+    const members = await callJson(classMembersGet, undefined, {
+      method: 'GET',
+      params: { classId: fixture.classRow.id },
+    })
+    expect(members.status).toBe(200)
+
+    const assignment = await callJson(assignmentDetailGet, undefined, {
+      method: 'GET',
+      params: { assignmentId: fixture.assignment.id },
+    })
+    expect(assignment.status).toBe(200)
+    expect(assignment.body.assignment).toHaveProperty('gradingNotes')
+
+    const history = await callJson(submissionHistoryGet, undefined, {
+      method: 'GET',
+      params: { submissionId: fixture.publishedSubmissionId },
+    })
+    expect(history.status).toBe(200)
+
+    const deletion = await callJson(classDelete, undefined, {
+      method: 'DELETE',
+      params: { classId: fixture.classRow.id },
+    })
+    expect(deletion.status).toBe(404)
   })
 })
 

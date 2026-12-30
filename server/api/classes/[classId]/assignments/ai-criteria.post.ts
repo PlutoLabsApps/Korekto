@@ -9,7 +9,7 @@ import {
 import { classes } from '../../../../db/schema'
 import { extractAssignmentCriteria } from '../../../../utils/ai/criteria-extraction'
 import { requireRole } from '../../../../utils/auth'
-import { isUuid } from '../../../../utils/classes'
+import { isClassTeacher, isUuid } from '../../../../utils/classes'
 import { useDb } from '../../../../utils/db'
 import { useLogger } from '../../../../utils/logger'
 import { createObjectKey, useObjectStorage } from '../../../../utils/object-storage'
@@ -29,7 +29,7 @@ export default defineEventHandler(async (event) => {
   const classRow = await useDb().query.classes.findFirst({
     where: eq(classes.id, classId),
   })
-  if (!classRow || classRow.teacherId !== user.id) {
+  if (!classRow || !(await isClassTeacher(classRow, user.id))) {
     throw createError({ statusCode: 404, message: 'errors.notFound' })
   }
   if (classRow.archivedAt) {

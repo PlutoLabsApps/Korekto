@@ -177,8 +177,8 @@ the identity is not linked:
 ### 4.4 Teachers and students
 
 - **Teachers:** Google sign-in changes nothing about what a teacher can do. Teacher
-  rights still come from `users.role='teacher'` plus ownership checks
-  (`classes.teacher_id`, assignment ownership). A Google Workspace account owned by a
+  rights still come from `users.role='teacher'` plus class ownership/membership checks
+  (`classes.teacher_id`, `class_teachers`). A Google Workspace account owned by a
   school does not prove teacher status, and a personal Gmail account must work the
   same way as a school one — the design must not privilege either.
 - **Students:** same as teachers with `role='student'` and class-membership checks.

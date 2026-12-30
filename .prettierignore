@@ -5,6 +5,7 @@ node_modules
 coverage
 dist
 .superpowers
+.playwright-mcp
 *.log
 package-lock.json
 server/db/migrations

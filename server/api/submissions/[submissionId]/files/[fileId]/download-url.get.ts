@@ -3,7 +3,7 @@ import { createError, defineEventHandler, getRouterParam } from 'h3'
 import { SUBMISSION_SIGNED_URL_TTL_SECONDS } from '../../../../../../shared/utils/submissions'
 import { submissionFiles } from '../../../../../db/schema'
 import { requireUser } from '../../../../../utils/auth'
-import { isUuid } from '../../../../../utils/classes'
+import { isClassTeacher, isUuid } from '../../../../../utils/classes'
 import { useDb } from '../../../../../utils/db'
 import { useObjectStorage } from '../../../../../utils/object-storage'
 import { loadSubmissionContext } from '../../../../../utils/submissions'
@@ -22,7 +22,7 @@ export default defineEventHandler(async (event) => {
   }
 
   if (user.role === 'teacher') {
-    if (context.assignment.createdById !== user.id) {
+    if (!(await isClassTeacher(context.classRow, user.id))) {
       throw createError({ statusCode: 404, message: 'errors.notFound' })
     }
   } else if (user.role === 'student') {

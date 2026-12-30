@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm'
 import { createError, defineEventHandler, getRouterParam } from 'h3'
 import { classes } from '../../../../db/schema'
 import { requireRole } from '../../../../utils/auth'
-import { isUuid } from '../../../../utils/classes'
+import { isClassTeacher, isUuid } from '../../../../utils/classes'
 import { useDb } from '../../../../utils/db'
 import { generateJoinCode } from '../../../../utils/join-code'
 import { useLogger } from '../../../../utils/logger'
@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
   const existing = await db.query.classes.findFirst({
     where: eq(classes.id, classId),
   })
-  if (!existing || existing.teacherId !== user.id) {
+  if (!existing || !(await isClassTeacher(existing, user.id))) {
     throw createError({ statusCode: 404, message: 'errors.notFound' })
   }
 

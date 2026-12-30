@@ -2,7 +2,7 @@ import { createError, defineEventHandler, getRouterParam } from 'h3'
 import { eq } from 'drizzle-orm'
 import { submissions } from '../../../db/schema'
 import { requireRole } from '../../../utils/auth'
-import { isUuid } from '../../../utils/classes'
+import { isClassTeacher, isUuid } from '../../../utils/classes'
 import { useDb } from '../../../utils/db'
 import { useLogger } from '../../../utils/logger'
 import { publishSubmissionInTx } from '../../../utils/publish'
@@ -16,7 +16,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const context = await loadSubmissionContext(submissionId)
-  if (!context || context.assignment.createdById !== user.id) {
+  if (!context || !(await isClassTeacher(context.classRow, user.id))) {
     throw createError({ statusCode: 404, message: 'errors.notFound' })
   }
 

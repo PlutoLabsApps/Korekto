@@ -25,8 +25,10 @@ const { mocks, logger, getUserSession, clearUserSession } = vi.hoisted(() => {
     query: {
       users: { findFirst: vi.fn(), findMany: vi.fn() },
       classes: { findFirst: vi.fn(), findMany: vi.fn() },
+      classTeachers: { findFirst: vi.fn(), findMany: vi.fn() },
       classMembers: { findFirst: vi.fn(), findMany: vi.fn() },
     },
+    transaction: vi.fn(),
     insert: vi.fn(() => ({ values: insertValues })),
     update: vi.fn(() => ({ set: updateSet })),
     delete: vi.fn(() => ({ where: deleteWhere })),
@@ -112,6 +114,12 @@ const memberRow = {
   joinedAt: new Date('2026-01-02T00:00:00Z'),
   removedAt: null,
 }
+const teacherMembershipRow = {
+  id: '99999999-9999-4999-8999-999999999999',
+  classId: CLASS_ID,
+  teacherId: OTHER_TEACHER.id,
+  joinedAt: new Date('2026-01-03T00:00:00Z'),
+}
 
 function collectSqlNodes(value: unknown, out: unknown[] = [], depth = 0): unknown[] {
   if (depth > 8 || value === null || typeof value !== 'object') {
@@ -147,6 +155,19 @@ function asStudent() {
   query.users.findFirst.mockResolvedValue(STUDENT)
 }
 
+function asOtherTeacher() {
+  getUserSession.mockResolvedValue({
+    user: {
+      id: OTHER_TEACHER.id,
+      name: OTHER_TEACHER.name,
+      email: OTHER_TEACHER.email,
+      role: OTHER_TEACHER.role,
+    },
+    secure: { sessionVersion: 1 },
+  })
+  query.users.findFirst.mockResolvedValue(OTHER_TEACHER)
+}
+
 function asGuest() {
   getUserSession.mockResolvedValue({})
   query.users.findFirst.mockResolvedValue(undefined)
@@ -162,6 +183,10 @@ beforeEach(() => {
   updateReturning.mockResolvedValue([])
   countGroupBy.mockResolvedValue([])
   limitSelect.mockResolvedValue([])
+  query.classTeachers.findFirst.mockResolvedValue(undefined)
+  query.classTeachers.findMany.mockResolvedValue([])
+  query.users.findMany.mockResolvedValue([TEACHER])
+  db.transaction.mockImplementation(async (callback: (tx: unknown) => unknown) => callback(db))
 })
 
 describe('POST /api/classes', () => {
@@ -282,6 +307,20 @@ describe('GET /api/classes', () => {
     ])
   })
 
+  it('lists classes joined by a co-teacher', async () => {
+    asOtherTeacher()
+    query.classTeachers.findMany.mockResolvedValue([teacherMembershipRow])
+    query.classes.findMany.mockResolvedValue([classRow])
+
+    const response = await callHandler(classesIndexGet, undefined, { method: 'GET' })
+
+    expect(response.status).toBe(200)
+    expect(response.body.classes).toHaveLength(1)
+    expect(response.body.classes[0].id).toBe(CLASS_ID)
+    expect(hasColumnNode(query.classes.findMany.mock.calls[0]?.[0]?.where, 'teacherId')).toBe(true)
+    expect(hasColumnNode(query.classes.findMany.mock.calls[0]?.[0]?.where, 'id')).toBe(true)
+  })
+
   it('lists joined classes for a student and short-circuits without memberships', async () => {
     asStudent()
     query.classMembers.findMany.mockResolvedValue([memberRow])
@@ -316,6 +355,26 @@ describe('GET /api/classes/:classId', () => {
 
     expect(response.status).toBe(200)
     expect(response.body.class).toMatchObject({ joinCode: 'KOR-8A24', studentCount: 5 })
+  })
+
+  it('returns all teachers to a co-teacher', async () => {
+    asOtherTeacher()
+    query.classes.findFirst.mockResolvedValue(classRow)
+    query.classTeachers.findFirst.mockResolvedValue(teacherMembershipRow)
+    query.classTeachers.findMany.mockResolvedValue([teacherMembershipRow])
+    query.users.findMany.mockResolvedValue([TEACHER, OTHER_TEACHER])
+
+    const response = await callHandler(classGet, undefined, { method: 'GET', params: classParams })
+
+    expect(response.status).toBe(200)
+    expect(response.body.class.joinCode).toBe('KOR-8A24')
+    expect(response.body.class.teachers).toHaveLength(2)
+    expect(response.body.class.teachers[0]).toMatchObject({ id: TEACHER.id, isOwner: true })
+    expect(response.body.class.teachers[1]).toMatchObject({
+      id: OTHER_TEACHER.id,
+      isOwner: false,
+    })
+    expect(response.body.class.teachers[0]).not.toHaveProperty('passwordHash')
   })
 
   it('hides other teachers classes', async () => {
@@ -545,6 +604,22 @@ describe('POST /api/classes/join', () => {
     expect(response.body.class).toMatchObject({ id: CLASS_ID, studentCount: 1 })
   })
 
+  it('lets another teacher join with the class code', async () => {
+    asOtherTeacher()
+    query.classes.findFirst.mockResolvedValue(classRow)
+    query.classTeachers.findFirst.mockResolvedValue(undefined)
+    insertReturning.mockResolvedValue([teacherMembershipRow])
+
+    const response = await callHandler(classesJoin, { joinCode: 'KOR-8A24' })
+
+    expect(response.status).toBe(201)
+    expect(insertValues).toHaveBeenCalledWith({
+      classId: CLASS_ID,
+      teacherId: OTHER_TEACHER.id,
+    })
+    expect(response.body.class).toMatchObject({ id: CLASS_ID })
+  })
+
   it('inserts a new membership period when rejoining after removal', async () => {
     asStudent()
     query.classes.findFirst.mockResolvedValue(classRow)
@@ -615,15 +690,16 @@ describe('POST /api/classes/join', () => {
     expect(hasColumnNode(where, 'status')).toBe(true)
   })
 
-  it('validates the code format and role', async () => {
+  it('validates the code format and rejects a duplicate owner join', async () => {
     asStudent()
     const invalid = await callHandler(classesJoin, { joinCode: 'SHORT' })
     expect(invalid.status).toBe(400)
     expect(invalid.body.data.fieldErrors.joinCode).toEqual(['validation.joinCodeLength'])
 
     asTeacher()
+    query.classes.findFirst.mockResolvedValue(classRow)
     const teacher = await callHandler(classesJoin, { joinCode: 'KOR-8A24' })
-    expect(teacher.status).toBe(403)
+    expect(teacher.status).toBe(409)
 
     asGuest()
     const guest = await callHandler(classesJoin, { joinCode: 'KOR-8A24' })

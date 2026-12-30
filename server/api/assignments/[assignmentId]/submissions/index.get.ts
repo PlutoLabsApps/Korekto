@@ -5,7 +5,7 @@ import { submissionListQuerySchema } from '../../../../../shared/utils/submissio
 import { submissions } from '../../../../db/schema'
 import { loadAssignmentWithClass } from '../../../../utils/assignments'
 import { requireRole } from '../../../../utils/auth'
-import { isUuid } from '../../../../utils/classes'
+import { isClassTeacher, isUuid } from '../../../../utils/classes'
 import { useDb } from '../../../../utils/db'
 import {
   decodeSubmissionCursor,
@@ -23,7 +23,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const context = await loadAssignmentWithClass(assignmentId)
-  if (!context || context.assignment.createdById !== user.id) {
+  if (!context || !(await isClassTeacher(context.classRow, user.id))) {
     throw createError({ statusCode: 404, message: 'errors.notFound' })
   }
 

@@ -12,6 +12,7 @@ const { mocks, getUserSession, clearUserSession } = vi.hoisted(() => {
     query: {
       users: { findFirst: vi.fn() },
       classes: { findFirst: vi.fn() },
+      classTeachers: { findFirst: vi.fn() },
     },
   }
   return {

@@ -37,12 +37,14 @@ assignments. From there the teacher can open their classes and assignments.
 - Create a class at `/teacher/classes` ("New class"): name, subject/topic and
   school year are required. Creating a class generates an **8-character join
   code** (letters and digits), shown on the class detail page.
-- Share the join code with students. The code can be hidden/shown on the
+- Share the join code with students and co-teachers. Teachers join from
+  `/teacher/classes` ("Join a class"). The code can be hidden/shown on the
   invite card and **rotated** (a new code replaces the old one) from the class
   detail page. Rotating invalidates the previous code.
-- Class detail (`/teacher/classes/:id`) lists members and the class's
-  assignments, and allows editing the class (name/subject/school year) and
-  deleting it.
+- Class detail (`/teacher/classes/:id`) lists all teachers, members and the
+  class's assignments, and allows editing the class (name/subject/school year).
+  Joined teachers share teaching access; only the owning teacher can delete
+  the class.
 - **Pending students:** the class page lets a teacher pre-register expected
   students who have not yet created an account. When such a student registers
   and joins, the teacher links the pending entry to the real account from the

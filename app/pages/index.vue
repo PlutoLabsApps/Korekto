@@ -28,6 +28,22 @@ function redirectTarget(): string {
   return '/dashboard'
 }
 
+const joinCode = computed(() => {
+  const target = redirectTarget()
+  try {
+    const url = new URL(target, 'http://localhost')
+    return url.pathname === '/join' ? (url.searchParams.get('code') ?? '') : ''
+  } catch {
+    return ''
+  }
+})
+
+const registerLink = computed(() =>
+  redirectTarget() === '/dashboard'
+    ? '/register'
+    : { path: '/register', query: { redirect: redirectTarget() } },
+)
+
 async function submit() {
   formError.value = null
   const result = loginSchema.safeParse(form)
@@ -69,6 +85,15 @@ async function submit() {
         {{ t('auth.login.welcome') }}
       </h1>
       <p class="text-center text-small">{{ t('auth.login.subtitle') }}</p>
+
+      <div
+        v-if="joinCode"
+        data-login-join
+        class="rounded-md border border-border-strong bg-surface-tertiary px-4 py-3 text-center"
+      >
+        <p class="text-small font-medium">{{ t('auth.login.joinNotice') }}</p>
+        <p class="mt-1 font-mono text-lg font-semibold tracking-wider">{{ joinCode }}</p>
+      </div>
 
       <p
         v-if="formError"
@@ -137,7 +162,7 @@ async function submit() {
 
     <p class="w-full max-w-[400px] text-center text-small text-text-secondary">
       {{ t('auth.login.noAccount') }}
-      <NuxtLink to="/register" class="font-medium text-text-primary underline">
+      <NuxtLink :to="registerLink" class="font-medium text-text-primary underline">
         {{ t('auth.login.registerLink') }}
       </NuxtLink>
     </p>

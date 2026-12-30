@@ -16,15 +16,52 @@ import KLogo from '~/components/ui/KLogo.vue'
 definePageMeta({ middleware: 'guest' })
 
 const { t } = useI18n()
+const route = useRoute()
 const { fetch: refreshSession } = useUserSession()
 const { fromZodError, fromFetchError } = useApiError()
 
 useHead({ title: () => t('auth.register.title') })
 
+function redirectTarget(): string {
+  const redirect = route.query.redirect
+  if (typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')) {
+    return redirect
+  }
+  return '/dashboard'
+}
+
+const joinCode = computed(() => {
+  if (typeof route.query.code === 'string' && route.query.code) return route.query.code
+  try {
+    const url = new URL(redirectTarget(), 'http://localhost')
+    return url.pathname === '/join' ? (url.searchParams.get('code') ?? '') : ''
+  } catch {
+    return ''
+  }
+})
+
+const joinDestination = computed(() => {
+  if (!joinCode.value) return '/dashboard'
+  const target = redirectTarget()
+  try {
+    if (new URL(target, 'http://localhost').pathname === '/join') return target
+  } catch {
+    // Fall through to a clean join URL.
+  }
+  return `/join?code=${encodeURIComponent(joinCode.value)}`
+})
+
+const loginLink = computed(() =>
+  redirectTarget() === '/dashboard'
+    ? '/login'
+    : { path: '/login', query: { redirect: redirectTarget() } },
+)
+
 const form = reactive<{ name: string; email: string; password: string; role?: UserRole }>({
   name: '',
   email: '',
   password: '',
+  ...(joinCode.value ? { role: 'student' as UserRole } : {}),
 })
 const fieldErrors = ref<FieldErrors>({})
 const formError = ref<string | null>(null)
@@ -43,7 +80,7 @@ async function submit() {
   try {
     await $fetch('/api/auth/register', { method: 'POST', body: result.data })
     await refreshSession()
-    await navigateTo('/dashboard')
+    await navigateTo(joinDestination.value)
   } catch (error) {
     const parsed = fromFetchError(error)
     formError.value = parsed.formError
@@ -70,6 +107,15 @@ async function submit() {
       <h1 id="register-title" class="text-center text-[26px] leading-6 font-semibold">
         {{ t('auth.register.title') }}
       </h1>
+
+      <div
+        v-if="joinCode"
+        data-register-join
+        class="rounded-md border border-border-strong bg-surface-tertiary px-4 py-3 text-center"
+      >
+        <p class="text-small font-medium">{{ t('auth.register.joinNotice') }}</p>
+        <p class="mt-1 font-mono text-lg font-semibold tracking-wider">{{ joinCode }}</p>
+      </div>
 
       <p
         v-if="formError"
@@ -147,7 +193,7 @@ async function submit() {
 
     <p class="w-full max-w-[400px] text-center text-small text-text-secondary">
       {{ t('auth.register.hasAccount') }}
-      <NuxtLink to="/login" class="font-medium text-text-primary underline">
+      <NuxtLink :to="loginLink" class="font-medium text-text-primary underline">
         {{ t('auth.register.loginLink') }}
       </NuxtLink>
     </p>

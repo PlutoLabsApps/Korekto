@@ -55,6 +55,7 @@ const {
 )
 
 const classInfo = computed(() => classData.value?.class ?? null)
+const teachers = computed(() => classInfo.value?.teachers ?? [])
 const members = computed(() => membersData.value?.members ?? [])
 const classAssignments = computed<ClassAssignment[]>(() => {
   return (assignmentsData.value?.assignments ?? []).map((assignment) => ({
@@ -78,10 +79,31 @@ const membersErrorMessage = computed(() =>
   membersError.value ? fromFetchError(membersError.value).formError : null,
 )
 
-function focusInviteCard() {
-  const card = document.querySelector<HTMLElement>('[data-invite-card]')
-  card?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  card?.querySelector<HTMLElement>('button')?.focus()
+const inviteOpen = ref(false)
+const requestUrl = useRequestURL()
+const inviteLink = computed(
+  () => `${requestUrl.origin}/join?code=${encodeURIComponent(classInfo.value?.joinCode ?? '')}`,
+)
+const inviteShareText = computed(() => `${t('classes.inviteDialogText')}\n${inviteLink.value}`)
+const inviteMailto = computed(
+  () =>
+    `mailto:?subject=${encodeURIComponent(t('classes.inviteShareSubject'))}&body=${encodeURIComponent(inviteShareText.value)}`,
+)
+const inviteCopied = ref(false)
+let inviteCopiedTimer: ReturnType<typeof setTimeout> | undefined
+onBeforeUnmount(() => clearTimeout(inviteCopiedTimer))
+
+async function copyInviteText() {
+  try {
+    await navigator.clipboard.writeText(inviteShareText.value)
+    inviteCopied.value = true
+    clearTimeout(inviteCopiedTimer)
+    inviteCopiedTimer = setTimeout(() => {
+      inviteCopied.value = false
+    }, 2_000)
+  } catch {
+    inviteCopied.value = false
+  }
 }
 
 const metaLabel = computed(() => {
@@ -104,35 +126,8 @@ async function onClassEdited() {
   await refreshClass()
 }
 
-async function onInviteChanged() {
-  await refreshClass()
-}
-
 async function onPendingLinked() {
   await Promise.all([refreshMembers(), refreshClass()])
-}
-
-const cancelOpen = ref(false)
-const cancelPending = ref(false)
-const cancelError = ref<string | null>(null)
-
-function openCancel() {
-  cancelError.value = null
-  cancelOpen.value = true
-}
-
-async function confirmCancel() {
-  cancelPending.value = true
-  cancelError.value = null
-  try {
-    await $fetch(classUrl.value, { method: 'DELETE' })
-    cancelOpen.value = false
-    await navigateTo('/teacher/classes')
-  } catch (error) {
-    cancelError.value = fromFetchError(error).formError
-  } finally {
-    cancelPending.value = false
-  }
 }
 
 const removingMember = ref<ApiClassMember | null>(null)
@@ -199,23 +194,40 @@ async function confirmRemove() {
             <KButton kind="secondary" size="sm" data-edit-class @click="editOpen = true">
               {{ t('classes.edit') }}
             </KButton>
-            <KButton kind="ghost" size="sm" data-cancel-class @click="openCancel">
-              {{ t('classes.cancel') }}
-            </KButton>
           </div>
         </section>
-        <ClassInviteCard
-          :class-id="classId"
-          :code="classInfo.joinCode"
-          :enabled="classInfo.joinCodeEnabled"
-          @changed="onInviteChanged"
-        />
+        <section class="flex flex-col gap-3" aria-labelledby="class-teachers-title">
+          <AppSectionHeader id="class-teachers-title" :title="t('classes.teachers')" />
+          <ul
+            data-class-teachers
+            class="divide-y divide-border-default rounded-lg border border-border-default bg-surface-primary"
+          >
+            <li
+              v-for="teacher in teachers"
+              :key="teacher.id"
+              data-class-teacher
+              class="flex flex-col gap-0.5 p-3"
+            >
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-small font-medium text-text-primary">{{ teacher.name }}</span>
+                <span
+                  v-if="teacher.isOwner"
+                  class="rounded-full bg-surface-tertiary px-2 py-0.5 text-tiny text-text-secondary"
+                >
+                  {{ t('classes.owner') }}
+                </span>
+              </div>
+              <span class="text-tiny break-all text-text-secondary">{{ teacher.email }}</span>
+            </li>
+          </ul>
+        </section>
+        <ClassInviteCard :code="classInfo.joinCode" />
       </aside>
 
       <div class="flex min-w-0 flex-1 flex-col gap-4 lg:gap-6">
         <section class="flex flex-col gap-3" aria-labelledby="class-students-title">
           <AppSectionHeader id="class-students-title" :title="t('classes.students')">
-            <KButton kind="secondary" size="sm" data-invite-jump @click="focusInviteCard">
+            <KButton kind="secondary" size="sm" data-invite-jump @click="inviteOpen = true">
               {{ t('classes.inviteStudent') }}
             </KButton>
           </AppSectionHeader>
@@ -271,6 +283,39 @@ async function confirmRemove() {
       </div>
     </div>
 
+    <KDialog :open="inviteOpen" :title="t('classes.inviteStudent')" @close="inviteOpen = false">
+      <div
+        data-invite-preview
+        class="flex flex-col gap-2 rounded-lg border border-border-strong bg-surface-tertiary p-4 select-text"
+      >
+        <p class="text-small text-text-primary">{{ t('classes.inviteDialogText') }}</p>
+        <a
+          :href="inviteLink"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-invite-link
+          class="text-small font-medium break-all text-text-primary underline"
+        >
+          {{ inviteLink }}
+        </a>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <a
+          :href="inviteMailto"
+          data-invite-email
+          class="inline-flex h-8 shrink-0 items-center justify-center rounded-full border border-border-strong bg-surface-primary px-3 text-small font-medium text-text-primary"
+        >
+          {{ t('classes.inviteShareEmail') }}
+        </a>
+        <KButton kind="secondary" size="sm" data-invite-copy-text @click="copyInviteText">
+          {{ t('classes.inviteCopyText') }}
+        </KButton>
+      </div>
+      <p v-if="inviteCopied" role="status" class="text-tiny text-status-success">
+        {{ t('classes.copied') }}
+      </p>
+    </KDialog>
+
     <EditClassDialog
       v-if="classInfo"
       :open="editOpen"
@@ -279,27 +324,6 @@ async function confirmRemove() {
       @close="editOpen = false"
       @saved="onClassEdited"
     />
-
-    <KDialog
-      :open="cancelOpen"
-      :title="t('classes.cancelConfirm', { name: classInfo?.name ?? '' })"
-      @close="cancelOpen = false"
-    >
-      <p class="text-small">{{ t('classes.cancelConfirmHint') }}</p>
-      <p
-        v-if="cancelError"
-        role="alert"
-        class="rounded-md bg-status-danger-bg px-3 py-2 text-small text-status-danger"
-      >
-        {{ cancelError }}
-      </p>
-      <template #footer>
-        <KButton kind="ghost" @click="cancelOpen = false">{{ t('common.cancel') }}</KButton>
-        <KButton :disabled="cancelPending" data-cancel-confirm-submit @click="confirmCancel">
-          {{ t('classes.cancelConfirmSubmit') }}
-        </KButton>
-      </template>
-    </KDialog>
 
     <KDialog
       :open="removingMember !== null"

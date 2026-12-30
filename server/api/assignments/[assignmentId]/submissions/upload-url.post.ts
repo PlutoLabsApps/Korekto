@@ -6,7 +6,7 @@ import {
 import { submissionFiles, submissions } from '../../../../db/schema'
 import { isActiveMember, loadAssignmentWithClass } from '../../../../utils/assignments'
 import { requireRole } from '../../../../utils/auth'
-import { isUuid } from '../../../../utils/classes'
+import { isClassTeacher, isUuid } from '../../../../utils/classes'
 import { isUniqueViolation, useDb } from '../../../../utils/db'
 import { useLogger } from '../../../../utils/logger'
 import { createObjectKey, useObjectStorage } from '../../../../utils/object-storage'
@@ -20,7 +20,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const context = await loadAssignmentWithClass(assignmentId)
-  if (!context || context.assignment.createdById !== user.id) {
+  if (!context || !(await isClassTeacher(context.classRow, user.id))) {
     throw createError({ statusCode: 404, message: 'errors.notFound' })
   }
   if (context.classRow.archivedAt) {

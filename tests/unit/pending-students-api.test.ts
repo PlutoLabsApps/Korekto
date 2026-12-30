@@ -15,6 +15,7 @@ const { mocks, logger, getUserSession, clearUserSession } = vi.hoisted(() => {
     query: {
       users: { findFirst: vi.fn(), findMany: vi.fn() },
       classes: { findFirst: vi.fn(), findMany: vi.fn() },
+      classTeachers: { findFirst: vi.fn() },
       classMembers: { findFirst: vi.fn(), findMany: vi.fn() },
       pendingStudents: { findFirst: vi.fn(), findMany: vi.fn() },
     },

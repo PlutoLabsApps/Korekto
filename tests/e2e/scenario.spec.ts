@@ -100,7 +100,7 @@ test.describe('main scenario (issue #18)', () => {
     await expect(inviteCode).toHaveText(joinCode)
     await expectNoHorizontalOverflow(page)
 
-    // Copy to clipboard, then rotate the code.
+    // Copy to clipboard.
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
     await page.locator('[data-copy-code]').click()
     await expect(page.locator('[data-invite-card] [role="status"]')).toHaveText(
@@ -108,21 +108,15 @@ test.describe('main scenario (issue #18)', () => {
     )
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(joinCode)
 
-    await page.locator('[data-rotate-code]').click()
-    const rotateDialog = openDialog(page)
-    await expect(rotateDialog.locator('h2')).toHaveText('Vygenerovat nový přístupový kód?')
-    await rotateDialog.locator('[data-rotate-confirm-submit]').click()
-    await expect(rotateDialog).toBeHidden()
-    const rotatedCode = (await inviteCode.textContent())?.trim() ?? ''
-    expect(rotatedCode).not.toBe(joinCode)
-    joinCode = rotatedCode
-
-    // Disable joining by code; the student step exercises the failure path.
-    // The edit dialog mounts a second switch with the same hook.
-    const toggle = page.locator('[data-invite-card] [data-toggle-join-code]')
+    // Disable joining by code in the edit dialog; the student step exercises the failure path.
+    await page.locator('[data-edit-class]').click()
+    const editDialog = openDialog(page)
+    const toggle = editDialog.locator('[data-toggle-join-code]')
     await expect(toggle).toHaveAttribute('aria-checked', 'true')
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-checked', 'false')
+    await editDialog.locator('button[type="submit"]').click()
+    await expect(editDialog).toBeHidden()
 
     errors.expectNoErrors()
   })
@@ -163,9 +157,13 @@ test.describe('main scenario (issue #18)', () => {
     await login(teacherPage, teacher!.email, teacher!.password)
     await teacherPage.goto(`/teacher/classes/${classId}`)
     await waitForApp(teacherPage)
-    const toggle = teacherPage.locator('[data-invite-card] [data-toggle-join-code]')
+    await teacherPage.locator('[data-edit-class]').click()
+    const editDialog = openDialog(teacherPage)
+    const toggle = editDialog.locator('[data-toggle-join-code]')
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-checked', 'true')
+    await editDialog.locator('button[type="submit"]').click()
+    await expect(editDialog).toBeHidden()
     await teacherContext.close()
 
     // Now the join succeeds and lands on the student dashboard.

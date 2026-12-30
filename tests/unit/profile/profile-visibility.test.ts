@@ -8,6 +8,7 @@ import {
 const { membershipLookup, db } = vi.hoisted(() => {
   const membershipLookup = vi.fn(async () => [] as { id: string }[])
   const db = {
+    query: { classTeachers: { findMany: vi.fn() } },
     select: vi.fn(() => ({
       from: vi.fn(() => ({
         innerJoin: vi.fn(() => ({ where: membershipLookup })),
@@ -68,6 +69,7 @@ describe('hasPrivateProfileAccess', () => {
   beforeEach(() => {
     vi.resetAllMocks()
     membershipLookup.mockResolvedValue([])
+    db.query.classTeachers.findMany.mockResolvedValue([])
   })
 
   it('allows the owner without a membership lookup', async () => {

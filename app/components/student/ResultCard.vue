@@ -30,22 +30,28 @@ function publishedLabel(publishedAt: string | null): string | null {
 <template>
   <NuxtLink
     :to="`/student/results/${result.id}`"
-    class="flex min-w-0 flex-col gap-2.5 rounded-lg border border-border-default bg-surface-primary p-4 lg:p-5"
+    class="block rounded-lg focus-visible:outline-offset-4"
   >
-    <h3 class="truncate text-base font-semibold text-text-primary">{{ result.title }}</h3>
-    <p class="flex items-center justify-between gap-3">
-      <strong class="text-xl font-semibold text-text-primary">
+    <article
+      class="flex h-full flex-col gap-3 rounded-lg border border-border-default bg-surface-primary p-4 lg:p-5"
+    >
+      <h2 class="text-[17px] font-semibold text-text-primary">{{ result.title }}</h2>
+      <p class="text-h2 text-text-primary">
         {{ t('student.score', { points: result.points, maxPoints: result.maxPoints }) }}
-      </strong>
-      <ChevronRight
-        :size="18"
-        :stroke-width="2"
-        class="shrink-0 text-text-tertiary"
-        aria-hidden="true"
-      />
-    </p>
-    <p v-if="publishedLabel(result.publishedAt)" class="text-tiny text-text-tertiary">
-      {{ publishedLabel(result.publishedAt) }}
-    </p>
+      </p>
+      <div class="mt-auto h-px bg-border-default" aria-hidden="true" />
+      <div class="flex items-center gap-2">
+        <p v-if="publishedLabel(result.publishedAt)" class="flex-1 text-tiny">
+          {{ publishedLabel(result.publishedAt) }}
+        </p>
+        <span v-else class="flex-1" />
+        <ChevronRight
+          :size="18"
+          :stroke-width="2"
+          class="shrink-0 text-text-tertiary"
+          aria-hidden="true"
+        />
+      </div>
+    </article>
   </NuxtLink>
 </template>

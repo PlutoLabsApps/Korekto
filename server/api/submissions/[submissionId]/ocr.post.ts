@@ -1,7 +1,7 @@
 import { createError, defineEventHandler, getRouterParam } from 'h3'
 import { submissionOcrSchema } from '../../../../shared/utils/submissions'
 import { requireRole } from '../../../utils/auth'
-import { isUuid } from '../../../utils/classes'
+import { isClassTeacher, isUuid } from '../../../utils/classes'
 import { useLogger } from '../../../utils/logger'
 import {
   OcrEngineError,
@@ -26,7 +26,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const context = await loadSubmissionContext(submissionId)
-  if (!context || context.assignment.createdById !== user.id) {
+  if (!context || !(await isClassTeacher(context.classRow, user.id))) {
     throw createError({ statusCode: 404, message: 'errors.notFound' })
   }
 

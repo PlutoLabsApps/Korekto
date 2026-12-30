@@ -5,7 +5,10 @@ import { callHandler } from '../auth/helpers'
 const { db, membershipLookup, storage } = vi.hoisted(() => {
   const membershipLookup = vi.fn(async () => [] as { id: string }[])
   const db = {
-    query: { users: { findFirst: vi.fn() } },
+    query: {
+      users: { findFirst: vi.fn() },
+      classTeachers: { findMany: vi.fn() },
+    },
     select: vi.fn(() => ({
       from: vi.fn(() => ({
         innerJoin: vi.fn(() => ({ where: membershipLookup })),
@@ -72,6 +75,7 @@ describe('GET /api/users/:id visibility', () => {
   beforeEach(() => {
     vi.resetAllMocks()
     membershipLookup.mockResolvedValue([])
+    db.query.classTeachers.findMany.mockResolvedValue([])
     storage.getSignedDownloadUrl.mockImplementation(
       async (key: string) => `https://storage.test/${key}`,
     )

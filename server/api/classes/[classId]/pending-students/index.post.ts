@@ -3,7 +3,7 @@ import { createError, defineEventHandler, getRouterParam, setResponseStatus } fr
 import { createPendingStudentSchema } from '../../../../../shared/utils/classes'
 import { classes, pendingStudents } from '../../../../db/schema'
 import { requireRole } from '../../../../utils/auth'
-import { isUuid } from '../../../../utils/classes'
+import { isClassTeacher, isUuid } from '../../../../utils/classes'
 import { isUniqueViolation, useDb } from '../../../../utils/db'
 import { useLogger } from '../../../../utils/logger'
 import { readValidatedJson } from '../../../../utils/validation'
@@ -21,7 +21,7 @@ export default defineEventHandler(async (event) => {
   const classRow = await db.query.classes.findFirst({
     where: eq(classes.id, classId),
   })
-  if (!classRow || classRow.teacherId !== user.id) {
+  if (!classRow || !(await isClassTeacher(classRow, user.id))) {
     throw createError({ statusCode: 404, message: 'errors.notFound' })
   }
   if (classRow.archivedAt !== null) {

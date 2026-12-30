@@ -60,6 +60,9 @@ async function onClassCreated(classItem: ApiClassDetail) {
           </p>
           <p class="hidden text-small lg:block">{{ t('classes.subtitle') }}</p>
         </div>
+        <KButton to="/join" kind="secondary" class="hidden lg:inline-flex" data-desktop-join-class>
+          {{ t('classes.joinClass') }}
+        </KButton>
         <KButton class="hidden lg:inline-flex" data-desktop-new-class @click="newClassOpen = true">
           <template #leading>
             <Plus :size="16" :stroke-width="2" aria-hidden="true" />
@@ -115,6 +118,16 @@ async function onClassCreated(classItem: ApiClassDetail) {
           <span class="text-body font-medium text-text-primary">{{ t('classes.create') }}</span>
           <span class="text-tiny">{{ t('classes.inviteHint') }}</span>
         </button>
+        <KButton
+          to="/join"
+          kind="secondary"
+          size="lg"
+          block
+          class="lg:hidden"
+          data-mobile-join-class
+        >
+          {{ t('classes.joinClass') }}
+        </KButton>
         <KButton
           to="/teacher/classes/new"
           kind="secondary"

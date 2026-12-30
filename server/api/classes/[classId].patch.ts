@@ -3,7 +3,7 @@ import { createError, defineEventHandler, getRouterParam } from 'h3'
 import { updateClassSchema } from '../../../shared/utils/classes'
 import { classes } from '../../db/schema'
 import { requireRole } from '../../utils/auth'
-import { isUuid, toClassDetail } from '../../utils/classes'
+import { isClassTeacher, isUuid, toClassDetail } from '../../utils/classes'
 import { useDb } from '../../utils/db'
 import { useLogger } from '../../utils/logger'
 import { readValidatedJson } from '../../utils/validation'
@@ -20,7 +20,7 @@ export default defineEventHandler(async (event) => {
   const existing = await db.query.classes.findFirst({
     where: eq(classes.id, classId),
   })
-  if (!existing || existing.teacherId !== user.id) {
+  if (!existing || !(await isClassTeacher(existing, user.id))) {
     throw createError({ statusCode: 404, message: 'errors.notFound' })
   }
 

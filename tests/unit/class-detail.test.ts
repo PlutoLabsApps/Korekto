@@ -2,7 +2,7 @@ import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-uti
 import { readBody, send, setResponseStatus } from 'h3'
 import { nextTick } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ApiClassMember } from '../../app/types/korekto'
+import type { ApiClassMember, ApiClassTeacher } from '../../app/types/korekto'
 
 const navigateTo = vi.hoisted(() => vi.fn())
 const head = vi.hoisted(() => vi.fn())
@@ -36,6 +36,7 @@ interface ClassState {
   joinCodeEnabled: boolean
   archivedAt: null
   studentCount: number
+  teachers: ApiClassTeacher[]
 }
 
 interface AssignmentMock {
@@ -202,6 +203,22 @@ beforeEach(() => {
     joinCodeEnabled: true,
     archivedAt: null,
     studentCount: 2,
+    teachers: [
+      {
+        id: 'teacher-1',
+        name: 'Jana Nováková',
+        email: 'jana@skola.cz',
+        joinedAt: '2025-01-01T12:00:00.000Z',
+        isOwner: true,
+      },
+      {
+        id: 'teacher-2',
+        name: 'Petr Horák',
+        email: 'petr@skola.cz',
+        joinedAt: '2025-02-01T12:00:00.000Z',
+        isOwner: false,
+      },
+    ],
   }
   state.members = [
     {
@@ -244,6 +261,11 @@ describe('class detail page', () => {
     expect(wrapper.findAll('h1').some((heading) => heading.text() === '8. A')).toBe(true)
     expect(wrapper.text()).toContain('Matematika · školní rok 2024/25 · 2 žáků')
     expect(wrapper.get('[data-invite-card]').text()).toContain('KOR-8A24')
+    expect(wrapper.findAll('[data-class-teacher]')).toHaveLength(2)
+    expect(wrapper.get('[data-class-teachers]').text()).toContain('Jana Nováková')
+    expect(wrapper.get('[data-class-teachers]').text()).toContain('Petr Horák')
+    expect(wrapper.get('[data-class-teachers]').text()).toContain('petr@skola.cz')
+    expect(wrapper.get('[data-class-teachers]').text()).toContain('Vlastník')
     expect(wrapper.get('tbody').text()).toContain('Eliška Procházková')
     expect(wrapper.get('tbody').text()).toContain('eliska@skola.cz')
     expect(wrapper.get('tbody').text()).toContain('1. 3. 2025')
@@ -334,33 +356,6 @@ describe('class detail page', () => {
     expect(state.patches).toEqual([])
   })
 
-  it('cancels the class after confirmation and returns to the list', async () => {
-    const wrapper = await mountLoadedDetailPage()
-    await wrapper.get('[data-cancel-class]').trigger('click')
-    await nextTick()
-
-    const dialog = wrapper.get('dialog[open]')
-    expect(dialog.text()).toContain('Opravdu zrušit třídu 8. A?')
-    expect(dialog.text()).toContain('Žáci přijdou o přístup do třídy.')
-
-    await wrapper.get('[data-cancel-confirm-submit]').trigger('click')
-    await vi.waitFor(() => expect(navigateTo).toHaveBeenCalledWith('/teacher/classes'))
-    expect(state.deletes).toEqual(['class-1'])
-  })
-
-  it('shows the API error when cancellation is blocked', async () => {
-    state.deleteError = 'errors.invalidStateTransition'
-    const wrapper = await mountLoadedDetailPage()
-    await wrapper.get('[data-cancel-class]').trigger('click')
-    await nextTick()
-
-    await wrapper.get('[data-cancel-confirm-submit]').trigger('click')
-    await vi.waitFor(() => expect(wrapper.find('dialog [role="alert"]').exists()).toBe(true))
-
-    expect(wrapper.get('dialog [role="alert"]').text()).toBe('Neplatná změna stavu.')
-    expect(navigateTo).not.toHaveBeenCalled()
-  })
-
   it('removes a member after confirmation and refreshes the list', async () => {
     const wrapper = await mountLoadedDetailPage()
     await wrapper.get('tbody [data-remove-member="member-1"]').trigger('click')
@@ -382,29 +377,24 @@ describe('class detail page', () => {
     expect(removedRow.text()).toContain('Eliška Procházková')
   })
 
-  it('rotates the invite code after confirmation', async () => {
+  it('opens the invite dialog with the join link containing the access code', async () => {
     const wrapper = await mountLoadedDetailPage()
-    await wrapper.get('[data-rotate-code]').trigger('click')
+    await wrapper.get('[data-invite-jump]').trigger('click')
     await nextTick()
 
     const dialog = wrapper.get('dialog[open]')
-    expect(dialog.text()).toContain('Vygenerovat nový přístupový kód?')
-    expect(dialog.text()).toContain('Starý kód přestane platit.')
-
-    await wrapper.get('[data-rotate-confirm-submit]').trigger('click')
-    await vi.waitFor(() => expect(state.rotates).toEqual(['class-1']))
-    await vi.waitFor(() => expect(wrapper.get('[data-invite-code]').text()).toBe('ROTATED1'))
-  })
-
-  it('toggles join code acceptance from the invite card', async () => {
-    const wrapper = await mountLoadedDetailPage()
-    await wrapper.get('[data-invite-card] [data-toggle-join-code]').trigger('click')
-    await vi.waitFor(() => expect(state.patches).toEqual([{ joinCodeEnabled: false }]))
-    await vi.waitFor(() =>
-      expect(
-        wrapper.get('[data-invite-card] [data-toggle-join-code]').attributes('aria-checked'),
-      ).toBe('false'),
+    expect(dialog.text()).toContain('Žák se do třídy připojí')
+    expect(dialog.get('[data-invite-link]').attributes('href')).toContain('/join?code=KOR-8A24')
+    expect(dialog.get('[data-invite-email]').attributes('href')).toMatch(
+      /^mailto:\?subject=.*body=.*KOR-8A24/,
     )
+
+    const writeText = vi.fn(async () => undefined)
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+    await dialog.get('[data-invite-copy-text]').trigger('click')
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('/join?code=KOR-8A24'))
+    await nextTick()
+    expect(dialog.get('[role="status"]').text()).toBe('Zkopírováno do schránky')
   })
 
   it('shows the members empty state', async () => {
@@ -434,34 +424,6 @@ describe('class detail page', () => {
     await dialog.get('form').trigger('submit')
     await vi.waitFor(() => expect(dialog.get('[role="alert"]').exists()).toBe(true))
     expect(dialog.text()).toContain('Něco se pokazilo')
-  })
-
-  it('announces rotate failures inside the confirm dialog', async () => {
-    state.rotateError = 'errors.unexpected'
-    const wrapper = await mountLoadedDetailPage()
-    await wrapper.get('[data-rotate-code]').trigger('click')
-    await nextTick()
-
-    const dialog = wrapper.get('dialog[open]')
-    await wrapper.get('[data-rotate-confirm-submit]').trigger('click')
-    await vi.waitFor(() =>
-      expect(dialog.get('[role="alert"]').text()).toBe('Něco se pokazilo. Zkuste to prosím znovu.'),
-    )
-  })
-
-  it('reverts the join-code switch when the PATCH fails', async () => {
-    state.patchError = 'errors.unexpected'
-    const wrapper = await mountLoadedDetailPage()
-    await wrapper.get('[data-invite-card] [data-toggle-join-code]').trigger('click')
-    await vi.waitFor(() => expect(state.patches).toEqual([{ joinCodeEnabled: false }]))
-    await vi.waitFor(() =>
-      expect(
-        wrapper.get('[data-invite-card] [data-toggle-join-code]').attributes('aria-checked'),
-      ).toBe('true'),
-    )
-    expect(wrapper.get('[data-invite-card] [role="alert"]').text()).toBe(
-      'Něco se pokazilo. Zkuste to prosím znovu.',
-    )
   })
 
   it('confirms clipboard copies with a status message', async () => {
