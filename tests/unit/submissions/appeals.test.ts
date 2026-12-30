@@ -102,9 +102,12 @@ beforeEach(async () => {
     .from(submissions)
     .where(eq(submissions.assignmentId, fixture.assignment.id))
   if (rows.length > 0) {
-    await db
-      .delete(evaluationHistory)
-      .where(inArray(evaluationHistory.submissionId, rows.map((row) => row.id)))
+    await db.delete(evaluationHistory).where(
+      inArray(
+        evaluationHistory.submissionId,
+        rows.map((row) => row.id),
+      ),
+    )
   }
   await clearAssignmentSubmissions(fixture.assignment.id)
 })
