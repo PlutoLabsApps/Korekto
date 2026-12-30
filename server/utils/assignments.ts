@@ -9,6 +9,7 @@ import {
   type Class,
 } from '../db/schema'
 import type { AuthUser } from './auth'
+import { isClassTeacher } from './classes'
 import { useDb } from './db'
 
 export interface AssignmentCriterionDto {
@@ -129,18 +130,19 @@ export async function resolveClassAccess(
   user: AuthUser,
   classRow: Class,
 ): Promise<ResourceAccess | null> {
-  if (user.role === 'teacher' && classRow.teacherId === user.id) return 'owner'
-  if (await isActiveMember(classRow.id, user.id)) return 'member'
+  if (user.role === 'teacher' && (await isClassTeacher(classRow, user.id))) return 'owner'
+  if (user.role === 'student' && (await isActiveMember(classRow.id, user.id))) return 'member'
   return null
 }
 
-// An assignment is available to its creating teacher and to the active members
-// of its class; anyone else gets a 404 so the resource stays hidden.
+// An assignment is available to its class teachers and active student members;
+// anyone else gets a 404 so the resource stays hidden.
 export async function resolveAssignmentAccess(
   user: AuthUser,
   context: AssignmentWithClass,
 ): Promise<ResourceAccess | null> {
-  if (user.role === 'teacher' && context.assignment.createdById === user.id) return 'owner'
-  if (await isActiveMember(context.classRow.id, user.id)) return 'member'
+  if (user.role === 'teacher' && (await isClassTeacher(context.classRow, user.id))) return 'owner'
+  if (user.role === 'student' && (await isActiveMember(context.classRow.id, user.id)))
+    return 'member'
   return null
 }

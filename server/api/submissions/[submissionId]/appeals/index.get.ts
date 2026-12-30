@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { createError, defineEventHandler, getRouterParam } from 'h3'
 import { appeals } from '../../../../db/schema'
-import { isUuid } from '../../../../utils/classes'
+import { isClassTeacher, isUuid } from '../../../../utils/classes'
 import { requireUser } from '../../../../utils/auth'
 import { useDb } from '../../../../utils/db'
 import { toAppealDto } from '../../../../utils/appeals'
@@ -22,7 +22,7 @@ export default defineEventHandler(async (event) => {
   if (user.role === 'student' && context.submission.studentId !== user.id) {
     throw createError({ statusCode: 404, message: 'errors.notFound' })
   }
-  if (user.role === 'teacher' && context.assignment.createdById !== user.id) {
+  if (user.role === 'teacher' && !(await isClassTeacher(context.classRow, user.id))) {
     throw createError({ statusCode: 404, message: 'errors.notFound' })
   }
   if (user.role !== 'teacher' && user.role !== 'student') {

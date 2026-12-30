@@ -5,10 +5,11 @@ import KButton from '../components/ui/KButton.vue'
 import KField from '../components/ui/KField.vue'
 import KLogo from '../components/ui/KLogo.vue'
 
-definePageMeta({ middleware: ['auth', 'role'], role: 'student' })
+definePageMeta({ middleware: ['auth'] })
 
 const { t } = useI18n()
 const route = useRoute()
+const { user } = useUserSession()
 const { fromZodError, fromFetchError } = useApiError(CLASS_MESSAGE_PARAMS)
 
 useHead({ title: () => t('join.title') })
@@ -31,7 +32,7 @@ async function submitJoin() {
   pending.value = true
   try {
     await $fetch('/api/classes/join', { method: 'POST', body: result.data })
-    await navigateTo('/student')
+    await navigateTo(user.value?.role === 'teacher' ? '/teacher/classes' : '/student')
   } catch (error) {
     const statusCode = (error as { statusCode?: number } | null | undefined)?.statusCode
     if (statusCode === 404) {

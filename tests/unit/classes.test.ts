@@ -415,20 +415,18 @@ describe('class members table', () => {
 })
 
 describe('class invite card', () => {
-  it('copies the real code and invite link and exposes rotate and toggle controls', async () => {
+  it('copies the real code', async () => {
     const { default: ClassInviteCard } =
       await import('../../app/components/classes/ClassInviteCard.vue')
     const invite = await mountSuspended(ClassInviteCard, {
-      props: { classId: 'class-1', code: 'KOR-8A24', enabled: true },
+      props: { code: 'KOR-8A24' },
     })
 
     expect(invite.text()).toContain('Přístupový kód')
     expect(invite.text()).toContain('KOR-8A24')
     expect(invite.text()).toContain('Žák zadá kód v aplikaci, nebo použije pozvánkový odkaz.')
-    expect(invite.text()).toContain('Zkopírovat odkaz')
-    expect(invite.text()).toContain('Přijímat nové žáky kódem')
-    expect(invite.get('button[aria-label="Nový kód"]').exists()).toBe(true)
-    expect(invite.get('[data-toggle-join-code]').attributes('aria-checked')).toBe('true')
+    expect(invite.find('[data-toggle-join-code]').exists()).toBe(false)
+    expect(invite.find('[data-rotate-code]').exists()).toBe(false)
     expect(invite.find('a').exists()).toBe(false)
 
     const writeText = vi.fn().mockResolvedValue(undefined)
@@ -438,12 +436,6 @@ describe('class invite card', () => {
     })
     await invite.get('button[aria-label="Zkopírovat přístupový kód"]').trigger('click')
     expect(writeText).toHaveBeenCalledExactlyOnceWith('KOR-8A24')
-    writeText.mockClear()
-    const copyLink = invite
-      .findAll('button')
-      .find((button) => button.text() === 'Zkopírovat odkaz')!
-    await copyLink.trigger('click')
-    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/join?code=KOR-8A24`)
   })
 })
 

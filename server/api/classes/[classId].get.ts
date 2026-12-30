@@ -2,7 +2,14 @@ import { and, eq } from 'drizzle-orm'
 import { createError, defineEventHandler, getRouterParam } from 'h3'
 import { classMembers, classes } from '../../db/schema'
 import { requireUser } from '../../utils/auth'
-import { activeStudentCounts, isUuid, toClassDetail, toClassSummary } from '../../utils/classes'
+import {
+  activeStudentCounts,
+  isClassTeacher,
+  isUuid,
+  listClassTeachers,
+  toClassDetail,
+  toClassSummary,
+} from '../../utils/classes'
 import { useDb } from '../../utils/db'
 
 export default defineEventHandler(async (event) => {
@@ -23,8 +30,9 @@ export default defineEventHandler(async (event) => {
   const counts = await activeStudentCounts([classId])
   const studentCount = counts.get(classId) ?? 0
 
-  if (classRow.teacherId === user.id) {
-    return { class: { ...toClassDetail(classRow), studentCount } }
+  if (user.role === 'teacher' && (await isClassTeacher(classRow, user.id))) {
+    const teachers = await listClassTeachers(classRow)
+    return { class: { ...toClassDetail(classRow), studentCount, teachers } }
   }
 
   if (user.role === 'student') {

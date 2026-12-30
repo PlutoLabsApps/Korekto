@@ -135,6 +135,14 @@ export interface ApiClassSummary {
   studentCount: number
 }
 
+export interface ApiClassTeacher {
+  id: string
+  name: string
+  email: string
+  joinedAt: string
+  isOwner: boolean
+}
+
 export interface ApiClassDetail {
   id: string
   name: string
@@ -143,6 +151,7 @@ export interface ApiClassDetail {
   joinCode: string
   joinCodeEnabled: boolean
   archivedAt: string | null
+  teachers: ApiClassTeacher[]
 }
 
 export interface ApiClassMember {

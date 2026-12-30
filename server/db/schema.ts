@@ -91,6 +91,24 @@ export const classes = pgTable(
   (table) => [index('classes_teacher_id_archived_at_idx').on(table.teacherId, table.archivedAt)],
 )
 
+export const classTeachers = pgTable(
+  'class_teachers',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    classId: uuid()
+      .notNull()
+      .references(() => classes.id, { onDelete: 'cascade' }),
+    teacherId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    joinedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('class_teachers_class_id_teacher_id_idx').on(table.classId, table.teacherId),
+    index('class_teachers_teacher_id_idx').on(table.teacherId),
+  ],
+)
+
 export const classMembers = pgTable(
   'class_members',
   {
@@ -143,6 +161,7 @@ export const pendingStudents = pgTable(
 )
 
 export type Class = typeof classes.$inferSelect
+export type ClassTeacher = typeof classTeachers.$inferSelect
 export type ClassMember = typeof classMembers.$inferSelect
 export type PendingStudent = typeof pendingStudents.$inferSelect
 

@@ -58,9 +58,8 @@ and the trace points at the first failure.
   `data-bottom-nav`, `data-dashboard-stats`, `data-invite-card`, …) over locale-dependent
   text for selectors.
 - Pages can host several **closed** `<dialog>` elements (upload, edit, confirm dialogs are
-  always mounted); target the open one with `dialog:visible`. Some hooks exist twice per page
-  (the join-code switch also lives in `EditClassDialog`) — scope them, e.g.
-  `[data-invite-card] [data-toggle-join-code]`.
+  always mounted); target the open one with `dialog:visible`. Scope hooks to the open dialog
+  where needed, e.g. `dialog[open] [data-toggle-join-code]`.
 - The dev error-overlay badge floats over the bottom-right corner; clicks there need
   `dispatchEvent('click')` (see `mobile-auth.spec.ts`).
 - The locale cookie `korekto_locale` pins the language; `primeLocale` sets it because

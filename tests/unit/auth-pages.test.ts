@@ -6,6 +6,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import IndexPage from '../../app/pages/index.vue'
 
 const navigateTo = vi.hoisted(() => vi.fn())
+const sessionUser = vi.hoisted(() => ({
+  value: null as {
+    id: string
+    name: string
+    email: string
+    role: 'teacher' | 'student'
+  } | null,
+}))
 const joinModules = import.meta.glob<{ default: Component }>('../../app/pages/join.vue')
 
 const { route, join } = vi.hoisted(() => ({
@@ -23,6 +31,12 @@ const { route, join } = vi.hoisted(() => ({
 
 mockNuxtImport('navigateTo', () => navigateTo)
 mockNuxtImport('useRoute', () => () => route)
+mockNuxtImport('useUserSession', () => () => ({
+  user: sessionUser,
+  loggedIn: computed(() => sessionUser.value !== null),
+  fetch: vi.fn(),
+  clear: vi.fn(),
+}))
 
 registerEndpoint('/api/classes/join', {
   method: 'POST',
@@ -52,7 +66,7 @@ async function mountJoinPage() {
   return mountSuspended(JoinPage)
 }
 
-describe('student join page', () => {
+describe('class join page', () => {
   beforeEach(async () => {
     await useNuxtApp().$i18n.setLocale('cs')
     navigateTo.mockReset()
@@ -61,6 +75,7 @@ describe('student join page', () => {
     join.calls = []
     join.status = 201
     join.message = null
+    sessionUser.value = null
   })
 
   it('presents the exact join content and responsive form layout', async () => {
@@ -104,6 +119,21 @@ describe('student join page', () => {
     await wrapper.get('[data-join-form]').trigger('submit')
 
     await vi.waitFor(() => expect(navigateTo).toHaveBeenCalledWith('/student'))
+    expect(join.calls).toEqual([{ joinCode: 'KOR-8A24' }])
+  })
+
+  it('returns a teacher to the class list after joining', async () => {
+    sessionUser.value = {
+      id: 'teacher-1',
+      name: 'Jana Nováková',
+      email: 'jana@skola.cz',
+      role: 'teacher',
+    }
+    const wrapper = await mountJoinPage()
+    await wrapper.get('#join-code').setValue('KOR-8A24')
+    await wrapper.get('[data-join-form]').trigger('submit')
+
+    await vi.waitFor(() => expect(navigateTo).toHaveBeenCalledWith('/teacher/classes'))
     expect(join.calls).toEqual([{ joinCode: 'KOR-8A24' }])
   })
 

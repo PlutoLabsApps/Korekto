@@ -45,6 +45,8 @@ test('creates an assignment with criteria, shows it on the detail page and edits
   await page.click('[data-datetime-picker-day="2027-03-14"]')
   await page.fill('[data-datetime-picker-hour]', '23')
   await page.fill('[data-datetime-picker-minute]', '59')
+  await page.click('[data-datetime-picker-apply]')
+  await expect(page.locator('#assignment-due')).toContainText('23:59')
   await page.fill('#assignment-description', 'Vyřešte všechny rovnice včetně zkoušky.')
 
   await page.click('[data-criteria-add]')

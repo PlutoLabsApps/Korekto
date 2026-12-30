@@ -4,7 +4,7 @@ import { createAssignmentSchema } from '../../../../../shared/utils/assignments'
 import { assignmentCriteria, assignments, classes } from '../../../../db/schema'
 import { toAssignmentDto } from '../../../../utils/assignments'
 import { requireRole } from '../../../../utils/auth'
-import { isUuid } from '../../../../utils/classes'
+import { isClassTeacher, isUuid } from '../../../../utils/classes'
 import { useDb } from '../../../../utils/db'
 import { useLogger } from '../../../../utils/logger'
 import { readValidatedJson } from '../../../../utils/validation'
@@ -21,7 +21,7 @@ export default defineEventHandler(async (event) => {
   const classRow = await db.query.classes.findFirst({
     where: eq(classes.id, classId),
   })
-  if (!classRow || classRow.teacherId !== user.id) {
+  if (!classRow || !(await isClassTeacher(classRow, user.id))) {
     throw createError({ statusCode: 404, message: 'errors.notFound' })
   }
   // Archived classes stay readable but not writable; unarchive reopens creation.

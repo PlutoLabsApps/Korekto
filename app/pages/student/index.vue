@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AppShell from '../../components/app/AppShell.vue'
 import ResultCard from '../../components/student/ResultCard.vue'
+import KButton from '../../components/ui/KButton.vue'
 import type { StudentResultSummary } from '../../components/student/ResultCard.vue'
 
 definePageMeta({ middleware: ['auth', 'role'], role: 'student' })
@@ -104,71 +105,67 @@ await loadResults(null, false)
 
 <template>
   <AppShell :role="shellRole" :title="t('student.results')">
-    <h1 class="text-3xl font-bold tracking-tight text-text-primary">{{ t('student.results') }}</h1>
-    <p class="mt-3 max-w-2xl leading-7 text-text-secondary">{{ t('student.resultsIntro') }}</p>
+    <div class="flex flex-col gap-4 px-5 pt-2 pb-3 lg:gap-5 lg:px-8 lg:py-7">
+      <header class="flex flex-col gap-1">
+        <h1 class="text-h1 text-text-primary">{{ t('student.results') }}</h1>
+        <p class="max-w-2xl text-small">{{ t('student.resultsIntro') }}</p>
+      </header>
 
-    <div
-      v-if="loadError"
-      class="mt-8 rounded-2xl border border-status-danger bg-status-danger-bg p-6"
-    >
-      <h2 class="text-lg font-semibold text-status-danger">{{ t('student.errorTitle') }}</h2>
-      <p class="mt-2 text-sm text-status-danger">{{ t('student.errorText') }}</p>
-      <button
-        type="button"
-        class="mt-4 rounded-lg bg-status-danger px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60"
-        :disabled="loadingMore"
-        @click="loadResults(null, false)"
+      <div
+        v-if="loadError"
+        role="alert"
+        class="rounded-lg border border-status-danger bg-status-danger-bg p-4 lg:p-5"
       >
-        {{ t('student.errorRetry') }}
-      </button>
-    </div>
+        <h2 class="text-h2 text-status-danger">{{ t('student.errorTitle') }}</h2>
+        <p class="mt-2 text-small text-status-danger">{{ t('student.errorText') }}</p>
+        <KButton class="mt-4" :disabled="loadingMore" @click="loadResults(null, false)">
+          {{ t('student.errorRetry') }}
+        </KButton>
+      </div>
 
-    <div
-      v-else-if="results.length === 0"
-      class="mt-8 rounded-2xl border border-border-default bg-surface-primary p-6 shadow-sm"
-    >
-      <h2 class="text-lg font-semibold text-text-primary">{{ t('student.emptyTitle') }}</h2>
-      <p class="mt-2 text-sm text-text-secondary">{{ t('student.emptyText') }}</p>
-      <NuxtLink
-        to="/join"
-        class="mt-4 inline-block rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800"
+      <div
+        v-else-if="results.length === 0"
+        class="rounded-lg border border-border-default bg-surface-primary p-4 lg:p-5"
       >
-        {{ t('student.emptyJoin') }}
-      </NuxtLink>
-    </div>
+        <h2 class="text-h2 text-text-primary">{{ t('student.emptyTitle') }}</h2>
+        <p class="mt-2 text-small">{{ t('student.emptyText') }}</p>
+        <KButton to="/join" class="mt-4">
+          {{ t('student.emptyJoin') }}
+        </KButton>
+      </div>
 
-    <div v-else class="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-      <ResultCard v-for="result in results" :key="result.id" :result="result" />
-    </div>
+      <div v-else class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <ResultCard v-for="result in results" :key="result.id" :result="result" />
+      </div>
 
-    <div
-      v-if="loadMoreError && results.length > 0"
-      class="mt-8 rounded-2xl border border-status-danger bg-status-danger-bg p-6"
-    >
-      <h2 class="text-lg font-semibold text-status-danger">
-        {{ t('student.loadMoreErrorTitle') }}
-      </h2>
-      <p class="mt-2 text-sm text-status-danger">{{ t('student.loadMoreErrorText') }}</p>
-      <button
-        v-if="nextCursor"
-        type="button"
-        class="mt-4 rounded-lg bg-status-danger px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60"
-        :disabled="loadingMore"
-        @click="loadResults(nextCursor, true)"
+      <div
+        v-if="loadMoreError && results.length > 0"
+        role="alert"
+        class="rounded-lg border border-status-danger bg-status-danger-bg p-4 lg:p-5"
       >
-        {{ t('student.errorRetry') }}
-      </button>
-    </div>
+        <h2 class="text-h2 text-status-danger">
+          {{ t('student.loadMoreErrorTitle') }}
+        </h2>
+        <p class="mt-2 text-small text-status-danger">{{ t('student.loadMoreErrorText') }}</p>
+        <KButton
+          v-if="nextCursor"
+          class="mt-4"
+          :disabled="loadingMore"
+          @click="loadResults(nextCursor, true)"
+        >
+          {{ t('student.errorRetry') }}
+        </KButton>
+      </div>
 
-    <div v-if="results.length > 0 && nextCursor && !loadMoreError" class="mt-8 text-center">
-      <button
-        type="button"
-        class="rounded-lg border border-border-default bg-surface-primary px-4 py-2 text-sm font-semibold text-text-primary hover:border-status-danger disabled:opacity-60"
+      <KButton
+        v-if="results.length > 0 && nextCursor && !loadMoreError"
+        kind="secondary"
+        class="self-center"
         :disabled="loadingMore"
         @click="loadResults(nextCursor, true)"
       >
         {{ t('student.loadMore') }}
-      </button>
+      </KButton>
     </div>
   </AppShell>
 </template>

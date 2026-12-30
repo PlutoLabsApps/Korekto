@@ -219,14 +219,16 @@
       "sso": "Continue with school account",
       "schoolNote": "Your school manages school accounts",
       "noAccount": "Don't have an account?",
-      "registerLink": "Sign up"
+      "registerLink": "Sign up",
+      "joinNotice": "Log in to join the class with access code:"
     },
     "register": {
       "title": "Sign up",
       "submit": "Create account",
       "passwordHint": "At least {passwordMin} characters.",
       "hasAccount": "Already have an account?",
-      "loginLink": "Log in"
+      "loginLink": "Log in",
+      "joinNotice": "You are creating an account to join the class with access code. You will continue to the class right after signing up."
     }
   },
   "profile": {
@@ -287,12 +289,17 @@
     "empty": "You don't have any classes yet. Create the first one and invite students with a code.",
     "summary": "{classes} classes · {students} students",
     "newClass": "New class",
+    "joinClass": "Join a class",
     "create": "Create a new class",
     "createSubmit": "Create class",
     "createHint": "A unique access code is generated when the class is created, which students use to join.",
     "inviteHint": "Invite students with a code or a link",
     "inviteStudent": "Invite student",
     "inviteNote": "Students enter the code in the app or use the invitation link.",
+    "inviteDialogText": "A student can join the class by entering the access code in the app or by opening this link:",
+    "inviteShareEmail": "Share via email",
+    "inviteShareSubject": "Class invitation",
+    "inviteCopyText": "Copy text",
     "copyCode": "Copy access code",
     "copyLink": "Copy link",
     "copied": "Copied to clipboard",
@@ -314,6 +321,8 @@
     "cancelConfirmSubmit": "Yes, cancel",
     "editSave": "Save changes",
     "students": "Students",
+    "teachers": "Teachers",
+    "owner": "Owner",
     "membersEmpty": "This class has no students yet. Invite them with the access code.",
     "memberActive": "Active",
     "memberRemoved": "Removed",
@@ -563,6 +572,9 @@
   },
   "datetimePicker": {
     "placeholder": "Select date and time",
+    "month": "Month",
+    "year": "Year",
+    "apply": "Set deadline",
     "clear": "Clear date and time",
     "date": "Date",
     "time": "Time",

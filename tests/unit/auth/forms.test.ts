@@ -7,6 +7,11 @@ import RegisterPage from '../../../app/pages/register.vue'
 const { navigateToMock } = vi.hoisted(() => ({ navigateToMock: vi.fn() }))
 mockNuxtImport('navigateTo', () => navigateToMock)
 
+const { route } = vi.hoisted(() => ({
+  route: { path: '/', query: {} as Record<string, string>, matched: [] as unknown[] },
+}))
+mockNuxtImport('useRoute', () => () => route)
+
 const { api } = vi.hoisted(() => ({
   api: { requests: [] as { path: string; body: unknown }[], error: null as string | null },
 }))
@@ -28,6 +33,7 @@ for (const path of ['/api/auth/login', '/api/auth/register']) {
 describe('auth forms', () => {
   beforeEach(async () => {
     await useNuxtApp().$i18n.setLocale('cs')
+    route.query = {}
   })
 
   afterEach(() => {
@@ -70,6 +76,26 @@ describe('auth forms', () => {
     expect(api.requests).toEqual([
       { path: '/api/auth/login', body: { email: 'jan@skola.cz', password: 'heslo1234' } },
     ])
+  })
+
+  it('keeps a class invite visible and passes it from login to registration', async () => {
+    route.query = { redirect: '/join?code=H7NBCKUH' }
+    const login = await mountSuspended(LoginPage)
+
+    expect(login.get('[data-login-join]').text()).toContain('H7NBCKUH')
+    expect(login.get('a[href^="/register"]').attributes('href')).toContain('redirect=')
+
+    const register = await mountSuspended(RegisterPage)
+    expect(register.get('[data-register-join]').text()).toContain('H7NBCKUH')
+    expect(register.get<HTMLInputElement>('input[value="student"]').element.checked).toBe(true)
+    expect(register.get('a[href^="/login"]').attributes('href')).toContain('redirect=')
+
+    await register.get('#name').setValue('Jan Novák')
+    await register.get('#email').setValue('jan@skola.cz')
+    await register.get('#password').setValue('heslo1234')
+    await register.get('form').trigger('submit')
+
+    await vi.waitFor(() => expect(navigateToMock).toHaveBeenCalledWith('/join?code=H7NBCKUH'))
   })
 
   it('requires a role and shows the password hint on the register form', async () => {

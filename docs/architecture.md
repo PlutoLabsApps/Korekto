@@ -147,7 +147,7 @@ Korekto interacts with external LLMs exclusively through a server-side `AiGradin
 ## 6. Security, authorization, and privacy (`T17`, `T33`, `T34`, `T45`, `T52`)
 
 - **Server-side RBAC (default deny):** Every API route validates session via `requireUser` / `requireRole` and checks resource ownership:
-  - Teachers may only read/modify classes they own (`classes.teacher_id`), assignments in those classes, and submissions for those assignments.
+  - Teachers may read/modify classes they own (`classes.teacher_id`) or joined (`class_teachers`), including their assignments and submissions. Only the owning teacher can delete a class.
   - Students may only read classes where they have an `active` `class_members` record, their own submissions (`submissions.student_id = user.id`), and the latest `published_evaluations` snapshot. A snapshot remains readable during re-review; students never read the working `submission_evaluations` row. Draft AI suggestions (`ai_grading_runs`) and internal teacher rejection notes are never returned to students.
 - **AI privacy boundary (`T17`):** Payloads sent to external AI providers must be strictly pseudonymous: include only opaque `runId`, assignment instructions, rubric criteria, and submission file/text. Never send student names, emails, user IDs, or class names.
 - **Immutable audit trail (`T33`):** All evaluation edits, approvals, rejections, publications, and appeal resolutions append a record to `evaluation_history` (`actor_id`, `action`, `from_status`, `to_status`, `changes` JSONB, `created_at`). No API endpoint allows updating or deleting history rows. Normal submission deletion is soft and retains history; only the documented GDPR/legal-retention hard purge may erase it.

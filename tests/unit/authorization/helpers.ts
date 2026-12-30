@@ -6,6 +6,7 @@ import {
   assignments,
   classes,
   classMembers,
+  classTeachers,
   notifications,
   publishedCriterionEvaluations,
   publishedEvaluations,
@@ -22,6 +23,7 @@ import {
 } from '../submissions/helpers'
 
 export interface AuthorizationFixture extends SubmissionFixture {
+  coTeacher: User
   secondTeacherClassId: string
   secondAssignmentId: string
   secondStudent: User
@@ -64,6 +66,21 @@ export async function seedAuthorizationFixture(): Promise<AuthorizationFixture> 
     })
     .returning()
   if (!secondTeacherClass) throw new Error('failed to seed second teacher class')
+
+  const [coTeacher] = await db
+    .insert(users)
+    .values({
+      email: `co-teacher-${stamp}@korekto.test`,
+      passwordHash: '$scrypt$stored',
+      name: 'Alena Svobodová',
+      role: 'teacher',
+    })
+    .returning()
+  if (!coTeacher) throw new Error('failed to seed co-teacher')
+  await db.insert(classTeachers).values({
+    classId: fixture.classRow.id,
+    teacherId: coTeacher.id,
+  })
 
   const [secondAssignment] = await db
     .insert(assignments)
@@ -223,6 +240,7 @@ export async function seedAuthorizationFixture(): Promise<AuthorizationFixture> 
 
   return {
     ...fixture,
+    coTeacher,
     secondTeacherClassId: secondTeacherClass.id,
     secondAssignmentId: secondAssignment.id,
     secondStudent,
@@ -328,11 +346,18 @@ export async function cleanupAuthorizationFixture(
 
   await db
     .delete(users)
-    .where(inArray(users.id, [fixture.removedStudent.id, fixture.secondStudent.id]))
+    .where(
+      inArray(users.id, [
+        fixture.removedStudent.id,
+        fixture.secondStudent.id,
+        fixture.coTeacher.id,
+      ]),
+    )
 }
 
 export type SessionActor =
   | 'teacher'
+  | 'coTeacher'
   | 'otherTeacher'
   | 'student'
   | 'classmate'
@@ -344,17 +369,19 @@ export function sessionPayload(fixture: AuthorizationFixture, actor: SessionActo
   const target =
     actor === 'teacher'
       ? fixture.teacher
-      : actor === 'otherTeacher'
-        ? fixture.otherTeacher
-        : actor === 'student'
-          ? fixture.student
-          : actor === 'classmate'
-            ? fixture.classmate
-            : actor === 'outsider'
-              ? fixture.outsider
-              : actor === 'removedStudent'
-                ? fixture.removedStudent
-                : fixture.secondStudent
+      : actor === 'coTeacher'
+        ? fixture.coTeacher
+        : actor === 'otherTeacher'
+          ? fixture.otherTeacher
+          : actor === 'student'
+            ? fixture.student
+            : actor === 'classmate'
+              ? fixture.classmate
+              : actor === 'outsider'
+                ? fixture.outsider
+                : actor === 'removedStudent'
+                  ? fixture.removedStudent
+                  : fixture.secondStudent
   return {
     user: { id: target.id, name: target.name, email: target.email, role: target.role },
     secure: { sessionVersion: 1 },

@@ -390,7 +390,7 @@ describe('KDateTimePicker', () => {
     expect(wrapper.find('[data-datetime-picker-day]').exists()).toBe(false)
   })
 
-  it('commits a local datetime when a day and a time are chosen', async () => {
+  it('keeps the draft open until the chosen local datetime is confirmed', async () => {
     const wrapper = await mountSuspended(KDateTimePicker, {
       props: { id: 'picker-commit', label: 'Termín odevzdání', modelValue: '' },
     })
@@ -405,9 +405,13 @@ describe('KDateTimePicker', () => {
     await wrapper.get('[data-datetime-picker-hour]').setValue('23')
     await wrapper.get('[data-datetime-picker-minute]').setValue('59')
 
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    expect(wrapper.get('[data-datetime-picker-panel]').exists()).toBe(true)
+    await wrapper.get('[data-datetime-picker-apply]').trigger('click')
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([
       `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}-01T23:59`,
     ])
+    expect(wrapper.find('[data-datetime-picker-panel]').exists()).toBe(false)
   })
 
   it('shows a prefilled value, marks the selected day and clears on request', async () => {
@@ -449,6 +453,67 @@ describe('KDateTimePicker', () => {
         )
         .exists(),
     ).toBe(true)
+  })
+
+  it('jumps directly to a selected month and year', async () => {
+    const wrapper = await mountSuspended(KDateTimePicker, {
+      props: { id: 'picker-direct-nav', label: 'Termín odevzdání', modelValue: '' },
+    })
+
+    await wrapper.get('#picker-direct-nav').trigger('click')
+    await wrapper.get('[data-datetime-picker-month]').setValue('2')
+    await wrapper.get('[data-datetime-picker-year]').setValue('2030')
+
+    expect(wrapper.find('[data-datetime-picker-day="2030-03-14"]').exists()).toBe(true)
+    expect(wrapper.find('[data-datetime-picker-day="2026-12-30"]').exists()).toBe(false)
+  })
+
+  it('moves focus across days and months with the keyboard without changing the value', async () => {
+    const wrapper = await mountSuspended(KDateTimePicker, {
+      props: {
+        id: 'picker-keyboard',
+        label: 'Termín odevzdání',
+        modelValue: '2027-03-14T23:59',
+      },
+    })
+
+    await wrapper.get('#picker-keyboard').trigger('click')
+    await wrapper.get('[data-datetime-picker-day="2027-03-14"]').trigger('keydown', {
+      key: 'ArrowRight',
+    })
+    expect(wrapper.get('[data-datetime-picker-day="2027-03-15"]').attributes('tabindex')).toBe('0')
+
+    await wrapper.get('[data-datetime-picker-day="2027-03-15"]').trigger('keydown', {
+      key: 'PageDown',
+    })
+    expect(wrapper.find('[data-datetime-picker-day="2027-04-15"]').exists()).toBe(true)
+    expect(wrapper.get('[data-datetime-picker-day="2027-04-15"]').attributes('tabindex')).toBe('0')
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+  })
+
+  it('discards an unconfirmed draft on cancel', async () => {
+    const wrapper = await mountSuspended(KDateTimePicker, {
+      props: {
+        id: 'picker-cancel',
+        label: 'Termín odevzdání',
+        modelValue: '2027-03-14T23:59',
+      },
+    })
+
+    await wrapper.get('#picker-cancel').trigger('click')
+    await wrapper.get('[data-datetime-picker-day="2027-03-15"]').trigger('click')
+    await wrapper.get('[data-datetime-picker-hour]').setValue('12')
+    await wrapper.get('[data-datetime-picker-cancel]').trigger('click')
+
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    expect(wrapper.find('[data-datetime-picker-panel]').exists()).toBe(false)
+    await wrapper.get('#picker-cancel').trigger('click')
+    expect(wrapper.get('[data-datetime-picker-day="2027-03-14"]').attributes('aria-pressed')).toBe(
+      'true',
+    )
+    expect((wrapper.get('[data-datetime-picker-hour]').element as HTMLInputElement).value).toBe(
+      '23',
+    )
   })
 
   it('surfaces a picker error with aria-invalid and an error description', async () => {

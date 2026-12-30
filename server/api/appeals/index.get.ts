@@ -1,8 +1,8 @@
-import { and, desc, eq, isNull, lt, or } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull, lt, or } from 'drizzle-orm'
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { z } from 'zod'
 import { appealListQuerySchema } from '../../../shared/utils/appeals'
-import { appeals, assignments, classes, submissions } from '../../db/schema'
+import { appeals, assignments, classes, classTeachers, submissions } from '../../db/schema'
 import { requireRole } from '../../utils/auth'
 import { useDb } from '../../utils/db'
 import { loadStudentNames } from '../../utils/submissions'
@@ -34,7 +34,21 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const conditions = [eq(assignments.createdById, user.id), isNull(submissions.deletedAt)]
+  const db = useDb()
+  const memberships = await db.query.classTeachers.findMany({
+    where: eq(classTeachers.teacherId, user.id),
+  })
+  const teacherFilter =
+    memberships.length > 0
+      ? or(
+          eq(classes.teacherId, user.id),
+          inArray(
+            classes.id,
+            memberships.map((membership) => membership.classId),
+          ),
+        )
+      : eq(classes.teacherId, user.id)
+  const conditions = [teacherFilter, isNull(submissions.deletedAt)]
   if (parsed.data.status) {
     conditions.push(eq(appeals.status, parsed.data.status))
   }
@@ -48,7 +62,7 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  const rows = await useDb()
+  const rows = await db
     .select({
       id: appeals.id,
       submissionId: appeals.submissionId,

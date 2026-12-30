@@ -219,14 +219,16 @@
       "sso": "Pokračovat školním účtem",
       "schoolNote": "Přístupové účty spravuje vaše škola",
       "noAccount": "Nemáte účet?",
-      "registerLink": "Zaregistrujte se"
+      "registerLink": "Zaregistrujte se",
+      "joinNotice": "Přihlaste se, abyste se připojili do třídy s kódem:"
     },
     "register": {
       "title": "Registrace",
       "submit": "Vytvořit účet",
       "passwordHint": "Alespoň {passwordMin} znaků.",
       "hasAccount": "Už máte účet?",
-      "loginLink": "Přihlaste se"
+      "loginLink": "Přihlaste se",
+      "joinNotice": "Vytváříte účet pro připojení do třídy s kódem. Po registraci budete pokračovat přímo k připojení."
     }
   },
   "profile": {
@@ -287,12 +289,17 @@
     "empty": "Zatím nemáte žádné třídy. Založte první a pozvěte žáky kódem.",
     "summary": "{classes} třídy · {students} žáků",
     "newClass": "Nová třída",
+    "joinClass": "Připojit se ke třídě",
     "create": "Založit novou třídu",
     "createSubmit": "Vytvořit třídu",
     "createHint": "Po vytvoření třídy se vygeneruje přístupový kód, kterým se žáci připojí.",
     "inviteHint": "Žáky pozvete kódem nebo odkazem",
     "inviteStudent": "Pozvat žáka",
     "inviteNote": "Žák zadá kód v aplikaci, nebo použije pozvánkový odkaz.",
+    "inviteDialogText": "Žák se do třídy připojí, když v aplikaci zadá přístupový kód, nebo klikne na tento odkaz:",
+    "inviteShareEmail": "Sdílet e-mailem",
+    "inviteShareSubject": "Pozvánka do třídy",
+    "inviteCopyText": "Kopírovat text",
     "copyCode": "Zkopírovat přístupový kód",
     "copyLink": "Zkopírovat odkaz",
     "copied": "Zkopírováno do schránky",
@@ -314,6 +321,8 @@
     "cancelConfirmSubmit": "Ano, zrušit",
     "editSave": "Uložit změny",
     "students": "Žáci",
+    "teachers": "Učitelé",
+    "owner": "Vlastník",
     "membersEmpty": "Třída zatím nemá žádné žáky. Pozvěte je přístupovým kódem.",
     "memberActive": "Aktivní",
     "memberRemoved": "Odebráno",
@@ -563,6 +572,9 @@
   },
   "datetimePicker": {
     "placeholder": "Vybrat termín",
+    "month": "Měsíc",
+    "year": "Rok",
+    "apply": "Nastavit termín",
     "clear": "Zrušit termín",
     "date": "Datum",
     "time": "Čas",

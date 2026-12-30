@@ -134,6 +134,13 @@
       "when": 1798290054024,
       "tag": "0018_massive_kronos",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798635059157,
+      "tag": "0019_messy_wolf_cub",
+      "breakpoints": true
     }
   ]
 }

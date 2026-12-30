@@ -1,6 +1,6 @@
-import { and, desc, eq, inArray, isNull } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull, or } from 'drizzle-orm'
 import { defineEventHandler, getQuery } from 'h3'
-import { classMembers, classes } from '../../db/schema'
+import { classMembers, classes, classTeachers } from '../../db/schema'
 import { requireUser } from '../../utils/auth'
 import { activeStudentCounts, toClassSummary } from '../../utils/classes'
 import { useDb } from '../../utils/db'
@@ -13,8 +13,21 @@ export default defineEventHandler(async (event) => {
 
   let rows
   if (user.role === 'teacher') {
+    const memberships = await db.query.classTeachers.findMany({
+      where: eq(classTeachers.teacherId, user.id),
+    })
+    const teacherFilter =
+      memberships.length > 0
+        ? or(
+            eq(classes.teacherId, user.id),
+            inArray(
+              classes.id,
+              memberships.map((membership) => membership.classId),
+            ),
+          )
+        : eq(classes.teacherId, user.id)
     rows = await db.query.classes.findMany({
-      where: and(eq(classes.teacherId, user.id), ...archivedFilter),
+      where: and(teacherFilter, ...archivedFilter),
       orderBy: desc(classes.createdAt),
     })
   } else {

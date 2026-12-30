@@ -8,7 +8,9 @@ PostgreSQL 18 schema managed via Drizzle ORM (`server/db/schema.ts`) and forward
 
 ```mermaid
 erDiagram
-  users ||--o{ classes : "teaches (teacher_id)"
+  users ||--o{ classes : "owns (teacher_id)"
+  users ||--o{ class_teachers : "teaches (teacher_id)"
+  classes ||--o{ class_teachers : "has"
   users ||--o{ class_members : "joins (student_id)"
   classes ||--o{ class_members : "has"
   classes ||--o{ assignments : "has"
@@ -98,7 +100,20 @@ Planned additive columns (`T45` GDPR deletion):
 | `created_at`        | `timestamptz`  | `NOT NULL`, `DEFAULT now()`              |                                          |
 | `updated_at`        | `timestamptz`  | `NOT NULL`, `DEFAULT now()`              |                                          |
 
-Indexes: `(teacher_id, archived_at)`.
+Indexes: `(teacher_id, archived_at)`. The owning teacher is also stored in `class_teachers`; only
+this owner can delete the class, while all joined teachers share the other teaching workflows.
+
+#### `class_teachers`
+
+| Column       | Type          | Constraints / Default                     | Notes                             |
+| ------------ | ------------- | ----------------------------------------- | --------------------------------- |
+| `id`         | `uuid`        | PK, `defaultRandom()`                     |                                   |
+| `class_id`   | `uuid`        | `NOT NULL`, FK → `classes.id` (`CASCADE`) |                                   |
+| `teacher_id` | `uuid`        | `NOT NULL`, FK → `users.id` (`CASCADE`)   | Teacher joined through class code |
+| `joined_at`  | `timestamptz` | `NOT NULL`, `DEFAULT now()`               |                                   |
+
+Constraints & indexes: `UNIQUE (class_id, teacher_id)`, index on `(teacher_id)`. Existing owners
+are backfilled into this table, and class creation inserts the owner in the same transaction.
 
 #### `class_members`
 
