@@ -198,7 +198,7 @@ function onAssigned() {
                   <ScanText :size="16" :stroke-width="2" aria-hidden="true" />
                 </KIconButton>
                 <KButton
-                  v-if="submission.studentId === null && submission.status === 'uploaded'"
+                  v-if="submission.status === 'uploaded'"
                   kind="ghost"
                   size="sm"
                   data-assign-submission
@@ -207,7 +207,13 @@ function onAssigned() {
                   <template #leading>
                     <UserPlus :size="16" :stroke-width="2" aria-hidden="true" />
                   </template>
-                  {{ t('teacher.submissions.assign') }}
+                  {{
+                    t(
+                      submission.studentId
+                        ? 'teacher.submissions.correctAssign'
+                        : 'teacher.submissions.assign',
+                    )
+                  }}
                 </KButton>
               </div>
             </td>
@@ -229,6 +235,7 @@ function onAssigned() {
     <UploadSubmissionDialog
       :open="uploadOpen"
       :assignment-id="props.assignmentId"
+      :class-id="props.classId"
       @close="uploadOpen = false"
       @done="emit('changed')"
     />
@@ -237,6 +244,7 @@ function onAssigned() {
       :open="assignTarget !== null"
       :submission-id="assignTarget.id"
       :class-id="props.classId"
+      :current-student-id="assignTarget.studentId"
       @close="closeAssignDialog"
       @done="onAssigned"
     />

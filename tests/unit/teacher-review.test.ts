@@ -194,7 +194,7 @@ describe('teacher assignment detail', () => {
     expect(main.findAll(`a[href="${reviewPath}"]`)).toHaveLength(1)
     expect(wrapper.get('a[aria-label="Zpět"]').attributes('href')).toBe('/teacher')
 
-    const upload = wrapper.findAll('button').find((button) => button.text() === 'Nahrát práci')
+    const upload = wrapper.find('[data-upload-work]')
     expect(upload).toBeDefined()
     expect(upload!.attributes('disabled')).toBeUndefined()
     expect(upload!.classes()).not.toContain('opacity-50')

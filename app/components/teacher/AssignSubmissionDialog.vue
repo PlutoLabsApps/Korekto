@@ -9,6 +9,7 @@ const props = defineProps<{
   open: boolean
   submissionId: string
   classId: string
+  currentStudentId: string | null
 }>()
 
 const emit = defineEmits<{
@@ -24,6 +25,7 @@ const selectedStudent = ref('')
 const loadingMembers = ref(false)
 const pending = ref(false)
 const formError = ref<string | null>(null)
+const correcting = computed(() => props.currentStudentId !== null)
 
 async function loadMembers() {
   loadingMembers.value = true
@@ -44,7 +46,7 @@ watch(
   () => props.open,
   (open) => {
     if (!open) return
-    selectedStudent.value = ''
+    selectedStudent.value = props.currentStudentId ?? ''
     members.value = []
     void loadMembers()
   },
@@ -62,7 +64,8 @@ async function submit() {
     })
     emit('done')
   } catch (error) {
-    formError.value = fromFetchError(error).formError
+    const parsed = fromFetchError(error)
+    formError.value = parsed.formError ?? Object.values(parsed.fieldErrors)[0] ?? null
   } finally {
     pending.value = false
   }
@@ -70,7 +73,15 @@ async function submit() {
 </script>
 
 <template>
-  <KDialog :open="props.open" :title="t('teacher.submissions.assignDialog')" @close="emit('close')">
+  <KDialog
+    :open="props.open"
+    :title="
+      correcting
+        ? t('teacher.submissions.correctAssignDialog')
+        : t('teacher.submissions.assignDialog')
+    "
+    @close="emit('close')"
+  >
     <form class="flex flex-col gap-4" data-assign-form @submit.prevent="submit">
       <KSelect
         id="assign-student"
@@ -97,7 +108,13 @@ async function submit() {
           <template #leading>
             <UserPlus :size="16" :stroke-width="2" aria-hidden="true" />
           </template>
-          {{ t('teacher.submissions.assignSubmit') }}
+          {{
+            t(
+              correcting
+                ? 'teacher.submissions.correctAssignSubmit'
+                : 'teacher.submissions.assignSubmit',
+            )
+          }}
         </KButton>
       </div>
     </form>

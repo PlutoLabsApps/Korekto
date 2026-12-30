@@ -140,6 +140,6 @@ Configure bucket CORS to allow this PUT flow only from the application's trusted
 - Check object-level authorization before signing, downloading, deleting, or revealing metadata. A valid login alone is not sufficient.
 - Keep buckets private. Do not add public-read ACLs or permanent public URLs.
 - Do not let clients choose arbitrary keys, overwrite other objects, or select an unbounded signed-URL lifetime.
-- Use buffered uploads only for bounded request sizes. Prefer signed direct uploads for large files.
+- Use buffered uploads only for bounded request sizes. Prefer signed direct uploads for large files. Bulk submission uploads accept at most 50 files by default; set `NUXT_PUBLIC_SUBMISSIONS_MAX_BATCH_FILES` to a positive integer to change the limit in both UI and API. Each file is capped at 10 MiB and the total batch cap is the configured file count × 10 MiB, so increasing the count also increases the maximum server-buffered request size.
 - Delete application metadata and object bytes according to the product's retention and deletion policy. `remove()` does not delete database records.
 - Unit tests must mock the S3 transport. Do not require real credentials or a live Hetzner bucket for the standard test suite.

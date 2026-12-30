@@ -1,4 +1,5 @@
 import tailwindcss from '@tailwindcss/vite'
+import { MAX_SUBMISSION_BATCH_FILES } from './shared/utils/submissions'
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-11-16',
@@ -67,6 +68,9 @@ export default defineNuxtConfig({
     public: {
       siteName: 'Korekto',
       siteUrl: 'http://localhost:3000',
+      submissions: {
+        maxBatchFiles: MAX_SUBMISSION_BATCH_FILES,
+      },
     },
   },
   typescript: {
