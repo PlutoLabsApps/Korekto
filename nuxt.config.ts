@@ -59,6 +59,10 @@ export default defineNuxtConfig({
       provider: 'google',
       model: 'gemini-2.5-flash',
     },
+    retention: {
+      intervalMs: 60 * 60 * 1000,
+      unconfirmedHours: 24,
+    },
     ocr: {
       // Tesseract language list; lang data ships in server/utils/ocr/tessdata.
       languages: 'ces+eng',

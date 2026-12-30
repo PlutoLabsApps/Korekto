@@ -43,6 +43,13 @@
       "when": 1797621179939,
       "tag": "0005_add_ocr_extractions",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798669509109,
+      "tag": "0006_brave_butterfly",
+      "breakpoints": true
     }
   ]
 }
