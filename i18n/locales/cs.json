@@ -79,7 +79,8 @@
     "ocrUnreadable": "Obrázek se nepodařilo přečíst. Nahrajte prosím ostřejší fotku nebo sken.",
     "ocrFailed": "Rozpoznávání textu selhalo. Zkuste to prosím znovu.",
     "ocrPdfUnsupported": "PDF zatím rozpoznávat nelze — nahrajte stránky jako obrázky.",
-    "ocrNoFiles": "Prace neobsahuje potvrzené obrázky k rozpoznání."
+    "ocrNoFiles": "Prace neobsahuje potvrzené obrázky k rozpoznání.",
+    "storageFailed": "Mazání souborů selhalo. Zkuste to prosím znovu."
   },
   "nav": {
     "login": "Přihlásit se",

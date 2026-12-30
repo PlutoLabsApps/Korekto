@@ -79,7 +79,8 @@
     "ocrUnreadable": "The image could not be read. Please upload a sharper photo or scan.",
     "ocrFailed": "Text recognition failed. Please try again.",
     "ocrPdfUnsupported": "PDF is not supported yet — upload the pages as images.",
-    "ocrNoFiles": "The submission has no confirmed images to extract text from."
+    "ocrNoFiles": "The submission has no confirmed images to extract text from.",
+    "storageFailed": "Deleting files failed. Please try again."
   },
   "nav": {
     "login": "Log in",
