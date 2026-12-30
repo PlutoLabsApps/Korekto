@@ -135,6 +135,18 @@ export default defineEventHandler(async (event) => {
     }
   }
 
+  if (outcome.outcome === 'failed') {
+    useLogger('assignments').warn('AI criteria extraction failed', {
+      classId,
+      teacherId: user.id,
+      code: outcome.error.code,
+    })
+    throw createError({
+      statusCode: outcome.error.code === 'errors.aiTimeout' ? 504 : 502,
+      message: outcome.error.code,
+    })
+  }
+
   useLogger('assignments').warn('AI criteria extraction refused; no draft criteria returned', {
     classId,
     teacherId: user.id,

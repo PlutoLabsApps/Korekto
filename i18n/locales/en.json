@@ -143,6 +143,7 @@
     "aiProviderFailed": "The AI provider request failed.",
     "aiInvalidOutput": "The AI provider returned an unreadable result.",
     "aiConfig": "The AI provider is not configured.",
+    "aiAuthFailed": "The AI provider rejected the configured API key. Check the AI provider settings.",
     "visualReviewScreenshotUnavailable": "Screenshot is not available in storage.",
     "visualReviewComparisonInvalid": "These screenshots cannot be compared.",
     "visualReviewRunForbidden": "This run cannot be modified."
@@ -397,7 +398,13 @@
     "aiCriteriaUploadHint": "AI may draft criteria and grading from an assignment image. The draft is not saved without your confirmation – criteria apply only when you submit the assignment.",
     "aiCriteriaDraft": "AI drafted criteria from the image. Review them and confirm by submitting the assignment.",
     "aiCriteriaUnreliable": "AI could not reliably extract criteria from the image. Nothing was added – you can add criteria manually.",
-    "aiCriteriaBlockedClass": "Select a class first, otherwise the assignment image cannot be processed."
+    "aiCriteriaBlockedClass": "Select a class first, otherwise the assignment image cannot be processed.",
+    "aiCriteriaUploading": "AI is analysing the assignment image",
+    "aiCriteriaStepUpload": "Uploading the assignment image",
+    "aiCriteriaStepRead": "Reading text and tasks from the image",
+    "aiCriteriaStepAnalyse": "AI is analysing the assignment",
+    "aiCriteriaStepDraft": "Drafting criteria, descriptions and points",
+    "aiCriteriaStepFinish": "Finalising the criteria draft"
   },
   "teacher": {
     "greeting": "Hello, {name}",

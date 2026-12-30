@@ -193,7 +193,7 @@ async function postChatCompletion(
   schema: Record<string, unknown>,
 ): Promise<ChatCompletionPayload> {
   const baseUrl = config.baseUrl.replace(/\/+$/, '')
-  const send = (responseFormat: Record<string, unknown>) =>
+  const send = (responseFormat?: Record<string, unknown>) =>
     fetch(`${baseUrl}/chat/completions`, {
       method: 'POST',
       headers: {
@@ -204,7 +204,7 @@ async function postChatCompletion(
         model: config.model,
         temperature: 0,
         max_tokens: maxOutputTokens(config.contextWindow),
-        response_format: responseFormat,
+        ...(responseFormat ? { response_format: responseFormat } : {}),
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content },
@@ -222,6 +222,10 @@ async function postChatCompletion(
     if (response.status === 400) {
       await response.body?.cancel().catch(() => undefined)
       response = await send({ type: 'json_object' })
+    }
+    if (response.status === 400) {
+      await response.body?.cancel().catch(() => undefined)
+      response = await send()
     }
   } catch (error) {
     const name = error instanceof Error ? error.name : ''
@@ -242,6 +246,12 @@ async function postChatCompletion(
   }
 
   if (!response.ok) {
+    if (response.status === 401 || response.status === 403) {
+      throw new AiProviderError(
+        'errors.aiAuthFailed',
+        `OpenAI-compatible endpoint rejected the API key (${response.status}).`,
+      )
+    }
     if (response.status === 429) {
       throw new AiProviderError(
         'errors.aiQuotaExceeded',

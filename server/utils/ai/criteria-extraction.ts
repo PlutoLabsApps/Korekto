@@ -81,6 +81,8 @@ export async function extractAssignmentCriteria(
   } catch (error) {
     useLogger('ai').warn('AI criteria extraction provider failed', {
       provider: provider.name,
+      code: error instanceof AiError ? error.code : undefined,
+      errorMessage: error instanceof Error ? error.message : String(error),
     })
     return {
       outcome: 'failed',
@@ -110,6 +112,12 @@ export async function extractAssignmentCriteria(
   if (isUnreliable(parsed.data, input.maxPoints)) {
     useLogger('ai').warn('AI criteria extraction was unreliable; returning no draft criteria', {
       provider: provider.name,
+      criterionCount: parsed.data.criteria.length,
+      pointsSum: criteriaPointsSum(parsed.data.criteria),
+      minConfidence:
+        parsed.data.criteria.length > 0
+          ? Math.min(...parsed.data.criteria.map((criterion) => criterion.confidence))
+          : undefined,
     })
     return { outcome: 'unreliable' }
   }

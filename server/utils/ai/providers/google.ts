@@ -130,6 +130,12 @@ export function createGoogleAiGradingProvider(config: GoogleProviderConfig): AiG
       }
 
       if (!response.ok) {
+        if (response.status === 401 || response.status === 403) {
+          throw new AiProviderError(
+            'errors.aiAuthFailed',
+            `Gemini rejected the API key (${response.status}).`,
+          )
+        }
         if (response.status === 429) {
           throw new AiProviderError('errors.aiQuotaExceeded', 'Gemini responded with 429.')
         }
@@ -277,6 +283,12 @@ export function createGoogleAiCriteriaExtractionProvider(
       }
 
       if (!response.ok) {
+        if (response.status === 401 || response.status === 403) {
+          throw new AiProviderError(
+            'errors.aiAuthFailed',
+            `Gemini rejected the API key (${response.status}).`,
+          )
+        }
         if (response.status === 429) {
           throw new AiProviderError('errors.aiQuotaExceeded', 'Gemini responded with 429.')
         }

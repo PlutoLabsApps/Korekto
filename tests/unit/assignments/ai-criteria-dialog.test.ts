@@ -1,4 +1,5 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { createError } from 'h3'
 import { nextTick } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import NewAssignmentPage from '../../../app/pages/teacher/assignments/new.vue'
@@ -10,6 +11,8 @@ const { api, navigateTo, head, routeMock } = vi.hoisted(() => ({
     classes: [] as unknown[],
     assignments: [] as unknown[],
     aiCriteriaResponse: null as null | Record<string, unknown>,
+    aiCriteriaError: null as string | null,
+    aiCriteriaPending: null as Promise<Record<string, unknown>> | null,
   },
   navigateTo: vi.fn(),
   head: vi.fn(),
@@ -52,7 +55,11 @@ registerEndpoint('/api/classes/:classId/assignments', {
 })
 registerEndpoint(`/api/classes/${CLASS_ID}/assignments/ai-criteria`, {
   method: 'POST',
-  handler: () => api.aiCriteriaResponse ?? { criteria: [], reliable: false },
+  handler: async () => {
+    if (api.aiCriteriaPending) return api.aiCriteriaPending
+    if (api.aiCriteriaError) throw createError({ statusCode: 502, message: api.aiCriteriaError })
+    return api.aiCriteriaResponse ?? { criteria: [], reliable: false }
+  },
 })
 
 function imageFile(): File {
@@ -90,6 +97,8 @@ beforeEach(() => {
   ]
   api.assignments = []
   api.aiCriteriaResponse = null
+  api.aiCriteriaError = null
+  api.aiCriteriaPending = null
   navigateTo.mockReset()
 })
 
@@ -141,5 +150,63 @@ describe('assignment image criteria draft', () => {
     await uploadImage(dialog)
     await vi.waitFor(() => expect(dialog.find('[data-ai-criteria-unreliable]').exists()).toBe(true))
     expect(dialog.findAll('[data-criteria-editor] li')).toHaveLength(0)
+  })
+
+  it('shows the provider error rather than the unreliable notice when extraction fails', async () => {
+    api.aiCriteriaError = 'errors.aiAuthFailed'
+    const dialog = await openCreatePage()
+    await uploadImage(dialog)
+    await vi.waitFor(() =>
+      expect(dialog.find('[data-ai-criteria-upload-error]').exists()).toBe(true),
+    )
+    expect(dialog.find('[data-ai-criteria-upload-error]').text()).not.toBe('')
+    expect(dialog.find('[data-ai-criteria-unreliable]').exists()).toBe(false)
+    expect(dialog.findAll('[data-criteria-editor] li')).toHaveLength(0)
+  })
+
+  it('shows a loading indicator and rotating single-line steps while the AI analyses the image', async () => {
+    let resolvePending!: (value: Record<string, unknown>) => void
+    api.aiCriteriaPending = new Promise((resolve) => {
+      resolvePending = resolve
+    })
+    const dialog = await openCreatePage()
+
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] })
+    try {
+      await uploadImage(dialog)
+      const loading = dialog.get('[data-ai-criteria-loading]')
+      expect(loading.exists()).toBe(true)
+      expect(dialog.get('[data-ai-criteria-loading-line]').classes()).toContain('whitespace-nowrap')
+      expect(dialog.get('[data-ai-criteria-loading-line]').classes()).toContain('overflow-hidden')
+      expect((dialog.get('#assignment-source-image').element as HTMLInputElement).disabled).toBe(
+        true,
+      )
+
+      const initialStep = dialog.get('[data-ai-criteria-loading-step]').text()
+      expect(initialStep.length).toBeGreaterThan(0)
+      const initialProgress = Number(
+        dialog.get('[data-ai-criteria-loading-bar]').attributes('value'),
+      )
+
+      vi.advanceTimersByTime(8000)
+      await nextTick()
+
+      expect(dialog.get('[data-ai-criteria-loading-step]').text()).not.toBe(initialStep)
+      expect(
+        Number(dialog.get('[data-ai-criteria-loading-bar]').attributes('value')),
+      ).toBeGreaterThan(initialProgress)
+
+      api.aiCriteriaPending = null
+      resolvePending({
+        reliable: true,
+        criteria: [{ name: 'Úloha 1', description: 'Postup', maxPoints: 10, position: 1 }],
+      })
+      vi.useRealTimers()
+
+      await vi.waitFor(() => expect(dialog.find('[data-ai-criteria-loading]').exists()).toBe(false))
+      expect(dialog.find('[data-ai-criteria-draft]').exists()).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

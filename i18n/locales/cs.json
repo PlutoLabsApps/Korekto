@@ -143,6 +143,7 @@
     "aiProviderFailed": "Požadavek na poskytovatele AI selhal.",
     "aiInvalidOutput": "Poskytovatel AI vrátil nečitelný výsledek.",
     "aiConfig": "Poskytovatel AI není nakonfigurován.",
+    "aiAuthFailed": "Poskytovatel AI odmítl nastavený API klíč. Zkontrolujte nastavení AI poskytovatele.",
     "visualReviewScreenshotUnavailable": "Screenshot není dostupný v úložišti.",
     "visualReviewComparisonInvalid": "Nelze porovnat tyto screenshoty.",
     "visualReviewRunForbidden": "Nelze upravit tento běh."
@@ -397,7 +398,13 @@
     "aiCriteriaUploadHint": "AI může z obrázku zadání navrhnout kritéria a hodnocení. Návrh se neuloží bez vašeho potvrzení – kritéria se použijí až odesláním zadání.",
     "aiCriteriaDraft": "AI navrhla kritéria z obrázku. Zkontrolujte je a potvrďte odesláním zadání.",
     "aiCriteriaUnreliable": "AI se nepodařilo spolehlivě vyčíst kritéria z obrázku. Nebylo nic doplněno – kritéria můžete přidat ručně.",
-    "aiCriteriaBlockedClass": "Nejprve vyberte třídu, jinak nelze obrázek zadání zpracovat."
+    "aiCriteriaBlockedClass": "Nejprve vyberte třídu, jinak nelze obrázek zadání zpracovat.",
+    "aiCriteriaUploading": "AI analyzuje obrázek zadání",
+    "aiCriteriaStepUpload": "Nahrávání obrázku zadání",
+    "aiCriteriaStepRead": "Čtení textu a úloh z obrázku",
+    "aiCriteriaStepAnalyse": "AI analyzuje obsah zadání",
+    "aiCriteriaStepDraft": "Navrhování kritérií, popisů a bodů",
+    "aiCriteriaStepFinish": "Dokončování návrhu kritérií"
   },
   "teacher": {
     "greeting": "Dobrý den, {name}",

@@ -393,4 +393,44 @@ describe('openai-compatible criteria extraction (mocked fetch)', () => {
     )
     expect(imageParts).toHaveLength(1)
   })
+
+  it('maps 401 to an API key error and falls back to plain JSON when response_format is rejected', async () => {
+    const provider = createOpenAiCompatibleAiCriteriaExtractionProvider({
+      apiKey: 'bad-key',
+      model: 'm-1',
+      baseUrl: 'https://llm.internal/v1',
+    })
+    fetchMock.mockResolvedValueOnce(openAiResponse('', 401))
+    await expect(
+      provider.extractCriteria({
+        file: {
+          originalFilename: 'a.png',
+          mimeType: 'image/png',
+          sizeBytes: 8,
+          bytes: syntheticPng(8),
+        },
+      }),
+    ).rejects.toMatchObject({ code: 'errors.aiAuthFailed' })
+
+    const extracted = JSON.stringify({
+      recognizedText: '1) ... (5 b)',
+      criteria: [{ name: 'Úloha 1', description: 'Výpočet', maxPoints: 5, confidence: 0.9 }],
+    })
+    fetchMock
+      .mockResolvedValueOnce(openAiResponse('', 400))
+      .mockResolvedValueOnce(openAiResponse('', 400))
+      .mockResolvedValueOnce(openAiResponse(extracted))
+    const result = await provider.extractCriteria({
+      file: {
+        originalFilename: 'a.png',
+        mimeType: 'image/png',
+        sizeBytes: 8,
+        bytes: syntheticPng(8),
+      },
+      maxPoints: 5,
+    })
+    expect(result.criteria).toHaveLength(1)
+    const lastBody = JSON.parse(String((fetchMock.mock.calls.at(-1)![1] as RequestInit).body))
+    expect(lastBody).not.toHaveProperty('response_format')
+  })
 })

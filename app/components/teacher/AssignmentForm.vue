@@ -19,10 +19,12 @@ import {
   type CriteriaRow,
 } from '~/composables/useAssignments'
 import type { FieldErrors } from '~/composables/useApiError'
+import { LoaderCircle } from '@lucide/vue'
 import CriteriaEditor from './CriteriaEditor.vue'
 import KButton from '../ui/KButton.vue'
 import KDateTimePicker from '../ui/KDateTimePicker.vue'
 import KField from '../ui/KField.vue'
+import KProgress from '../ui/KProgress.vue'
 import KSelect from '../ui/KSelect.vue'
 
 const props = withDefaults(
@@ -66,6 +68,50 @@ const sourceUploading = ref(false)
 const sourceError = ref<string | null>(null)
 const sourceDraftStatus = ref<'success' | 'unreliable' | null>(null)
 const sourceFileInput = ref<HTMLInputElement | null>(null)
+const sourceProgress = ref(0)
+const sourceStepIndex = ref(0)
+const sourceElapsedSeconds = ref(0)
+let sourceProgressTimer: ReturnType<typeof setInterval> | null = null
+
+const SOURCE_STEP_THRESHOLDS_MS = [0, 2500, 7000, 14000, 24000]
+const sourceSteps = computed(() => [
+  t('assignments.aiCriteriaStepUpload'),
+  t('assignments.aiCriteriaStepRead'),
+  t('assignments.aiCriteriaStepAnalyse'),
+  t('assignments.aiCriteriaStepDraft'),
+  t('assignments.aiCriteriaStepFinish'),
+])
+const sourceProgressValue = computed(() => Math.round(sourceProgress.value))
+
+function stopSourceProgress() {
+  if (sourceProgressTimer !== null) {
+    clearInterval(sourceProgressTimer)
+    sourceProgressTimer = null
+  }
+}
+
+function startSourceProgress() {
+  stopSourceProgress()
+  const startedAt = Date.now()
+  sourceProgress.value = 4
+  sourceStepIndex.value = 0
+  sourceElapsedSeconds.value = 0
+  sourceProgressTimer = setInterval(() => {
+    const elapsedMs = Date.now() - startedAt
+    sourceElapsedSeconds.value = Math.floor(elapsedMs / 1000)
+    let step = 0
+    SOURCE_STEP_THRESHOLDS_MS.forEach((threshold, index) => {
+      if (elapsedMs >= threshold) step = index
+    })
+    sourceStepIndex.value = step
+    sourceProgress.value = Math.min(
+      92,
+      sourceProgress.value + Math.max(0.4, (92 - sourceProgress.value) * 0.08),
+    )
+  }, 200)
+}
+
+onBeforeUnmount(stopSourceProgress)
 
 const isEdit = computed(() => Boolean(props.assignment))
 const assignmentId = computed(() => props.assignment?.id ?? '')
@@ -95,6 +141,8 @@ function toDatetimeLocal(value: string | null): string {
 }
 
 function resetForm() {
+  stopSourceProgress()
+  sourceUploading.value = false
   title.value = ''
   description.value = ''
   gradingNotes.value = ''
@@ -110,6 +158,8 @@ function resetForm() {
 }
 
 function fillFromAssignment(assignment: AssignmentDto) {
+  stopSourceProgress()
+  sourceUploading.value = false
   classId.value = assignment.classId
   title.value = assignment.title
   description.value = assignment.description
@@ -152,6 +202,8 @@ watch(
 async function requestCriteriaDraft(file: File): Promise<void> {
   sourceUploading.value = true
   sourceError.value = null
+  sourceDraftStatus.value = null
+  startSourceProgress()
   try {
     const body = new FormData()
     body.append('file', file, file.name)
@@ -211,8 +263,9 @@ async function requestCriteriaDraft(file: File): Promise<void> {
   } catch (error) {
     const parsed = fromFetchError(error)
     sourceError.value = parsed.formError
-    sourceDraftStatus.value = 'unreliable'
+    sourceDraftStatus.value = null
   } finally {
+    stopSourceProgress()
     sourceUploading.value = false
   }
 }
@@ -400,7 +453,12 @@ async function submit() {
       :label="t('teacher.dueDate')"
       :error="fieldErrors.dueAt"
     />
-    <div v-if="!isEdit" class="flex flex-col gap-2" data-ai-criteria-upload>
+    <div
+      v-if="!isEdit"
+      class="flex flex-col gap-2"
+      data-ai-criteria-upload
+      :aria-busy="sourceUploading"
+    >
       <label for="assignment-source-image" class="text-label text-text-primary">
         {{ t('assignments.aiCriteriaUploadLabel') }}
       </label>
@@ -409,11 +467,46 @@ async function submit() {
         ref="sourceFileInput"
         type="file"
         accept="image/png,image/jpeg,image/webp"
+        :disabled="sourceUploading"
         data-ai-criteria-upload-input
-        class="w-full cursor-pointer rounded-[10px] border border-border-strong bg-surface-primary px-3 py-2 text-body text-text-primary file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-surface-tertiary file:px-3 file:py-1.5 file:text-small file:text-text-primary"
+        class="w-full cursor-pointer rounded-[10px] border border-border-strong bg-surface-primary px-3 py-2 text-body text-text-primary file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-surface-tertiary file:px-3 file:py-1.5 file:text-small file:text-text-primary disabled:cursor-wait disabled:opacity-60"
         @change="onSourceFileChange"
       />
       <p class="text-tiny text-text-secondary">{{ t('assignments.aiCriteriaUploadHint') }}</p>
+      <div
+        v-if="sourceUploading"
+        data-ai-criteria-loading
+        class="flex flex-col gap-2 rounded-md border border-border-default bg-surface-secondary px-3 py-2.5"
+      >
+        <div
+          data-ai-criteria-loading-line
+          class="flex items-center gap-2 overflow-hidden whitespace-nowrap"
+        >
+          <LoaderCircle
+            class="size-4 shrink-0 motion-safe:animate-spin text-text-primary"
+            aria-hidden="true"
+          />
+          <span
+            data-ai-criteria-loading-step
+            aria-live="polite"
+            class="truncate text-small text-text-primary"
+          >
+            {{ sourceSteps[sourceStepIndex] }}
+          </span>
+          <span
+            class="ml-auto shrink-0 text-tiny text-text-secondary tabular-nums"
+            aria-hidden="true"
+          >
+            {{ sourceStepIndex + 1 }}/{{ sourceSteps.length }} · {{ sourceElapsedSeconds }} s
+          </span>
+        </div>
+        <KProgress
+          data-ai-criteria-loading-bar
+          :value="sourceProgressValue"
+          :max="100"
+          :label="t('assignments.aiCriteriaUploading')"
+        />
+      </div>
       <p
         v-if="sourceError"
         role="alert"
