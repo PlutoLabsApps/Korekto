@@ -79,11 +79,16 @@ jobs:
 
   build:
     needs: check-env
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suffix: amd64
+            runner: ubuntu-latest
+          - suffix: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
-    outputs:
-      image: ${{ steps.release.outputs.image }}
-      sha: ${{ steps.release.outputs.sha }}
     steps:
       - name: Resolve release coordinates
         id: release
@@ -94,14 +99,12 @@ jobs:
           sha="${WORKFLOW_RUN_SHA:-$GITHUB_SHA}"
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
-          echo "image=$image:$sha" >> "$GITHUB_OUTPUT"
           echo "image_name=$image" >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v4
         with:
           ref: ${{ steps.release.outputs.sha }}
 
-      - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
 
       - uses: docker/login-action@v3
@@ -113,28 +116,65 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           context: .
-          platforms: linux/amd64,linux/arm64
+          platforms: linux/${{ matrix.suffix }}
           push: true
           tags: |
-            ${{ env.image_name }}:${{ steps.release.outputs.sha }}
-            ${{ env.image_name }}:${{ inputs.moving_tag }}
+            ${{ env.image_name }}:${{ steps.release.outputs.sha }}-${{ matrix.suffix }}
           # Read-only gha cache: export reservations are denied on workflow_run tokens
           # ("cache write denied: token has no writable scopes") and fail the build.
-          cache-from: type=gha
+          cache-from: type=gha,scope=${{ matrix.suffix }}
+
+  merge:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      image: ${{ steps.release.outputs.image }}
+      sha: ${{ steps.release.outputs.sha }}
+    steps:
+      - name: Resolve release coordinates
+        id: release
+        env:
+          WORKFLOW_RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          sha="${WORKFLOW_RUN_SHA:-$GITHUB_SHA}"
+          image_name="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "image=$image_name:$sha" >> "$GITHUB_OUTPUT"
+          echo "image_name=$image_name" >> "$GITHUB_ENV"
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create multi-architecture manifest
+        env:
+          SHA: ${{ steps.release.outputs.sha }}
+          MOVING_TAG: ${{ inputs.moving_tag }}
+        run: |
+          set -euo pipefail
+          docker buildx imagetools create \
+            --tag "$image_name:$SHA" \
+            --tag "$image_name:$MOVING_TAG" \
+            "$image_name:$SHA-amd64" \
+            "$image_name:$SHA-arm64"
 
   deploy:
-    needs: build
+    needs: merge
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: ${{ inputs.environment }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.build.outputs.sha }}
+          ref: ${{ needs.merge.outputs.sha }}
 
       - name: Prepare private deployment files
         env:
-          APP_IMAGE: ${{ needs.build.outputs.image }}
+          APP_IMAGE: ${{ needs.merge.outputs.image }}
           COMPOSE_FILES: ${{ inputs.compose_files }}
           ENV_FILE: ${{ secrets.ENV_FILE }}
           GHCR_READ_TOKEN: ${{ secrets.GHCR_READ_TOKEN || secrets.GITHUB_TOKEN }}
