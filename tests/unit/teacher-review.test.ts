@@ -326,7 +326,7 @@ describe('teacher AI review', () => {
   it('renders the document asset and responsive approval and back destinations', async () => {
     const wrapper = await mountSuspended(TeacherReviewPage)
 
-    const image = wrapper.get('img')
+    const image = wrapper.get('img[alt="Naskenovaná žákovská práce"]')
     expect(image.attributes('alt')).toBe('Naskenovaná žákovská práce')
     expect(image.attributes('src')).toContain('homework')
     expect(wrapper.get('[data-file-name]').text()).toBe('prochazkova_test.jpg')

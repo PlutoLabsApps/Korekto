@@ -47,14 +47,18 @@ export default defineConfig({
   ],
   webServer: {
     command: 'npm run dev',
-    port: PORT,
+    url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
     stdout: 'pipe',
     env: {
       // `nuxt dev` reads NUXT_PORT; APP_PORT only configures the Docker compose stacks.
       NUXT_PORT: String(PORT),
+      // Bind IPv4 explicitly: runners may resolve `localhost` to ::1 while the
+      // suite talks to 127.0.0.1, which shows up as ERR_CONNECTION_REFUSED.
+      NUXT_HOST: '127.0.0.1',
       NUXT_DATABASE_URL: databaseUrl,
+      KOREKTO_E2E: 'true',
     },
   },
 })
