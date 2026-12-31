@@ -40,12 +40,7 @@ export async function callHandler(
     new Request(url, {
       method,
       headers: { 'content-type': 'application/json', ...headers },
-      body:
-        method === 'GET' || method === 'DELETE'
-          ? undefined
-          : typeof body === 'string'
-            ? body
-            : JSON.stringify(body),
+      body: method === 'GET' ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
     }),
   )
   const text = await response.text()
