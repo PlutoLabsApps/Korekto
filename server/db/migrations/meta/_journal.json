@@ -57,6 +57,13 @@
       "when": 1798674207013,
       "tag": "0007_spooky_solo",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798675622872,
+      "tag": "0008_fixed_iron_man",
+      "breakpoints": true
     }
   ]
 }

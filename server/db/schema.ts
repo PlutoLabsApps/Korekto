@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm'
+import { relations, sql } from 'drizzle-orm'
 import {
   boolean,
   check,
@@ -47,6 +47,7 @@ export const users = pgTable('users', {
   name: varchar({ length: NAME_MAX_LENGTH }).notNull(),
   role: userRole().notNull(),
   sessionVersion: integer().notNull().default(1),
+  deletedAt: timestamp({ withTimezone: true }),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp({ withTimezone: true })
     .notNull()
@@ -227,6 +228,10 @@ export const submissionFiles = pgTable(
     ),
   ],
 )
+
+export const submissionsRelations = relations(submissions, ({ many }) => ({
+  submissionFiles: many(submissionFiles),
+}))
 
 export type Submission = typeof submissions.$inferSelect
 export type SubmissionFile = typeof submissionFiles.$inferSelect

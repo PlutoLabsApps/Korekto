@@ -31,3 +31,12 @@ export const updateProfileSchema = z
   })
 
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>
+
+export const deleteProfileSchema = z.object({
+  currentPassword: z
+    .string('validation.passwordRequired')
+    .min(1, 'validation.passwordRequired')
+    .max(PASSWORD_MAX_LENGTH, 'validation.passwordMax'),
+})
+
+export type DeleteProfileInput = z.infer<typeof deleteProfileSchema>
